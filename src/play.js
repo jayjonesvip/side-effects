@@ -53,7 +53,7 @@ function finishHero(ctx,frame,eyeX,eyeY,p,n){
  curve('#34212b',2.3,90,29,98,33,108,33)
  curve('#ffffff',1.5,100,36,101,36,101,36)
  curve('#86483b',1.2,80,38,83,36,83,41)
- if(n<13||n>=170&&n<=205){
+ if(n<13||n>=170&&n<206){
   // Hood piping, folded collar and double stitching on the elastic waistband.
   curve('#080c1d',4,54,59,59,38,75,41)
   curve('#93a4bd',1.6,54,57,62,40,74,42)
@@ -76,12 +76,17 @@ function finishHero(ctx,frame,eyeX,eyeY,p,n){
  }
  ctx.restore()
 }
+// WALK_SOURCE
+let heroStride=0,foeStride=3
+const walkStep=phase=>Math.floor(phase*4)%48/4
 function outfit(n,p){
  let key=p+n
  if(outfits.has(key))return outfits.get(key)
  let cell=document.createElement('canvas');cell.width=224;cell.height=152
  let ctx=cell.getContext('2d')
- ctx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
+ if(n<12)walkPose(ctx,-1,n)
+ else if(n>=170&&n<206)walkPose(ctx,-1,(n-170)%12,(1+Math.floor((n-170)/12))/3)
+ else ctx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
  let frame=ctx.getImageData(0,0,224,152),d=frame.data
  let eyeX=0,eyeY=0
  let tones={METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
@@ -98,6 +103,7 @@ function outfit(n,p){
  }
  if(p)ctx.putImageData(frame,0,0)
  finishHero(ctx,frame,eyeX,eyeY,p,n)
+ if(outfits.size>=160)outfits.delete(outfits.keys().next().value)
  outfits.set(key,cell);return cell
 }
 const glowMasks=new WeakMap()
@@ -1423,7 +1429,7 @@ function costume(g,n,staff){
  const id=cast.findIndex(actor=>n>=actor.walk&&n<actor.walk+12)
  if(id<0)return
  const step=n-cast[id].walk
- g.save();g.translate(140,-6+2.8*Math.sin(step*Math.PI/6)**2*(id===2?1:-1));g.scale(-1,1)
+ g.save();g.translate(140,-6-3*Math.sin(step*Math.PI/6)**2);g.scale(-1,1)
  g.lineJoin='round';g.lineCap='round'
  const dark='#100e24',steel='#9dbee2',light='#fff9dc'
  function stroke(col,w,...pts){
@@ -1531,12 +1537,15 @@ function enemyFrame(n,palette){
  if(n>=380&&palette.staff)n+=36*palette.staff
  if(n===lastCell&&palette===lastTint)return tintBuffer
  tintCtx.clearRect(0,0,224,152)
- tintCtx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
+ const walker=cast.findIndex(actor=>base>=actor.walk&&base<actor.walk+12)
+ if(walker>=0){
+  grips[base]=walkPose(tintCtx,walker,base-cast[walker].walk,0,palette)
+ }else tintCtx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
  let image=tintCtx.getImageData(0,0,160,152),d=image.data
  // Blend the antialiased boundaries with the same coverage as the source art.
  const src=new Uint8ClampedArray(d)
  const rgb=j=>(src[j]<<16)|(src[j+1]<<8)|src[j+2]
- for(let j=0;j<d.length;j+=4){
+ if(walker<0)for(let j=0;j<d.length;j+=4){
   if(!d[j+3])continue
   let original=rgb(j),color=palette.get(original)
   if(color!==undefined){d[j]=color>>16;d[j+1]=(color>>8)&255;d[j+2]=color&255;continue}
@@ -2055,7 +2064,7 @@ function bossIntro(t){
  const burst=easeExit((t-1.87)/.65)
  c.save()
  if(t<2.24){
-  const step=t<.86?Math.floor(t*13)%12:0
+  const step=t<.86?walkStep(t*12/.86):0
   c.translate(x+Math.sin(t*80)*dose*1.2,321)
   c.scale(1+burst*.29,1-burst*.16)
   const frame=cast[rock?7:0].walk+step
@@ -2767,6 +2776,7 @@ function doorGap(){
  return Math.round(34*easeExit(exitTime/.42)*(1-easeExit((exitTime-1.18)/.53)))
 }
 function retryStage(){
+ heroStride=0;foeStride=3
  if(!inside||rampage)streetOffset=(streetOffset+7)%shopSlots.length
  if(rampage){inside=false;waveStart=-10}
  if(state==='dead'&&!rampage){
@@ -2998,13 +3008,23 @@ if(last>.46&&pickup<=.46)sound(630,1260,.25)
 if(last>.31&&pickup<=.31)sound(840,1100+rarity[drop]*240,.36)
 }
 updateSpeedLines(dt)
-if(boss){if(state==='run')advanceBoss(dt);return}
+if(boss){
+ if(state==='run'){
+  if(boss.phase==='walk'&&!jabTarget)heroStride=(heroStride+dt*7)%12
+  advanceBoss(dt)
+ }
+ return
+}
 if(state==='run'&&(rampage?score%16===15:score===stageGoal())&&fin<=0&&pickup<=0&&fx<=0){
  meetBoss()
  return
 }
 if(moving){
-if(Math.floor((time-dt)*11/6)!==Math.floor(time*11/6))noiseBurst(380,140,.09,.1)
+// Follow ground travel at walking speed, limiting cadence as encounters accelerate.
+const prevFoot=Math.floor(heroStride/6)
+heroStride=(heroStride+dt*Math.min(15,v*.61*6/14))%12
+foeStride=(foeStride+dt*Math.min(16,7+v*.39*6/28))%12
+if(Math.floor(heroStride/6)!==prevFoot)noiseBurst(380,140,.09,.1)
 scroll+=dt*v*.61+(kind==='SPEED'&&fx>0?dt*490:0)
 x-=v*dt
 if(x<=81)beginDefeat()}
@@ -3016,7 +3036,7 @@ if(a.y>323){a.y=323;a.vy=0;a.vx=0}}
 parts=parts.filter(a=>a.life>0)
 }
 function sprite(n,a,y,flip=false,scale=1,palette=previousHair){
-c.save();c.translate(Math.round(a),Math.round(y));c.scale(flip?-scale:scale,scale)
+c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
 c.imageSmoothingEnabled=true;c.drawImage(flip?enemyFrame(n,palette):outfit(n,''),-40,-72,112,76);c.restore()}
 function shadow(a){for(let j=-3;j<=3;j++)rect(a-22+j*j,321+j,44-j*j*2,1,inside?'#34576f88':'#473049')}
 function bolt(a,y,col){for(let j=0;j<6;j++){rect(a-j*.7,y+j,6,1,col);rect(a+2-j*.9,y+j+5,5,1,col)}}
@@ -3101,9 +3121,9 @@ function arrivalScene(){
   const scale=1-.31*u
   c.scale(scale,scale);c.translate(-a,-321)
   c.globalAlpha=Math.min(1,Math.max(0,(2.8-t)*4))
-  shadow(a);heroForm(Math.floor(t*10)%12,a);c.restore()
+  shadow(a);heroForm(walkStep(t*10),a);c.restore()
  }else{
-  corridor();heroForm(Math.floor(t*10)%12,50);reflectFighters()
+  corridor();heroForm(walkStep(t*10),50);reflectFighters()
  }
  c.save();c.globalAlpha=t<3?Math.max(0,(t-2.56)/.44):Math.max(0,1-(t-3)/.8)
  rect(0,0,240,480,'#edffff');c.restore()
@@ -3269,7 +3289,7 @@ function officeScene(){
  c.save();c.translate(0,292);c.scale(1,-.59);c.globalAlpha=.44
  c.drawImage(canvas,2*(left-8),264,296,320,left-8,-160,148,160);c.restore()
  const px=50+45*walk
- shadow(px);heroForm(t>.5&&t<2.95?Math.floor(t*10)%12:0,px)
+ shadow(px);heroForm(t>.5&&t<2.95?walkStep((t-.5)*10):0,px)
  reflectFighters()
  rect(25,36,190,51,ink)
  hudLabel('MERIDIAN   /   '+score+' LAB TECHS',120,54,11,gold,170)
@@ -3300,7 +3320,7 @@ else if(inside)corridor()
 else city()
 if(fin&&kind==='BOLT'){c.save();c.globalAlpha=.42*Math.min(1,fin*4,(1.25-fin)*10);rect(0,0,240,330,'#100732');c.restore()}
 if(pickup>0){c.save();c.globalAlpha=Math.min(.52,pickup*2,(1.75-pickup)*2);rect(0,0,240,330,ink);c.restore()}
-let step=Math.floor(time*11)%12,bob=0
+let step=walkStep(heroStride),bob=0
 let hit=fx>0||fin>.34&&kind==="BOLT",zip=hit&&kind==='SPEED',laser=hit&&kind==='LASER',px=zip||missedDash()?dashPosition(fx):50
 let tiger=fin>0&&kind==='CLAW',phase=1.25-fin
 if(tiger){
@@ -3325,7 +3345,7 @@ const leaving=exitTime!==null&&exitTime<exitDuration&&!score&&!inside
 if(!fin)shadow(x)
 if(!leaving)shadow(px)
 if(jabTarget)staggeredEnemy()
-else if(!fin&&!pickup){let stride=state==='run'?step:0;sprite(cast[enemy].walk+stride,x,321,true,1,hair);injector(x,stride)}
+else if(!fin&&!pickup){const stride=walkStep(foeStride);sprite(cast[enemy].walk+stride,x,321,true,1,hair);injector(x,stride)}
 if(boxing)punchFlight(swingTime)
 drawSpeedLines()
 if(leaving){

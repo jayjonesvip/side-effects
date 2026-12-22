@@ -8,6 +8,7 @@ const template = read('game.html')
   .replace('BLACK_OPS_FONT', encode('../assets/BlackOpsOne.ttf'))
   .replace('SPRITES', 'data:image/png;base64,' + encode('sprites.png'))
 const game = read('play.js')
+  .replace('// WALK_SOURCE', () => read('walk.js'))
   .replace('ENDING_PAGES', () => JSON.stringify([1,2,3,4].map(i =>
     'data:image/webp;base64,' + encode('../assets/ending-0' + i + '.webp'))))
   .replace('// AMBIENCE_SOURCE', () => read('ambience.js'))
