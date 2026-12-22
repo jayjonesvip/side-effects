@@ -2673,11 +2673,17 @@ let routeProgress=0
 function routeSigns(){
  billboards.forEach(([at],i)=>meridianBoard(Math.round(56+(at-routeProgress)*62),i))
 }
+function signPost(x,top,width){
+ // Run behind the foreground all the way to the sidewalk, including open blocks.
+ const height=294-top
+ rect(x,top,width,height,ink)
+ rect(x+1,top,1,height,'#715374')
+}
 function meridianBoard(x,i){
  // A rooftop direction sign sits between successive Meridian ads.
  const sign=x+210
  if(i%2===1&&sign<240&&sign> -93){
-  for(let u of [9,81])rect(sign+u,137,3,45,ink)
+  for(let u of [9,81])signPost(sign+u,137,3)
   rect(sign-2,110,96,31,ink);rect(sign,112,92,27,white)
   rect(sign+1,113,90,25,'#106251')
   label('DOWNTOWN',sign+39,123,7)
@@ -2687,9 +2693,9 @@ function meridianBoard(x,i){
  }
  if(x>240||x< -128)return
  const stage=i,[,headline,copy,accent]=billboards[i]
+ for(const a of [15,107])signPost(x+a,141,5)
  c.save();c.translate(x,98)
  for(let a of [15,107]){
-  rect(a,43,5,48,ink);rect(a+1,43,1,48,'#715374')
   rect(a-4,-3,12,4,ink);rect(a-3,-2,10,1,accent)
  }
  line(18,46,108,79,ink,2);line(108,46,18,79,ink,2)
