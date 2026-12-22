@@ -683,9 +683,9 @@ function corridor(){
  wash(344,136,'#16315400','#102638b5','#091729ef')
 }
 const rakePoses=[[-3,4,-3,-15,38,-9,32,-0.3],[-4,5,-4,-17,37,-14,28,-0.65],[-6,6,-5,-19,35,-17,22,-1],[-6,7,-5,-20,31,-15,16,-1.17],[-3,6,-4,-17,27,-8,12,-1.06],[0,4,-2,-11,22,1,9,-0.76],[3,1,0,1,17,16,9,-0.52],[6,0,3,14,15,28,12,-0.28],[9,1,5,22,22,37,21,-0.06],[11,3,6,25,32,40,34,0.25],[12,5,7,22,41,37,46,0.55],[12,7,7,16,46,27,55,0.88],[11,8,7,9,49,15,60,1.11],[10,8,6,2,48,6,59,1.17],[9,7,5,-4,47,1,56,1.01],[8,6,4,-8,45,-3,53,0.78],[6,5,3,-10,44,-1,48,0.5],[4,4,2,-11,43,0,43,0.32],[2,3,1,-11,42,0,38,0.15],[1,1,0,-10,41,0,33,-0.1]]
-const powers=['ICE','FIRE','BOLT','SPEED','LASER','SPIKE','ACID','CLAW']
-const names={CLAW:'TIGER CLAW',ACID:'ACID VOMIT',SPIKE:'WOODEN SPIKE',ICE:'ICE BLAST',FIRE:'FIREBALLS',BOLT:'LIGHTNING FINGERS',SPEED:'SUPER SPEED',LASER:'LASER EYES'}
-const colors={CLAW:'#ff932d',ACID:'#9aff12',SPIKE:'#ffbc62',ICE:'#77deff',FIRE:'#ff812d',BOLT:'#c098ff',LASER:'#ff5270',SPEED:cyan}
+const powers=['ICE','FIRE','BOLT','SPEED','LASER','SPIKE','ACID','CLAW','METAL','BREATH']
+const names={METAL:'METAL SPIKES',BREATH:'POWER BREATH',CLAW:'TIGER CLAW',ACID:'ACID VOMIT',SPIKE:'WOODEN SPIKE',ICE:'ICE BLAST',FIRE:'FIREBALLS',BOLT:'LIGHTNING FINGERS',SPEED:'SUPER SPEED',LASER:'LASER EYES'}
+const colors={METAL:'#b8ddff',BREATH:'#64ffe2',CLAW:'#ff932d',ACID:'#9aff12',SPIKE:'#ffbc62',ICE:'#77deff',FIRE:'#ff812d',BOLT:'#c098ff',LASER:'#ff5270',SPEED:cyan}
 const outfits=new Map()
 const hoodieTones=new Map([
  [0x181a25,0],[0x161824,0],[0x171924,0],[0x252733,1],
@@ -700,7 +700,7 @@ function outfit(n,p){
  ctx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
  if(p){
  let frame=ctx.getImageData(0,0,224,152),d=frame.data
- let tones={CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
+ let tones={METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
  for(let i=0;i<d.length;i+=4){
  if(!d[i+3])continue
  let r=d[i],g=d[i+1],b=d[i+2]
@@ -811,6 +811,29 @@ function heroForm(n,x,activePower=power){
   serumFist(front+(11-front)*f,hy+27-6*f,1)
  }
  if(flex)glowingArm(frame,hy,colors[p]||serumBlue)
+ if(p==='METAL'&&!change){
+  const firing=fin>0||boss?.phase==='strike'
+  const wrist=firing?30:flex?12:5+6*Math.cos(n*Math.PI/6)
+  const y=firing?-40:flex?-42:hy+27
+  const elbow=firing?12:wrist-11
+  limb(-6,-39,elbow,y+7,10,'#526683')
+  limb(elbow,y+7,wrist,y,11,'#96adca')
+  ribbon('#faffff',2,elbow-2,y+3,wrist,y-4)
+  for(let i=1;i<=3;i++)ribbon('#344766',1.5,wrist-i*3-2,y+i-3,wrist-i*3+2,y+i+5)
+  disc(wrist,y,7,ink);disc(wrist,y,5,'#dff5ff')
+  for(let j=-1;j<=1;j++)ribbon('#284867',1.6,wrist-1,y+j*3,wrist+5,y+j*3)
+  if(held)aura(wrist+5,y,5+charge*11,cyan)
+ }
+ if(p==='BREATH'){
+  const mouth=n>=143?23:15,my=n>=143?-42:hy+15
+  aura(mouth,my,held?14:7,colors.BREATH)
+  if(n<143)for(let j=0;j<5;j++){
+   const u=(time*1.8+j*.21)%1
+   c.globalAlpha=1-u
+   ribbon(colors.BREATH,1,mouth+u*12,my-j*.5,mouth+4+u*13,my-u*7-j)
+  }
+  c.globalAlpha=1
+ }
  if(p==='CLAW')clawForm(flex?frame:n,hx,hy)
  if(p==='ACID'&&n<143){
  let a=hx+9,b=hy+14
@@ -1059,6 +1082,24 @@ function renderPower(key){
    voice(t,.083,130,119,.11,.003,p)
   }
   hit(.91,1.18);air(.915,.44,3300,108,.6)
+ }else if(key==='METAL'){
+  for(let i=0;i<3;i++){
+   const t=.06+i*.065
+   voice(t,.21,2850+i*420,790,.21,.002,-.58,.58,0,.23)
+   air(t,.14,7700,950,.85,.002,-.6,.65)
+   hit(t+.15,.86)
+  }
+  hit(.88,.85)
+ }else if(key==='BREATH'){
+  air(0,.14,540,1820,.55,.055,-.5)
+  air(.1,.7,2150,250,.95,.07,-.62,.76)
+  air(.13,.54,720,135,.93,.045,-.5,.5,1.4)
+  voice(.11,.49,108,41,.2,.04,-.3,.4)
+  for(let j=0;j<17;j++){
+   const t=.83+rand()*.36
+   voice(t,.083,620+rand()*710,352,.16,.001,.25,.4,0,.43)
+   air(t,.047,4850,900,.37,.001,.32)
+  }
  }else if(key==='SPIKE'){
   air(0,.27,400,4900,.76,.04,-.42,.35,1.65)
   voice(.02,.235,1060,380,.087,.032,-.4,.45)
@@ -1108,13 +1149,17 @@ function powerSound(key){
  const src=ac.createBufferSource()
  src.buffer=powerClips.get(key);src.connect(ac.destination);src.start()
 }
-function bones(){
+function skull(){
  c.save();c.translate(-3,-55);c.rotate(-.2)
  let w='#fffdee'
  disc(0,0,9,w);rect(-5,4,10,8,w);disc(-4,0,3,ink);disc(4,0,3,ink)
  ribbon(ink,0,0,2,-2,5,1,5)
  for(let i=-3;i<=3;i+=2)rect(i,9,1,3,ink)
  c.restore()
+}
+function bones(){
+ skull()
+ const w='#fffdee'
  ribbon(w,3,-3,-43,1,-28,0,-20)
  for(let side of [-1,1]){
  let s=side
@@ -1411,7 +1456,13 @@ function bloodBurst(move,x){
     s:i%8===0?2.4: .5+Math.random()*1.1,color:bloodTones[i%5],life:wait+land+1.6})
   }
  }
- if(move==='SPIKE'){
+ if(move==='METAL'){
+  for(let j=0;j<3;j++){
+   const t=.21+j*.065,y=272+j*10
+   spray(18,t,-10,y,3.55,1.4,136,.035)
+   spray(38,t+.024,9,y,-.27+j*.18,.84,323,.065)
+  }
+ }else if(move==='SPIKE'){
   const h=spikeHeight(previous)
   spray(52,.23,7,h,-.18,.74,312,.09)
   spray(26,.23,-9,h,3.65,1.4,145,.07)
@@ -1449,6 +1500,118 @@ function drawBlood(a){
  }
 }
 function spikeHeight(idx){return idx===2?270:idx===5?271:idx===3?268:267}
+function volley(t,target){
+ for(let i=0;i<3;i++){
+  const u=(t-.06-i*.065)/.15
+  if(u<0)continue
+  const dx=Math.max(8,target-83),dy=(i-1)*10
+  const tip=83+dx*Math.min(1,u)+Math.max(0,u-1)*Math.max(dx,90)
+  if(tip>287)continue
+  c.save();c.translate(tip,282+dy*Math.min(u,1.32))
+  c.rotate(Math.atan2(dy,Math.max(dx,28)))
+  ribbon('#9cecffa6',1.6,-37,0,-10,0)
+  shape(ink,-22,-3,-9,-3,2,0,-9,3,-22,3)
+  shape('#6c8da4',-21,-2,-10,-2,0,0,-10,2,-21,2)
+  shape(white,-21,-2,-10,-2,0,0,-21,0)
+  rect(-19,-2,2,4,cyan)
+  c.restore()
+  if(u<.4)aura(84,281,13,white)
+ }
+}
+function metalImpact(t){
+ const fall=Math.min(1,Math.max(0,(t-.43)/.46))
+ const lean=Math.min(1,Math.max(0,(t-.21)*6))
+ const a=victim+lean*5+16*fall,b=287+23*fall*fall
+ shadow(a)
+ if(fall>.7)blob(a+8,322,26*(fall-.7)/.3,3,'#85132b')
+ c.save();c.translate(a,b);c.rotate(.16*lean+1.41*fall*fall)
+ sprite(fall?cast[previous].fall+Math.floor(7*fall):cast[previous].walk,0,34,true)
+ for(let j=0;j<3;j++){
+  const age=t-.21-j*.065
+  if(age<0)continue
+  const y=-15+10*j
+  ribbon('#700e27',4,-9,y,-3,y-1,7,y+1)
+  disc(-7,y,2,'#ff3e42');disc(7,y,2.4,'#be0c29')
+  if(age<.065)aura(9,y,11,'#ff5c51')
+ }
+ c.restore()
+ volley(t,victim)
+}
+function gust(t,target){
+ if(t<.09||t>.69)return
+ const front=Math.min(1,(t-.09)/.15),back=Math.max(0,(t-.45)/.24)
+ c.save()
+ for(let i=-5;i<=5;i++){
+  c.beginPath()
+  for(let j=0;j<=18;j++){
+   const u=back+(front-back)*j/18
+   const y=278+u*(i*5+5+Math.sin(u*11-t*35+i)*3)
+   c.lineTo(73+(target-73)*u,y)
+  }
+  c.globalAlpha=(1-back)*.17;c.strokeStyle=colors.BREATH;c.lineWidth=5;c.stroke()
+  c.globalAlpha=(1-back)*.85;c.strokeStyle=i%2?white:colors.BREATH;c.lineWidth=.9;c.stroke()
+ }
+ for(let i=0;i<9;i++){
+  const u=(t*4+i/9)%1
+  if(u<back||u>front)continue
+  c.beginPath();c.ellipse(73+(target-73)*u,278+6*u,2+u*5,3+25*u,0,0,Math.PI*2)
+  c.strokeStyle=white;c.globalAlpha=.66*(1-u);c.stroke()
+ }
+ c.restore()
+}
+function crumble(t){
+ // Each piece falls from its standing height, bounces once and settles.
+ function piece(x,y,endX,floor,delay,spin,paint){
+  const flight=Math.sqrt((floor-y)/700)
+  const age=Math.max(0,t-delay),u=Math.min(1,age/flight)
+  const bounce=Math.min(1,Math.max(0,(age-flight)/.09))
+  c.save()
+  c.translate(x+(endX-x)*u,y+(floor-y)*u*u-3*Math.sin(bounce*Math.PI))
+  c.rotate(spin*(u+.1*bounce))
+  paint()
+  c.restore()
+ }
+ for(const s of [-1,1]){
+  piece(s*7,-17,s*17,-3,0,s*1.3,()=>ribbon(white,3,-s,-5,s*3,5))
+  piece(s*9,-7,s*23,-2,0,-s*1.6,()=>ribbon(white,3,s,-5,-s,4,s*4,5))
+  piece(s*9,-39,s*14,-6,.03,s*2.6,()=>ribbon(white,2.5,-s*9,-1,s,-2,s*8,4))
+  piece(s*19,-42,s*32,-3,.018,s*1.1,()=>ribbon(white,2.5,-s*2,7,s*3,-6,s*5,-9))
+  for(let j=0;j<4;j++)piece(s*4,-37+j*3,s*(3+j*3),-9+j*2,.08-j*.012,s*(3+j*.2),
+   ()=>ribbon(white,1.7,-4*s,-1,s*(4-j*.6),0,s*(3-j*.6),2))
+ }
+ piece(0,-31,0,-5,.03,1.5,()=>ribbon(white,3,-3,-12,1,3,0,11))
+ piece(-3,-55,10,-13,.077,1.32,()=>{c.translate(3,55);skull()})
+}
+function breathImpact(t){
+ const strip=Math.min(1,Math.max(0,(t-.19)/.25))
+ const a=victim+strip*8
+ shadow(a)
+ if(strip<1){
+  c.save();c.beginPath();c.rect(a-32+64*strip,236,70,90);c.clip()
+  sprite(cast[previous].walk,a,321,true)
+  c.restore()
+ }
+ if(strip>0){
+  c.save();c.translate(a,321)
+  c.shadowColor=ink;c.shadowBlur=3
+  c.lineCap='round'
+  if(t<.82){
+   c.beginPath();c.rect(-32,-80,64*strip,84);c.clip()
+   c.rotate(.026*Math.sin(t*42));bones()
+  }else{
+   crumble(t-.82)
+  }
+  c.restore()
+  for(let i=0;i<64;i++){
+   const age=t-.2-(i%13)*.015
+   if(age<0||age>.48)continue
+   const x=a-14+(i%13)*2+age*(124+i%9*21),y=257+i*17%57+Math.sin(i*31)*age*94+age*age*145
+   const col=['#b90e2f','#fa4555','#362337','#98112b','#f4b18c'][i%5]
+   shape(col,x,y,x+3,y-2,x+7+i%6,y+Math.sin(i)*4,x+2,y+2)
+  }
+ }
+ gust(t,a+35)
+}
 function spikeImpact(){
  let t=1.25-fin,age=t-.23
  let center=victim+Math.min(9,Math.max(0,age*65))
@@ -1513,8 +1676,8 @@ function remnants(){
 }
 
 const rewards=[
- ['SPEED',1,22],['FIRE',1,22],['ICE',2,14],['LASER',2,14],
- ['SPIKE',3,9],['ACID',3,9],['BOLT',4,6],['CLAW',5,4]
+ ['SPEED',1,19],['FIRE',1,19],['ICE',2,12],['LASER',2,12],
+ ['SPIKE',3,8],['ACID',3,8],['BREATH',3,7],['BOLT',4,6],['METAL',4,5],['CLAW',5,4]
 ]
 const rarity=Object.fromEntries(rewards.map(([key,rank])=>[key,rank]))
 const firstVialChance=.50,vialChance=.33
@@ -1532,8 +1695,8 @@ function oddsPanel(){
  function table(items,y,title,odds,perk){
   label(title,22,y,9,cyan,'left');label('RARITY',157,y,9,cyan);label(odds,202,y,9,cyan)
   items.forEach(([key,rank,weight],i)=>{
-   let v=y+17+i*17
-   if(i%2===0)rect(15,v-11,210,16,'#27233e')
+   const gap=perk?14:17,v=y+gap+i*gap
+   if(i%2===0)rect(15,v-11,210,gap-1,'#27233e')
    label(perk?names[key]:key,22,v,9,perk?colors[key]:white,'left')
    label('★ '+rank+' / 5',157,v,9,tierColors[rank])
    label(weight+'%',202,v,9,gold)
@@ -2316,6 +2479,10 @@ function bossAttack(t,move){
   const n=Math.min(23,Math.floor(t*40)),px=punchPosition(t,true)-10*easeExit(t/contact)*(1-easeExit((t-.32)/.24))
   sprite(206+n,px,321)
   serumFist(px+crossKnuckles[n][0],249+crossKnuckles[n][1],1)
+ }else if(move==='METAL'){
+  heroForm(0,50,move);volley(t,victim)
+ }else if(move==='BREATH'){
+  heroForm(vomitPose(t),50,move);gust(t,x+12)
  }else if(move==='CLAW'){
   heroForm(t<.60?150+Math.floor(t/.03):12,rakeX(t))
   if(t>.13&&t<.36)for(let i=-1;i<=1;i++)ribbon(col,2,target-22,298+i*6,target+15,266+i*6)
@@ -3194,8 +3361,8 @@ function speed(){
  return Math.min(4,1+score*.085)
 }
 function range(){
- if(elemental(power)||power==='LASER'||power==='SPIKE')return 240 // right edge of the playfield
- if(power==='SPEED'||power==='ACID')return 168
+ if(elemental(power)||power==='LASER'||power==='SPIKE'||power==='METAL')return 240 // right edge of the playfield
+ if(power==='SPEED'||power==='ACID'||power==='BREATH')return 168
  return power==='CLAW'?196:126
 }
 let exitTime=0
@@ -3265,7 +3432,7 @@ if(!power||x>range())sound(280,45,.15,'sawtooth')
 music?.duck()
 if(x>range()){
  if(!power){missTimer=.5;fx=0;noiseBurst(620,3500,.24,.18)}
- else if(power==='SPEED'||power==='ACID'||power==='CLAW'){
+ else if(power==='SPEED'||power==='ACID'||power==='BREATH'||power==='CLAW'){
   missedPower=power
   powerSound(power)
   if(uses&&!--uses)power=''
@@ -3284,7 +3451,7 @@ if(kind==='punch'){
 freeze=.07
 powerSound(kind)
 bloodBurst(kind,victim)
-if(kind==='CLAW'||kind==='ACID'||kind==='SPIKE'||elemental(kind)){
+if(kind==='CLAW'||kind==='ACID'||kind==='SPIKE'||kind==='METAL'||kind==='BREATH'||elemental(kind)){
  fin=1.25;freeze=0
 }else{
 let gore=!!power
@@ -3318,7 +3485,8 @@ function missedDash(){return powerMiss()==='SPEED'}
 function dashPosition(t){return 50+(missedDash()?72:victim-12)*Math.sin(Math.PI*t/.24)}
 function drawPowerMiss(){
  const u=1-fx/.24
- if(missedDash())heroForm(14,dashPosition(fx),missedPower)
+ if(missedPower==='BREATH'){heroForm(vomitPose(u*.84),50,missedPower);gust(u*.74,128)}
+ else if(missedDash())heroForm(14,dashPosition(fx),missedPower)
  else if(missedPower==='CLAW'){
   const t=u*.66,px=rakeX(t,174)
   heroForm(t<.60?150+Math.floor(t/.03):12,px,missedPower)
@@ -3766,11 +3934,14 @@ else if(boxing||whiff){
  const [dx,dy]=crossKnuckles[pose]
  serumFist(px+dx,249+dy,1)
 }
-else if(fin&&kind==='SPIKE')heroForm(0,px)
+else if(fin&&kind==='BREATH')heroForm(vomitPose(phase),px)
+else if(fin&&(kind==='SPIKE'||kind==='METAL'))heroForm(0,px)
 else heroForm(tiger?(phase<.60?150+Math.floor(phase/.03):12):fin&&kind==='ACID'?vomitPose(phase):laser?12:hit?14:fin||pickup?12:held?170+step+12*Math.min(2,Math.floor(charge*6)):state==='run'||leaving?step:12,px+(hit&&!laser&&!zip&&!fin?13:0))
 if(leaving)c.restore()
 if(laser){for(let w of [9,5,2])line(62,269-w/2,240,278-w/2,w===9?'#dc1255':w===5?red:white,w)}
 if(boxing)punchFlash(swingTime)
+else if(fin&&kind==='METAL')metalImpact(phase)
+else if(fin&&kind==='BREATH')breathImpact(phase)
 else if(fin>0){if(kind==='CLAW')clawAttack();else if(kind==='ACID')acidAttack();else if(kind==='SPIKE')spikeImpact();else{elementAttack();remnants()}}
 if((zip||laser)&&fx>0){
  let t=(.24-fx)/.24
