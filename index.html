@@ -26,7 +26,7 @@
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="index.html" aria-label="Side Effects home"><img src="assets/vial.svg" alt="">SIDE <span>EFFECTS</span></a>
-<nav aria-label="Main"><a href="#how-to-play">How to play</a><a href="story.html">Backstory</a><a class="button" href="play.html"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15-9z"/></svg>Play now</a></nav></div></header>
+<nav aria-label="Main"><a href="#how-to-play">How to play</a><a data-comic href="story.html">Backstory</a><a class="button" href="play.html"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15-9z"/></svg>Play now</a></nav></div></header>
 <main><section class="hero" aria-labelledby="game-title">
 <img class="keyart" src="assets/side-effects.webp" alt="Jack Mercer throws an electrified punch as Meridian agents close in against the Cleveland skyline." fetchpriority="high" width="1774" height="887">
 <div class="wrap">
@@ -34,7 +34,13 @@
 <h1 class="logo" id="game-title"><span>SIDE</span> <span>EFFECTS</span></h1>
 <p class="tagline">May cause extreme violence</p>
 <p class="lede">Fight through Cleveland with eight unstable superpowers and a score to settle at Meridian HQ.</p>
-<div class="actions"><a class="button" href="play.html"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15-9z"/></svg>Play now</a><a class="storylink" href="story.html">Backstory <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></a></div>
+<div class="modes">
+<div class="actions"><a class="button" href="play.html"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15-9z"/></svg>Play<small>Story mode</small></a>
+<a class="button rampage" href="play.html?mode=rampage"><i class="slashes"></i>Rampage<small data-record></small></a></div>
+<p class="mode-note"><span>Story mode</span><span data-record></span></p>
+<p class="locked">Finish the story to unlock Rampage.</p>
+<div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" href="play.html?mode=offer">Meet the CEO</a></div>
+</div>
 </div></section>
 <section class="wrap guide" id="how-to-play">
 <h2 class="section-title"><i class="slashes"></i>How to play</h2>
@@ -44,4 +50,21 @@
 <li><img width="480" height="270" src="assets/lab.png" alt="A Lab Tech confronts Jack inside Meridian’s lab."><h3><span>03</span>Reach Meridian HQ</h3><p>Beat 30 Bounty Hunters and Blue Monster to reach Meridian. Inside, defeat 50 Lab Techs to face Rock Man. If you fall in the lab, retry at Meridian with zero Lab Tech KOs.</p></li>
 </ol></section></main>
 <footer><div class="wrap"><span>Side Effects · Contains graphic arcade violence</span><a href="story.html">Read the comic →</a></div></footer>
+<script>
+function showProgress(){
+ let endings=0,best=0
+ try{endings=Number(localStorage.meridianEndings)&15;best=Number(localStorage.rampageBest)||0}catch{}
+ document.body.classList.toggle('cleared',!!endings)
+ document.querySelectorAll('[data-comic]').forEach(a=>a.textContent=endings?'Full comic':'Backstory')
+ document.querySelectorAll('[data-record]').forEach(record=>record.textContent=best?'Best: '+best+' KOs':'Endless mode')
+ const count=document.querySelector('#found')
+ if(count)count.textContent=[1,2,4,8].filter(bit=>endings&bit).length+' / 4 endings'
+ document.querySelectorAll('[data-ending]').forEach((block,i)=>{
+  block.hidden=!(endings&(1<<i))
+  if(!block.hidden)block.querySelector('img').src='assets/ending-0'+(i+1)+'.webp'
+ })
+}
+addEventListener('pageshow',showProgress)
+showProgress()
+</script>
 </body></html>

@@ -855,7 +855,13 @@ function oddsPanel(){
    label(weight+'%',202,v,9,gold)
   })
  }
- if(boss?.chair){
+ if(rampage){
+  hudLabel('RAMPAGE   /   WAVE '+wave(),120,114,16,red,194)
+  hudLabel(score+' KOs    BEST '+best,120,139,12,gold,190)
+  label('One life. No checkpoints.',120,165,11)
+  label('15 enemies, then a boss.',120,183,11)
+  label(boss?boss.name+'  /  '+boss.hp+' hits left':(15-score%16)+' more before the boss',120,212,11,cyan)
+ }else if(boss?.chair){
   hudLabel('THE CHAIRMAN',120,121,17,'#ff81bf',192)
   label('Five charged hits. Taps buy time.',120,150,10)
   label('Retry from the offer.',120,175,10)
@@ -1123,13 +1129,30 @@ function enterExecutiveFloor(){
  document.querySelector('#pause').hidden=false
  meetBoss()
 }
+// Every sixteenth Rampage KO is a boss. Derive the wave from the run total.
+const wave=()=>1+Math.floor(score/16)
+function recordBest(){
+ if(score<=best)return
+ best=score
+ try{localStorage[rampage?'rampageBest':inside?'labTechBest':'rushBest']=best}catch{}
+}
+function nextWave(){
+ score++;recordBest()
+ inside=wave()%2===0
+ boss=null;scroll=routeProgress=0;x=260
+ parts=[];streaks=[];pools=[];kind='';held=false;charge=cool=0
+ enemy=inside?7:rollEnemy();hair=inside?labStaff():pickHair(enemy)
+ waveStart=time
+ sound(320,940,.35,'triangle')
+}
 function meetBoss(){
- const goon=executiveFloor,rock=inside&&!goon,maxHp=goon?2:rock?4:3
+ const goon=rampage?wave()%4===3:executiveFloor,rock=inside&&!goon,maxHp=goon?2:rock?4:3
  boss={phase:'intro',age:0,hp:maxHp,maxHp,rock,goon,stride:0,
   name:goon?'Executive Goon':rock?'Rock Man':'Blue Monster',glow:goon?'#ffab34':rock?'#e398ff':cyan,
   body:goon?lizardBody:rock?rockBody:bruteBody,look:rock?look(7,0,0):pickHair(0)}
  x=260;held=false;charge=cool=missTimer=0;parts=[];streaks=[];pools=[];toastStart=-10
  sound(127,46,.8,'sine')
+ if(rampage&&wave()%4===0)startChairman()
 }
 function bossPhase(phase){
  boss.phase=phase;boss.age=0
@@ -1182,7 +1205,7 @@ function advanceBoss(dt){
    if(b.hp)bossPhase('walk')
    else{
     bossPhase('ash');held=false;charge=0
-    if(b.goon&&++score>best){
+    if(!rampage&&b.goon&&++score>best){
      best=score
      try{localStorage.goonBest=best}catch{}
     }
@@ -1191,6 +1214,7 @@ function advanceBoss(dt){
   }
  }else if(b.phase==='ash'){
   if(t>=2.05){
+   if(rampage){nextWave();return}
    if(b.chair){finishEnding();return}
    if(b.goon){
     if(score<goonCount)meetBoss()
@@ -2094,10 +2118,14 @@ const summaries=[
 ]
 let outcome=-1,discovered=0
 try{discovered=Number(localStorage.meridianEndings)&15}catch{}
+const mode=discovered?new URLSearchParams(location.search).get('mode'):null
+const rampage=mode==='rampage'
+let waveStart=-10
 function collectionLabel(){
  return 'ENDINGS DISCOVERED   '+titles.filter((_,i)=>discovered&(1<<i)).length+' / 4'
 }
 function openIssue(i,archive){
+ document.querySelector('#unlocks').hidden=archive
  document.querySelector('#issueTitle').textContent=titles[i]
  document.querySelector('#issueCount').textContent=collectionLabel()
  const img=document.querySelector('#comic')
@@ -2135,6 +2163,7 @@ function showOffer(retry=false){
 }
 function decide(accept){
  if(state!=='executive'||officeTime<2.6)return
+ enableAudio()
  outcome=(accept?0:2)+(Math.random()<.5?0:1)
  if(!accept)drop=powers[Math.floor(Math.random()*powers.length)]
  choice.hidden=true;state='decision';officeTime=0
@@ -2149,7 +2178,7 @@ function startChairman(){
 document.querySelector('#accept').onclick=()=>decide(true)
 document.querySelector('#refuse').onclick=()=>decide(false)
 document.querySelector('#again').onclick=()=>{issue.close();showOffer(true)}
-document.querySelector('#returnFile').onclick=()=>{if(state==='ending')location.reload();else issue.close()}
+document.querySelector('#returnFile').onclick=()=>{if(state==='ending')location.href='play.html';else issue.close()}
 issue.oncancel=e=>{if(state==='ending'){e.preventDefault();issue.close();showOffer(true)}}
 fileButton.onclick=()=>{
  if(state==='ready'||state==='dead'){fillShelf();caseFile.showModal();caseFile.scrollTop=0}
@@ -2207,6 +2236,11 @@ function meridianBoard(x,i){
  c.restore()
 }
 try{best=Math.min(hqThreshold,+localStorage.rushBest||0);showTutorial=localStorage.rushAttackLearned!=='1'}catch{}
+if(rampage){
+ best=0
+ try{best=Number(localStorage.rampageBest)||0}catch{}
+ document.title='Rampage | Side Effects'
+}
 // AMBIENCE_SOURCE
 // MUSIC_SOURCE
 let ac,ambience,music
@@ -2225,6 +2259,7 @@ a.type=type;a.frequency.value=f;a.frequency.exponentialRampToValueAtTime(to,t+d)
 g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.0001,t+d)
 a.connect(g);g.connect(ac.destination);a.start();a.stop(t+d)}
 function speed(){
+ if(rampage)return Math.min(5,2.2+score*.035)
  if(inside)return Math.min(3.85,3.55+score*.01)
  return Math.min(4,1+score*.085)
 }
@@ -2243,7 +2278,8 @@ function doorGap(){
  return Math.round(34*easeExit(exitTime/.42)*(1-easeExit((exitTime-1.18)/.53)))
 }
 function retryStage(){
- if(state==='dead'){
+ if(rampage){inside=false;waveStart=-10}
+ if(state==='dead'&&!rampage){
   trial++
   try{localStorage.meridianTrial=trial}catch{}
  }
@@ -2260,13 +2296,16 @@ function retryStage(){
   state='ready';x=194;enemy=0;hair=pickHair(0)
  }
 }
+function enableAudio(){
+ try{ac??=new AudioContext();ac.resume();ambience??=createAmbience(ac);music??=createScore(ac)}catch{}
+}
 function start(){
 if(['office','executive','decision','ending'].includes(state))return
 if(state==='paused'||arrival||caseFile.open||state==='defeat'||held||cool>0)return
 if(boss&&state!=='dead'&&(boss.phase==='ash'||boss.phase==='intro'&&boss.age<2.55))return
 const firstPress=state==='ready'
-try{ac??=new AudioContext();ac.resume();ambience??=createAmbience(ac);music??=createScore(ac)}catch{}
-if(state==='dead'&&boss?.chair){showOffer(true);return}
+enableAudio()
+if(!rampage&&state==='dead'&&boss?.chair){showOffer(true);return}
 if(state==='dead'){
  retryStage()
  if(inside){
@@ -2307,7 +2346,7 @@ missTimer=0
 if(boss){hitBoss();return}
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
 ambience?.duck()
-if(score>best){best=score;try{localStorage[inside?'labTechBest':'rushBest']=best}catch{}}
+recordBest()
 if(kind==='punch'){
  fin=strikeTime;fx=0;freeze=0;queuedVial=rollVial()
  sound(85,240,.18,'triangle')
@@ -2448,7 +2487,7 @@ if(last>.31&&pickup<=.31)sound(840,1100+rarity[drop]*240,.36)
 }
 updateSpeedLines(dt)
 if(boss){if(state==='run')advanceBoss(dt);return}
-if(state==='run'&&score===stageGoal()&&fin<=0&&pickup<=0&&fx<=0){
+if(state==='run'&&(rampage?score%16===15:score===stageGoal())&&fin<=0&&pickup<=0&&fx<=0){
  meetBoss()
  return
 }
@@ -2744,7 +2783,7 @@ let boxing=kind==='punch'&&fin>0,whiff=missTimer>0&&!held
 let swingTime=boxing?strikeTime-fin:(.5-missTimer)*1.2
 c.save()
 if(freeze>0)c.translate(Math.round(Math.random()*5-2),Math.round(Math.random()*4-2))
-if(executiveFloor)penthouse()
+if(executiveFloor||boss?.chair)penthouse()
 else if(inside)corridor()
 else city()
 if(fin&&kind==='BOLT'){c.save();c.globalAlpha=.42*Math.min(1,fin*4,(1.25-fin)*10);rect(0,0,240,330,'#100732');c.restore()}
@@ -2823,7 +2862,11 @@ if(inside)reflectFighters()
 if(pickup>1.15)vial()
 else if(pickup>0&&pickup<=.59)surge()
 c.restore()
-if(state==='run'&&boss?.chair&&boss.phase==='intro'){
+if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
+ rect(16,47,208,35,ink);rect(16,47,3,35,red)
+ hudLabel('WAVE '+wave()+'   /   '+(inside?'MERIDIAN':'CLEVELAND'),120,62,13,gold,196)
+ label('15 enemies, then a boss. One life.',120,76,10)
+}else if(!rampage&&state==='run'&&boss?.chair&&boss.phase==='intro'){
  rect(14,47,212,36,ink)
  hudLabel('THE CHAIRMAN',120,62,13,'#ff90cc',195)
  hudLabel(outcome===1?'BLUE FISTS  /  5 HITS':names[drop]+'  /  5 CHARGES',120,76,10,gold,194)
@@ -2845,8 +2888,17 @@ fileButton.hidden=state!=='ready'&&state!=='dead'
 if(state==='ready'){
  c.save();c.translate(36,21);c.scale(.7,.7);logo();c.restore()
  rect(103,10,95,25,ink)
- hudLabel('CLEVELAND, OH',150,26,10,white,87)
+ hudLabel(rampage?'RAMPAGE':'CLEVELAND, OH',150,26,10,rampage?red:white,87)
+ if(rampage){
+  rect(28,330,184,18,ink)
+  hudLabel('ONE LIFE   /   BEST '+best+' KOs',120,343,11,gold,176)
+ }
  rect(205,10,26,25,ink)
+}else if(rampage&&state!=='dead'){
+ rect(9,10,189,25,ink);rect(9,10,3,25,red);rect(205,10,26,25,ink)
+ hudLabel('WAVE '+wave(),18,26,11,gold,54,'left')
+ hudLabel((score-(boxing&&swingTime<contact?1:0))+' KOs',103,26,12,white,57)
+ hudLabel('BEST '+best,191,26,10,cyan,54,'right')
 }else if(state!=='dead'){
 const labHud=inside&&!executiveFloor
 for(let [a,w] of [[9,labHud?77:130],[144,54],[205,26]]){rect(a,10,w,25,ink);rect(a+2,12,w-4,1,'#565072')}
@@ -2873,7 +2925,13 @@ btn.hidden=state==='paused'
 btn.classList.toggle('pressed',held)
 let col=colors[fin?kind:power]||serumBlue
 if(state==='paused'){oddsPanel();return}
-if(state==='dead'&&boss){
+if(state==='dead'&&rampage){
+ rect(0,0,240,480,'#10091666');rect(14,58,212,130,ink);rect(14,58,212,3,red)
+ hudLabel('RAMPAGE OVER',120,89,21,red,192)
+ hudLabel(score+' KOs',120,121,26,white,193)
+ hudLabel('WAVE '+wave()+'    /    BEST '+best,120,143,12,gold,193)
+ hudLabel('PRESS TO RETRY',120,171,12,cyan,192)
+}else if(state==='dead'&&boss){
  rect(0,0,240,480,'#12041466');rect(15,48,210,115,ink)
  rect(15,48,210,3,red)
  hudLabel('DEAD',120,91,37,red,184)
@@ -2911,6 +2969,10 @@ for(let j=0;j<14;j++)rect(a-4+side*(6-j)*.45,407+j,9,1,charge*5>=i+1?col:'#49446
 }
 let prev=0
 function frame(t){update(Math.min(.05,(t-prev)/1000));prev=t;syncAmbience();draw();requestAnimationFrame(frame)}
+if(mode==='offer'){
+ inside=executiveFloor=true;score=goonCount;exitTime=null
+ showOffer()
+}
 sheet.onload=()=>typeReady.then(()=>requestAnimationFrame(frame))
 </script></body></html>
 

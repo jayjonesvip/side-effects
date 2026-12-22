@@ -36,10 +36,15 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 #shelf span{background:#0c081be6;color:#ffda65;font:14px BlackOps,Arial;padding:9px 2px;width:100%}
 #shelf button:disabled{cursor:default;align-items:center}
 #shelf button:disabled span{color:#797690}
+.links{display:flex;gap:8px;margin:8px 0}
+.links a{flex:1;padding:14px 4px;border:1px solid #ffcf32;text-align:center;color:#ffcf32;text-decoration:none;font:16px BlackOps,Arial}
+.links a:first-child{background:#ff4255;color:#100e1b;border-color:#ff4255}
 </style></head><body><main><canvas width="480" height="960"></canvas><button id="attack" aria-label="Press to start"></button><button id="pause" aria-label="Pause or resume"></button><button id="file">JACK’S FILE</button><div id="choice" hidden><button id="accept">TAKE THE OFFER</button><button id="refuse">TAKE THE RED VIAL</button></div></main>
 <dialog id="issue" aria-labelledby="issueTitle">
 <small id="issueCount"></small><h2 id="issueTitle"></h2>
 <img id="comic">
+<div id="unlocks" hidden><small>RAMPAGE &amp; FULL COMIC UNLOCKED</small>
+<div class="links"><a href="play.html?mode=rampage">RAMPAGE</a><a href="story.html">FULL COMIC</a></div></div>
 <button class="action" id="again">BACK TO THE OFFER</button>
 <button class="action" id="returnFile">JACK’S FILE</button>
 </dialog>
@@ -54,6 +59,7 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 <blockquote><small>MERIDIAN &nbsp; / &nbsp; BATCH 01</small><br>Trial approved to continue.</blockquote>
 <p>Jack crushed the report in his fist. Tonight he took a red vial himself. He’s walking to Meridian HQ.</p>
 <small id="collection"></small><div id="shelf"></div>
+<div class="links"><a href="index.html">MAIN MENU</a><a href="story.html">COMIC</a></div>
 <form method="dialog"><button id="closeFile">CLOSE FILE</button></form>
 </dialog><script>
 const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),sheet=new Image()

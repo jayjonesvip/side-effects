@@ -123,6 +123,36 @@ h3{font-size:clamp(15px,2vw,21px)}
 .actions .storylink:before{content:"";position:absolute;inset:0;z-index:-1;background:#090a14ed;transform:skew(-10deg);border:2px solid var(--gold)}
 .actions .storylink:hover{color:var(--gold)}
 header nav a[href="story.html"]{color:var(--gold)}
+.modes{width:min(100%,430px)}
+.modes .actions,.mode-note,.extras{display:grid;grid-template-columns:1fr 1.2fr;gap:14px;padding:0 6px;text-align:center}
+.modes .actions .button{padding:0 5px;font-size:clamp(15px,4.6vw,20px);gap:.45em}
+.rampage:before{background:#ff4255;box-shadow:0 5px #971532}
+.rampage:hover:before{background:#ff6877}
+.rampage .slashes{background:repeating-linear-gradient(90deg,#160f1b 0 22%,transparent 22% 38%);width:1.12em;height:.85em}
+.mode-note,.locked{margin:15px 0;color:#cec9d8;font:bold 13px/1.5 Arial}
+.extras{border-top:1px solid #ffffff30;margin-top:16px}
+.extras a{color:var(--ivory);font:clamp(13px,3.7vw,17px)/1 Ops,Impact,sans-serif;text-transform:uppercase;padding:17px 0}
+.extras a:after{content:' ↗';color:var(--gold)}
+.extras a:hover{color:var(--gold)}
+.cleared .locked,body:not(.cleared) :is(.replay,.finales,.mode-note,.rampage){display:none}
+body:not(.cleared) .modes .actions{grid-template-columns:1fr}
+body:not(.cleared) .extras{display:none}
+body:not(.cleared) .modes{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:0 12px}
+body:not(.cleared) .modes .extras{display:block;grid-area:1/2;border:1px solid var(--gold);margin:0;transform:skew(-10deg)}
+body:not(.cleared) .extras [data-comic]{display:block;transform:skew(10deg)}
+.modes .button small{display:none}
+@media(max-width:720px){
+ .cleared .modes{margin-top:28px}
+ .cleared .hero .lede,.cleared .mode-note{display:none}
+ .cleared .modes .actions{grid-template-columns:1fr}
+ .cleared .modes .actions .button{min-height:65px;justify-content:flex-start;padding:0 18px}
+ .cleared .modes .button small{display:block;margin-left:auto;font:700 13px Arial;text-transform:none}
+}
+.locked{grid-column:1/-1;text-align:center}
+.finales{padding:30px 14px;border-top:3px solid var(--gold)}
+.finales .section-title{margin-bottom:12px}
+.finales .button{margin:22px 6px}
+.cleared .final-panel{display:none}
 @media(max-width:720px){
 .actions{gap:16px}
 .actions .storylink{font-size:16px;padding:0 12px;min-height:54px}

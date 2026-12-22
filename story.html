@@ -26,13 +26,13 @@
 </head>
 <body>
 <header><div class="wrap"><a class="brand" href="index.html" aria-label="Side Effects home"><img src="assets/vial.svg" alt="">SIDE <span>EFFECTS</span></a>
-<nav aria-label="Main"><a href="index.html#how-to-play">How to play</a><a href="story.html" aria-current="page">Backstory</a><a class="button" href="play.html"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15-9z"/></svg>Play now</a></nav></div></header>
+<nav aria-label="Main"><a href="index.html#how-to-play">How to play</a><a data-comic href="story.html" aria-current="page">Backstory</a><a class="button" href="play.html"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15-9z"/></svg>Play now</a></nav></div></header>
 <main><article class="reader">
 <div class="issue"><p class="eyebrow"><i class="slashes"></i>Side Effects &nbsp; / &nbsp; Issue 01</p>
 <h1>Friday <span>night</span></h1></div>
 <nav class="page-nav" aria-label="Comic pages">
 <span>Page</span><a href="#page-1" aria-label="Page 1, Friday night">1</a><a href="#page-2" aria-label="Page 2, The call">2</a><a href="#page-3" aria-label="Page 3, Batch 01">3</a><a href="#page-4" aria-label="Page 4, The first dose">4</a><a href="#page-5" aria-label="Page 5, The bounty">5</a>
-</nav>
+<a class="replay" href="#endings" aria-label="Endings">★</a></nav>
 
 <section class="sheet" id="page-1" aria-labelledby="chapter-1">
  <h2 id="chapter-1"><span>01</span> Friday night</h2>
@@ -74,12 +74,20 @@
  </figure>
  <details><summary>Read transcript</summary><p>Meridian got the word out first. A billboard over the laundromat shows Jack’s face. “Meridian. $1,000,000. Jack Mercer • Alive.”</p><p>One green injection. A million bucks.</p><p>Jack holds Candice’s hand in the hospital. “The kids are safe, Candice. I swear I’ll make Meridian pay.”</p><p>Jack steps out of the emergency department. Beyond the laundromat, Meridian HQ rises over downtown Cleveland. Jack knew exactly where to find them. He even knew the floor.</p></details>
 </section>
+<section class="finales" id="endings">
+<p class="eyebrow"><i class="slashes"></i><span id="found"></span></p>
+<h2 class="section-title">The offer</h2>
+<p>Ten million dollars and a cure for Candice. All Meridian wants is the evidence.</p>
+<a class="button" href="play.html?mode=offer">Meet the CEO</a>
+<section class="sheet" data-ending hidden><h2><span>01</span> The price of peace</h2><img loading="lazy" alt="Side Effects ending – The price of peace"></section><section class="sheet" data-ending hidden><h2><span>02</span> Never trust a suit</h2><img loading="lazy" alt="Side Effects ending – Never trust a suit"></section><section class="sheet" data-ending hidden><h2><span>03</span> No side effects</h2><img loading="lazy" alt="Side Effects ending – No side effects"></section><section class="sheet" data-ending hidden><h2><span>04</span> Patient zero</h2><img loading="lazy" alt="Side Effects ending – Patient zero"></section>
+<a class="button rampage" href="play.html?mode=rampage">Play Rampage</a>
+</section>
 </article>
 <script>
- const sheets=[...document.querySelectorAll('.sheet')]
+ const sheets=[...document.querySelectorAll('.reader > .sheet,.finales')]
  const jumps=document.querySelectorAll('.page-nav a')
  function progress(){
-  const current=sheets.reduce((idx,page,i)=>page.getBoundingClientRect().top<=innerHeight*.45?i:idx,0)
+  const current=sheets.reduce((idx,page,i)=>page.offsetHeight&&page.getBoundingClientRect().top<=innerHeight*.45?i:idx,0)
   jumps.forEach((link,i)=>{
    if(i===current)link.setAttribute('aria-current','page')
    else link.removeAttribute('aria-current')
@@ -90,4 +98,21 @@
  progress()
 </script></main>
 <footer><div class="wrap"><span>Side Effects · Contains graphic arcade violence</span><a href="index.html">Back to home →</a></div></footer>
+<script>
+function showProgress(){
+ let endings=0,best=0
+ try{endings=Number(localStorage.meridianEndings)&15;best=Number(localStorage.rampageBest)||0}catch{}
+ document.body.classList.toggle('cleared',!!endings)
+ document.querySelectorAll('[data-comic]').forEach(a=>a.textContent=endings?'Full comic':'Backstory')
+ document.querySelectorAll('[data-record]').forEach(record=>record.textContent=best?'Best: '+best+' KOs':'Endless mode')
+ const count=document.querySelector('#found')
+ if(count)count.textContent=[1,2,4,8].filter(bit=>endings&bit).length+' / 4 endings'
+ document.querySelectorAll('[data-ending]').forEach((block,i)=>{
+  block.hidden=!(endings&(1<<i))
+  if(!block.hidden)block.querySelector('img').src='assets/ending-0'+(i+1)+'.webp'
+ })
+}
+addEventListener('pageshow',showProgress)
+showProgress()
+</script>
 </body></html>

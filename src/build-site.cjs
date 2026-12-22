@@ -40,9 +40,26 @@ ${base?'<meta property="og:url" content="'+url(story?file:'')+'">':''}
 </head>
 <body>
 <header><div class="wrap">${brand}
-<nav aria-label="Main"><a href="${story?'index.html':''}#how-to-play">How to play</a><a href="story.html"${story?' aria-current="page"':''}>Backstory</a>${cta}</nav></div></header>
+<nav aria-label="Main"><a href="${story?'index.html':''}#how-to-play">How to play</a><a data-comic href="story.html"${story?' aria-current="page"':''}>Backstory</a>${cta}</nav></div></header>
 <main>${content}</main>
 <footer><div class="wrap"><span>Side Effects · Contains graphic arcade violence</span><a href="${story?'index.html':'story.html'}">${story?'Back to home':'Read the comic'} →</a></div></footer>
+<script>
+function showProgress(){
+ let endings=0,best=0
+ try{endings=Number(localStorage.meridianEndings)&15;best=Number(localStorage.rampageBest)||0}catch{}
+ document.body.classList.toggle('cleared',!!endings)
+ document.querySelectorAll('[data-comic]').forEach(a=>a.textContent=endings?'Full comic':'Backstory')
+ document.querySelectorAll('[data-record]').forEach(record=>record.textContent=best?'Best: '+best+' KOs':'Endless mode')
+ const count=document.querySelector('#found')
+ if(count)count.textContent=[1,2,4,8].filter(bit=>endings&bit).length+' / 4 endings'
+ document.querySelectorAll('[data-ending]').forEach((block,i)=>{
+  block.hidden=!(endings&(1<<i))
+  if(!block.hidden)block.querySelector('img').src='assets/ending-0'+(i+1)+'.webp'
+ })
+}
+addEventListener('pageshow',showProgress)
+showProgress()
+</script>
 </body></html>`)
 }
 page(false,`<section class="hero" aria-labelledby="game-title">
@@ -52,7 +69,13 @@ ${art}
 <h1 class="logo" id="game-title"><span>SIDE</span> <span>EFFECTS</span></h1>
 <p class="tagline">May cause extreme violence</p>
 <p class="lede">Fight through Cleveland with eight unstable superpowers and a score to settle at Meridian HQ.</p>
-<div class="actions">${cta}<a class="storylink" href="story.html">Backstory <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></a></div>
+<div class="modes">
+<div class="actions"><a class="button" href="play.html">${playLabel.replace('Play now','Play')}<small>Story mode</small></a>
+<a class="button rampage" href="play.html?mode=rampage"><i class="slashes"></i>Rampage<small data-record></small></a></div>
+<p class="mode-note"><span>Story mode</span><span data-record></span></p>
+<p class="locked">Finish the story to unlock Rampage.</p>
+<div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" href="play.html?mode=offer">Meet the CEO</a></div>
+</div>
 </div></section>
 <section class="wrap guide" id="how-to-play">
 <h2 class="section-title"><i class="slashes"></i>How to play</h2>
@@ -87,14 +110,22 @@ page(true,`<article class="reader">
 <h1>Friday <span>night</span></h1></div>
 <nav class="page-nav" aria-label="Comic pages">
 <span>Page</span>${pages.map(([title],i)=>'<a href="#page-'+(i+1)+'" aria-label="Page '+(i+1)+', '+title+'">'+(i+1)+'</a>').join('')}
-</nav>
+<a class="replay" href="#endings" aria-label="Endings">★</a></nav>
 ${comic}
+<section class="finales" id="endings">
+<p class="eyebrow"><i class="slashes"></i><span id="found"></span></p>
+<h2 class="section-title">The offer</h2>
+<p>Ten million dollars and a cure for Candice. All Meridian wants is the evidence.</p>
+<a class="button" href="play.html?mode=offer">Meet the CEO</a>
+${['The price of peace','Never trust a suit','No side effects','Patient zero'].map((title,i)=>`<section class="sheet" data-ending hidden><h2><span>0${i+1}</span> ${title}</h2><img loading="lazy" alt="Side Effects ending – ${title}"></section>`).join('')}
+<a class="button rampage" href="play.html?mode=rampage">Play Rampage</a>
+</section>
 </article>
 <script>
- const sheets=[...document.querySelectorAll('.sheet')]
+ const sheets=[...document.querySelectorAll('.reader > .sheet,.finales')]
  const jumps=document.querySelectorAll('.page-nav a')
  function progress(){
-  const current=sheets.reduce((idx,page,i)=>page.getBoundingClientRect().top<=innerHeight*.45?i:idx,0)
+  const current=sheets.reduce((idx,page,i)=>page.offsetHeight&&page.getBoundingClientRect().top<=innerHeight*.45?i:idx,0)
   jumps.forEach((link,i)=>{
    if(i===current)link.setAttribute('aria-current','page')
    else link.removeAttribute('aria-current')
