@@ -794,9 +794,11 @@ function heroForm(n,x){
  let z=(time*1.7+j*.29)%1
  disc(a-6+Math.sin(j*22)*10,b-25*z,1+j%2,slime)}
  }
- if(p==='SPIKE'){
- for(let i=0;i<3;i++)ribbon('#ffbf6e',0,-9,-38-i*3,-20-i*2,-48-i*4,-4,-41-i*3)
- if(flex&&charge>.28)stake(16+charge*22,hy+21,.42+charge*.32)
+ if(p==='SPIKE'&&!change){
+  const f=flex?(1+Math.floor((frame-170)/12))/3:0
+  const wrist=3+6*Math.cos(n*Math.PI/6)
+  const growth=flex?charge:fin?Math.max(0,1-(1.25-fin)*7):0
+  spikeBranch(wrist+(11-wrist)*f,hy+27-6*f,growth)
  }
  if(p==='FIRE'){
  aura(hx,hy-6,23,'#ff4a05')
@@ -1340,6 +1342,26 @@ function clawAttack(){
  c.restore()
 }
 
+function spikeBranch(x,y,growth){
+ c.save();c.translate(x,y)
+ const length=17+growth*13
+ const kick=fin>0?Math.max(0,1-(1.25-fin)*6):0
+ c.rotate(-.14-.15*kick)
+ // A bark cuff forks into a living shoot and the sharpened point.
+ ribbon('#261625',0,-8,0,-4,-6,5,-5,10,-3,length,-4,length+6,-2,length,2,8,3,2,6,-6,5)
+ ribbon('#854326',0,-7,0,-3,-5,5,-4,10,-2,length,-3,length,1,8,2,2,5,-5,4)
+ ribbon('#e2984d',0,-5,-1,-2,-4,5,-3,10,-1,length,-3,length,-1,7,1,2,-1)
+ ribbon('#ffdf90',0,length-4,-2,length,-3,length+5,-2,length,1)
+ ribbon('#4e241d',1,-4,2,1,1,5,3,10,1)
+ for(const [col,w] of [['#321c20',3.4],['#ba7339',1.6]])
+  ribbon(col,w,5,-1,10,-6,11,-10,15,-12)
+ c.translate(14,-12);c.rotate(.14*Math.sin(time*7)+.35*kick)
+ ribbon('#102e24',0,-1,1,2,-5,8,-7,14,-6,10,0,5,2)
+ ribbon('#67bf39',0,0,0,3,-4,8,-6,12,-5,9,-1,5,1)
+ ribbon('#d8ff73',0,0,0,3,-4,8,-6,12,-5,6,-3)
+ ribbon('#296434',.8,0,0,9,-4)
+ c.restore()
+}
 function stake(x,y,scale=1){
  c.save();c.translate(x,y);c.scale(scale,scale)
  ribbon('#371626',0,-43,-4,-13,-4,1,0,-13,4,-43,4)
@@ -1385,13 +1407,15 @@ function spikeImpact(){
  rect(hitX+j-3,hitY+(323-hitY)*d*d,1.5,3,'#ba0a25')}
  }
  if(t<.8){
- let tip=age<0?74+(victim-74)*t/.23:victim+age*340
- let y=h+Math.max(0,1-t/.23)*11
+ const launch=Math.min(94,victim-2)
+ let tip=age<0?launch+(victim-launch)*t/.23:victim+age*340
+ let y=h+(279-h)*Math.max(0,1-t/.23)
  c.save()
  if(age>-.04){
  c.beginPath();c.rect(0,230,center-11,70);c.rect(center+6,230,260,70);c.clip()}
- for(let i=-1;i<=1;i++)ribbon('#ffdd8a99',1,tip-54,y+i*5,tip-19,y+i*4)
- stake(tip,y);c.restore()
+ const scale=.4+.6*easeExit(t/.18)
+ for(let i=-1;i<=1;i++)ribbon('#ffdd8a99',1,tip-54*scale,y+i*5,tip-19*scale,y+i*4)
+ stake(tip,y,scale);c.restore()
  }
 }
 function remnants(){
@@ -1416,9 +1440,11 @@ const rewards=[
  ['SPIKE',3,9],['ACID',3,9],['BOLT',4,6],['CLAW',5,4]
 ]
 const rarity=Object.fromEntries(rewards.map(([key,rank])=>[key,rank]))
-const vialChance=.4
+const firstVialChance=.50,vialChance=.33
+let firstVialPending=true
 function rollVial(){
- if(Math.random()>=vialChance)return ''
+ if(Math.random()>=(firstVialPending?firstVialChance:vialChance))return ''
+ firstVialPending=false
  let roll=Math.random()*100
  for(let [key,,weight] of rewards)if((roll-=weight)<0)return key
  return rewards.at(-1)[0]
@@ -1445,7 +1471,7 @@ function oddsPanel(){
   label('Reach Meridian HQ at 30 KOs.',120,240,9,white)
  }
  table(rewards,265,'POWER','PER VIAL',true)
- label('Punch KO  •  40% vial chance',120,420,10,white)
+ label('Punch KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance'),120,420,10,white)
  label('1 star = 2 attacks  •  +1 per extra star',120,434,9,white)
  label('TAP ▶ TO RESUME',120,454,10,cyan)
 }
@@ -1460,6 +1486,66 @@ function noiseBurst(from,to,d,level){
  src.connect(filter);filter.connect(ac.destination);src.start()
 }
 const strikeTime=.72,contact=.225
+const jabContact=.10,jabDuration=.49
+let jabTime=0,jabTarget=0
+function quickPunch(){
+ cool=.34
+ missTimer=fx=0
+ noiseBurst(900,3800,.09,.14)
+ // Even with a vial equipped, a partial charge is a physical punch.
+ jabTarget=x<=126?x:0
+ jabTime=0.001
+}
+function advanceJab(dt){
+ const before=jabTime
+ jabTime+=dt
+ if(jabTarget){
+  if(before<jabContact&&jabTime>=jabContact){
+   sound(185,65,.11,'triangle')
+   noiseBurst(3300,560,.08,.32)
+   freeze=.035
+  }
+  const t=Math.max(0,jabTime-jabContact)
+  x=jabTarget+42*(1-Math.max(0,1-t/.31)**2)
+ }
+ if(jabTime>=jabDuration){jabTime=0;jabTarget=0}
+}
+function staggeredEnemy(){
+ const t=Math.max(0,jabTime-jabContact)
+ const recoil=Math.sin(Math.PI*Math.sqrt(t/(jabDuration-jabContact)))
+ const step=Math.floor(t*16)%12
+ c.save()
+ c.translate(x,321-4*recoil)
+ c.rotate(.32*recoil)
+ c.translate(-x,-321)
+ sprite(cast[enemy].walk+step,x,321,true,1,hair)
+ injector(x,step)
+ c.restore()
+ if(t>0&&t<.30){
+  c.save();c.globalAlpha=1-t/.30
+  for(let i=0;i<5;i++){
+   const a=x-10-i*4,y=320-i%3*2
+   ribbon(white,1,a-12,y,a,y)
+  }
+  c.restore()
+ }
+}
+function drawJab(){
+ const t=jabTime-jabContact
+ const reach=easeExit(jabTime/jabContact)*(1-easeExit(t/.20))
+ const px=50+((jabTarget||108)-101)*reach
+ const pose=t<0?6+Math.floor(4*reach):10+Math.floor(13*easeExit(t/.24))
+ const [dx,dy]=crossKnuckles[pose]
+ sprite(206+pose,px,321)
+ serumFist(px+dx,249+dy,1)
+ if(!jabTarget||t<0||t>.14)return
+ c.save();c.globalAlpha=1-t/.14
+ for(let i=0;i<9;i++){
+  const a=i*2.4,r=7+65*t,u=Math.cos(a),v=Math.sin(a)
+  ribbon(i%2?white:serumBlue,1.5,jabTarget+u*r,276+v*r,jabTarget+u*(r+7),276+v*(r+7))
+ }
+ c.restore()
+}
 let queuedVial='',missTimer=0
 function stepPunch(last){
  let before=strikeTime-last,t=strikeTime-fin
@@ -1660,6 +1746,7 @@ function injector(a,step,pose=-1,fill=1){
  c.restore()
 }
 function beginDefeat(){
+ jabTime=jabTarget=0
  state='defeat';koTime=0;held=false;charge=0;fx=0;missTimer=0
  power='';uses=0;toastStart=-10;streaks=[]
  noiseBurst(600,2900,.17,.26)
@@ -2043,6 +2130,7 @@ if(state==='dead'){trial++;scroll=routeProgress=0;inside=false;lastStaff=-1;try{
 try{ac??=new AudioContext();ac.resume();ambience??=createAmbience(ac);music??=createScore(ac)}catch{}
 if(state==='dead'){state='ready';x=194;toastStart=-10;score=uses=pickup=missTimer=0;parts=[];streaks=[];pools=[];enemy=0;hair=pickHair(0);koTime=0;power='';fx=0}
 if(state==='ready'){
+ firstVialPending=true
  exitTime=0
  noiseBurst(1150,4200,.52,.066)
 }
@@ -2054,7 +2142,7 @@ if(!held)return
 if(fin>0||pickup>0){held=false;charge=0;return}
 held=false
 let full=charge>=1;charge=0
-if(!full){sound(120,60,.08);return}
+if(!full){quickPunch();return}
 if(showTutorial){showTutorial=false;try{localStorage.rushAttackLearned='1'}catch{}}
 cool=.22;fx=.24;kind='miss';if(!power||x>range())sound(280,45,.15,'sawtooth')
 music?.duck()
@@ -2151,7 +2239,8 @@ if(kind==='ACID'&&!fin)pools.push({x:victim+scroll,born:time-1.25})
 if(kind==='CLAW'&&last>.99&&fin<=.99){fin=.979;freeze=.048}
 
 }
-let moving=fin<=0&&state==='run'&&pickup<=0,v=moving?35*speed():0
+if(jabTime)advanceJab(dt)
+let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?35*speed():0
 if(held&&charge<1){charge=Math.min(1,charge+dt/.38);if(charge===1)sound(650,980,.12)}
 if(pickup>0){
 let last=pickup;pickup=Math.max(0,pickup-dt)
@@ -2309,7 +2398,8 @@ else{
 const leaving=exitTime!==null&&exitTime<exitDuration&&!score&&!inside
 if(!fin)shadow(x)
 if(!leaving)shadow(px)
-if(!fin&&!pickup){let stride=state==='run'?step:0;sprite(cast[enemy].walk+stride,x,321,true,1,hair);injector(x,stride)}
+if(jabTarget)staggeredEnemy()
+else if(!fin&&!pickup){let stride=state==='run'?step:0;sprite(cast[enemy].walk+stride,x,321,true,1,hair);injector(x,stride)}
 if(boxing)punchFlight(swingTime)
 drawSpeedLines()
 if(leaving){
@@ -2324,12 +2414,14 @@ if(leaving){
  c.globalAlpha=.73+.27*u
  shadow(50)
 }
-if(boxing||whiff){
+if(jabTime&&jabTime<.34)drawJab()
+else if(boxing||whiff){
  const pose=Math.min(23,Math.floor(swingTime*40+.001))
  sprite(206+pose,px,321)
  const [dx,dy]=crossKnuckles[pose]
  serumFist(px+dx,249+dy,1)
 }
+else if(fin&&kind==='SPIKE')heroForm(0,px)
 else heroForm(tiger?(phase<.60?150+Math.floor(phase/.03):12):fin&&kind==='ACID'?vomitPose(phase):laser?12:hit?14:fin||pickup?12:held?170+step+12*Math.min(2,Math.floor(charge*6)):state==='run'||leaving?step:12,px+(hit&&!laser&&!zip&&!fin?13:0))
 if(leaving)c.restore()
 if(laser){for(let w of [9,5,2])line(62,269-w/2,240,278-w/2,w===9?'#dc1255':w===5?red:white,w)}
