@@ -2864,6 +2864,26 @@ if(state==='paused')state=beforePause
 else{beforePause=state;state='paused';held=false;charge=0}
 syncAmbience()}
 let btn=document.querySelector('#attack')
+let vialTint=0
+function drawChargeMeters(){
+ const mix=(blue,red)=>Math.round(blue+(red-blue)*vialTint)
+ const hue=(a=1)=>'rgba('+mix(44,255)+','+mix(187,45)+','+mix(255,66)+','+a+')'
+ const pulse=charge>=1?.5+.5*Math.sin(time*7):0
+ c.save()
+ for(const side of [-1,1])for(let i=0;i<5;i++){
+  const x=120+side*(39+i*12),lit=charge*5>=i+1
+  c.shadowBlur=lit?6+pulse*8:0;c.shadowColor=hue()
+  const fill=c.createLinearGradient(0,407,0,421)
+  fill.addColorStop(0,lit?'#ffffff':hue(.66))
+  fill.addColorStop(.24,lit?hue():hue(.34))
+  fill.addColorStop(1,lit?hue():hue(.19))
+  c.beginPath()
+  for(const [u,v] of [[-2,-7],[7,-7],[2,7],[-7,7]])c.lineTo(x+side*u,414+v)
+  c.closePath();c.fillStyle=fill;c.fill()
+  c.shadowBlur=0;c.lineWidth=.65;c.strokeStyle=lit?'#ffffffbe':hue(.7);c.stroke()
+ }
+ c.restore()
+}
 btn.onpointerdown=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);start()}
 btn.onpointerup=release;btn.onpointercancel=()=>{held=false;charge=0}
 document.querySelector('#pause').onclick=pause
@@ -2928,6 +2948,7 @@ function drawSpeedLines(){
  c.restore()
 }
 function update(dt){
+ vialTint=Math.max(0,Math.min(1,vialTint+(power?dt:-dt)/.18))
 if(state==='paused')return
 if(state==='defeat'){advanceDefeat(dt);return}
 if(freeze>0){freeze-=dt;return}
@@ -3426,7 +3447,9 @@ else if(state!=='dead')for(let i of [213,220])rect(i,17,4,11,white)
 document.querySelector('#pause').hidden=state==='dead'
 btn.hidden=state==='paused'
 btn.classList.toggle('pressed',held)
-let col=colors[fin?kind:power]||serumBlue
+btn.classList.toggle('vial',!!power)
+btn.classList.toggle('last',!!power&&uses===1)
+btn.classList.toggle('charged',held&&charge>=1)
 if(state==='paused'){oddsPanel();return}
 if(state==='dead'&&rampage){
  rect(0,0,240,480,'#10091666');rect(14,58,212,130,ink);rect(14,58,212,3,red)
@@ -3466,9 +3489,7 @@ if(state==='ready'){
  rect(16,350,208,17,ink)
  label('Press and hold, then release to attack',120,362,10)
 }
-for(let side of [-1,1])for(let i=0;i<5;i++){
-let a=120+side*(39+i*12)
-for(let j=0;j<14;j++)rect(a-4+side*(6-j)*.45,407+j,9,1,charge*5>=i+1?col:'#494462')}
+drawChargeMeters()
 }
 let prev=0
 function frame(t){update(Math.min(.05,(t-prev)/1000));prev=t;syncAmbience();draw();requestAnimationFrame(frame)}

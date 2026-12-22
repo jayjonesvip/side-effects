@@ -10,8 +10,15 @@ button{position:absolute;background:transparent;border:none;cursor:pointer;borde
 #attack{top:86.25%;bottom:auto;transform:translateY(-50%);display:grid;place-items:center;padding:0}
 #attack::before,#attack::after{content:"";position:absolute;aspect-ratio:1;border-radius:50%}
 #attack::before{width:59%;background:radial-gradient(circle,#121125 60%,transparent 61%),linear-gradient(#9587ac 0 48%,#4e4568 52%);box-shadow:0 0 0 3px #0c0b20,0 4px 0 3px #09091a}
-#attack::after{width:46%;background:linear-gradient(165deg,#ffeb75,#ffcc22 55%,#ffb015);box-shadow:inset 0 4px #fff4ad,inset 0 -3px #ff9820,0 5px #ad4823;transform:translateY(-5%);transition:transform 70ms,box-shadow 70ms}
-#attack.pressed::after{transform:translateY(1%) scale(.97);box-shadow:inset 0 2px #fff4ad,inset 0 -2px #ff9820,0 1px #ad4823}
+#attack{--face:#008bff;--ring:#39cbff;--base:#0648a3;--shine:#91ecff}
+#attack.vial{--face:#ff1937;--ring:#ff3549;--base:#99122e;--shine:#ff9d91}
+#attack::after{width:46%;background:linear-gradient(155deg,#fff6,transparent 56%,#1707392b),var(--face);box-shadow:inset 0 4px var(--shine),inset 0 -3px #100e2933,0 5px var(--base),0 0 11px var(--ring);transform:translateY(-5%);transition:transform 70ms,background-color 180ms,box-shadow 150ms}
+#attack.pressed::after{transform:translateY(1%) scale(.97);box-shadow:inset 0 2px var(--shine),inset 0 -2px #100e2933,0 1px var(--base),0 0 14px var(--ring)}
+#attack.last::before{animation:last-dose 1s ease-in-out infinite alternate}
+#attack.charged::after{box-shadow:inset 0 0 0 2px white,inset 0 0 15px 5px #fff,0 0 0 3px var(--ring),0 0 14px 3px var(--ring);animation:full-charge .45s ease-in-out infinite alternate}
+@keyframes full-charge{to{box-shadow:inset 0 0 0 2px white,inset 0 0 18px 7px white,0 0 0 5px var(--ring),0 0 23px 5px var(--ring)}}
+@keyframes last-dose{to{box-shadow:0 0 0 3px #ff3855,0 4px 0 3px #09091a,0 0 16px #ff183fba}}
+@media(prefers-reduced-motion:reduce){#attack.last::before,#attack.charged::after{animation:none}}
 #attack[hidden]{display:none}
 #pause{top:0;right:0;left:auto;width:18%;height:11%}
 #file,#closeFile{background:#100f26;color:#fff6d9;border-radius:0;border:2px solid #ffcf32;font:clamp(11px,2dvh,18px) BlackOps,Arial}
