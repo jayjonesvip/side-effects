@@ -1,6 +1,10 @@
 const rakePoses=[[-3,4,-3,-15,38,-9,32,-0.3],[-4,5,-4,-17,37,-14,28,-0.65],[-6,6,-5,-19,35,-17,22,-1],[-6,7,-5,-20,31,-15,16,-1.17],[-3,6,-4,-17,27,-8,12,-1.06],[0,4,-2,-11,22,1,9,-0.76],[3,1,0,1,17,16,9,-0.52],[6,0,3,14,15,28,12,-0.28],[9,1,5,22,22,37,21,-0.06],[11,3,6,25,32,40,34,0.25],[12,5,7,22,41,37,46,0.55],[12,7,7,16,46,27,55,0.88],[11,8,7,9,49,15,60,1.11],[10,8,6,2,48,6,59,1.17],[9,7,5,-4,47,1,56,1.01],[8,6,4,-8,45,-3,53,0.78],[6,5,3,-10,44,-1,48,0.5],[4,4,2,-11,43,0,43,0.32],[2,3,1,-11,42,0,38,0.15],[1,1,0,-10,41,0,33,-0.1]]
 const powers=['ICE','FIRE','BOLT','SPEED','LASER','SPIKE','ACID','CLAW','METAL','BREATH']
-const names={METAL:'METAL SPIKES',BREATH:'POWER BREATH',CLAW:'TIGER CLAW',ACID:'ACID VOMIT',SPIKE:'WOODEN SPIKE',ICE:'ICE BLAST',FIRE:'FIREBALLS',BOLT:'LIGHTNING FINGERS',SPEED:'SUPER SPEED',LASER:'LASER EYES'}
+const names={
+ punch:'SERUM FIST',SPEED:'IMPACT DASH',FIRE:'FIRE BURST',ICE:'FREEZE RUSH',
+ LASER:'SEARING SIGHT',SPIKE:'TIMBER SPIKE',ACID:'ACID HEAVE',BREATH:'STORM EXHALE',
+ BOLT:'SHOCK FINGERS',METAL:'STEEL SPIKES',CLAW:'RAZOR SWIPE'
+}
 const colors={METAL:'#b8ddff',BREATH:'#64ffe2',CLAW:'#ff932d',ACID:'#9aff12',SPIKE:'#ffbc62',ICE:'#77deff',FIRE:'#ff812d',BOLT:'#c098ff',LASER:'#ff5270',SPEED:cyan}
 const outfits=new Map()
 const hoodieTones=new Map([
@@ -1154,12 +1158,12 @@ function oddsPanel(){
  rect(9,42,222,424,ink);rect(9,42,222,3,gold)
  label('PAUSED',120,65,18,gold)
  function table(items,y,title,odds,perk){
-  label(title,22,y,9,cyan,'left');label('RARITY',157,y,9,cyan);label(odds,202,y,9,cyan)
+  label(title,22,y,9,cyan,'left');label('RARITY',151,y,9,cyan);label(odds,202,y,9,cyan)
   items.forEach(([key,rank,weight],i)=>{
    const gap=perk?14:17,v=y+gap+i*gap
    if(i%2===0)rect(15,v-11,210,gap-1,'#27233e')
    label(perk?names[key]:key,22,v,9,perk?colors[key]:white,'left')
-   label('★ '+rank+' / 5',157,v,9,tierColors[rank])
+   label('★ '+rank+' / 5',151,v,9,tierColors[rank])
    label(weight+'%',202,v,9,gold)
   })
  }
@@ -1185,10 +1189,11 @@ function oddsPanel(){
   label('Retry here with zero Lab Tech KOs.',120,194,10)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),87,'ENEMY','CHANCE',false)
-  label('Beat '+hqThreshold+' Bounty Hunters to face Blue Monster.',120,240,9,white)
+  label('Beat '+hqThreshold+' hunters to face Blue Monster.',120,240,9,white)
  }
  table(rewards,265,'POWER','PER VIAL',true)
- label('Punch KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance'),120,420,10,white)
+ hudLabel(names.punch,22,423,10,serumBlue,79,'left')
+ label('KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance'),218,423,9,white,'right')
  label('1 star = 2 attacks  •  +1 per extra star',120,434,9,white)
  label('TAP ▶ TO RESUME',120,454,10,cyan)
 }
@@ -3049,7 +3054,7 @@ let scale=Math.min(1,t*9)+.035*Math.sin(Math.min(1,t*5)*Math.PI)
 c.scale(scale,scale)
 rect(-107,-20,214,41,col);rect(-113,-17,226,35,ink)
 rect(-45,-31,90,14,gold);hudLabel('POWER UP',0,-20,11,ink,82)
-hudLabel(names[power],0,10,power==='BOLT'?18:power==='SPIKE'?22:26,col,212)
+hudLabel(names[power],0,10,26,col,212)
 
 c.restore()}
 const mirror=document.createElement('canvas')
@@ -3364,7 +3369,7 @@ if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
 }else if(!rampage&&state==='run'&&boss?.chair&&boss.phase==='intro'){
  rect(14,47,212,36,ink)
  hudLabel('THE CHAIRMAN',120,62,13,'#ff90cc',195)
- hudLabel(outcome===1?'BLUE FISTS  /  5 HITS':names[drop]+'  /  5 CHARGES',120,76,10,gold,194)
+ hudLabel(outcome===1?names.punch+'  /  5 HITS':names[drop]+'  /  5 CHARGES',120,76,10,gold,194)
 }
 else if(state==='run'&&executiveFloor&&!score&&boss?.phase==='intro'){
  rect(16,47,208,35,ink)
@@ -3377,8 +3382,11 @@ else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
  hudLabel(inside?'REACH THE CEO OFFICE':'GET TO MERIDIAN HQ',120,76,12,gold,196)
 }
 else if(state==='run'&&time-toastStart<1.8)rarityToast()
-else if(state==='run'&&!boxing&&(fin>0||power)&&pickup<=0){let p=fin?kind:power
-rect(37,58,166,21,ink);hudLabel(names[p]+(fin?'':'  ×'+uses),120,72,12,colors[p],156)}
+else if(state==='run'&&pickup<=0){
+ const p=fin?kind:power||'punch'
+ rect(37,58,166,21,ink)
+ hudLabel(names[p]+(fin||p==='punch'?'':'  ×'+uses),120,72,12,colors[p]||serumBlue,156)
+}
 fileButton.hidden=state!=='ready'&&state!=='dead'
 if(state==='ready'){
  c.save();c.translate(36,21);c.scale(.7,.7);logo();c.restore()
