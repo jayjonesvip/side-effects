@@ -1519,7 +1519,7 @@ function oddsPanel(){
   label('Only lab staff patrol this floor.',120,177,10)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),87,'ENEMY','CHANCE',false)
-  label('Reach Meridian HQ at 30 KOs.',120,240,9,white)
+  label('Blue Monster guards HQ at 30 KOs.',120,240,9,white)
  }
  table(rewards,265,'POWER','PER VIAL',true)
  label('Punch KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance'),120,420,10,white)
@@ -1760,6 +1760,268 @@ let hair=pickHair(0),previousHair=hair
 let enemy=0,previous=0,koTime=0
 const hqThreshold=30,arrivalLength=3.8
 let inside=false,arrival=0,lastStaff=-1
+let boss=null
+function meetBoss(){
+ boss={phase:'intro',age:0,hp:3,look:pickHair(0),stride:0}
+ x=260;held=false;charge=cool=missTimer=0;parts=[];streaks=[];pools=[];toastStart=-10
+ sound(127,46,.8,'sine')
+}
+function bossPhase(phase){
+ boss.phase=phase;boss.age=0
+}
+function hitBoss(){
+ victim=x;boss.move=power||'punch'
+ bossPhase('strike')
+ if(power){
+  powerSound(power)
+  if(!--uses)power=''
+ }else sound(85,240,.18,'triangle')
+ fx=0;cool=.4
+}
+function advanceBoss(dt){
+ const b=boss,t=b.age+=dt
+ const crossed=at=>t>=at&&t-dt<at
+ if(b.phase==='intro'){
+  x=175+85*(1-easeExit(t/.86))
+  if(crossed(1.38)){noiseBurst(4100,920,.35,.2);sound(290,1040,.42)}
+  if(crossed(1.9)){sound(76,32,.92,'sawtooth');noiseBurst(270,1400,.55,.26)}
+  if(crossed(2.39)){noiseBurst(890,95,.6,.56);sound(120,30,.69,'triangle')}
+  if(t>3.15)bossPhase('walk')
+ }else if(b.phase==='strike'){
+  if(crossed(contact)){
+   b.hp--;freeze=.07
+   noiseBurst(2700,240,.18,.5);sound(165,32,.28,'sine')
+  }
+  x=victim+Math.min(54,202-victim)*(1-(1-Math.max(0,(t-contact)/.44))**3)
+  if(t>=.665){
+   x=Math.min(victim+54,202)
+   if(b.hp)bossPhase('walk')
+   else{
+    bossPhase('ash');held=false;charge=0
+    noiseBurst(1100,6800,1.55,.3);sound(320,60,1.45,'sine')
+   }
+  }
+ }else if(b.phase==='ash'){
+  if(t>=2.05){
+   boss=null;arrival=.001;x=260;enemy=7;hair=labStaff()
+   sound(75,155,.8,'triangle')
+  }
+ }else if(!jabTarget){
+  const pace=57+(3-b.hp)*9
+  const prior=b.stride
+  x-=dt*pace;b.stride+=dt*pace*.115;scroll+=dt*13
+  if(Math.floor(prior/Math.PI)!==Math.floor(b.stride/Math.PI)){
+   noiseBurst(260,80,.12,.16);sound(77,36,.14,'sine')
+  }
+  if(x<=88)beginDefeat()
+ }
+}
+// Draw in local coordinates with both feet on the baseline. The raised
+// shoulder and dorsal spikes put the silhouette at Jack's standing height.
+function bruteBody(g,stride,recoil,growth=1){
+ const navy='#09215c',blue='#1568d8',lit='#48caff',edge='#acfaff',denim='#393257'
+ function paint(fill,path,w=0){
+  const p=new Path2D(path)
+  if(w){g.lineWidth=w;g.strokeStyle=ink;g.stroke(p)}
+  g.fillStyle=fill;g.fill(p)
+ }
+ g.save();g.lineJoin='round'
+ const swing=Math.sin(stride)
+ for(const side of [-1,1]){
+  g.save()
+  const dx=side*(12+swing*6),dy=Math.max(0,-side*Math.cos(stride))*4
+  g.translate(dx,-dy)
+  g.rotate(-dx*.022)
+  paint(side<0?'#251e43':denim,'M-8 -29 L9 -29 8 -19 4 -15 6 -6 -6 -4 -9 -15 -12 -18Z',3)
+  paint('#6e6688','M-9 -22L4 -18 -8 -18 -5 -15 -7 -9Z')
+  paint(navy,'M-6 -9L-2 -7 1 -11 6 -8 7 -2 -11 -2Z',2)
+  g.rotate(dx*.022)
+  paint(blue,'M5 -6L7 -1 -13 -1 -12 -4 -5 -7Z',2.6)
+  paint(edge,'M-13 -2L-12 -5 -10 -3 -8 -5 -7 -2Z')
+  g.restore()
+ }
+ g.translate(0,-24);g.rotate(.37*recoil);g.translate(0,24+1.6*swing*swing)
+ paint(denim,'M-13 -35L12 -35 14 -22 9 -20 -1 -22 -12 -19Z',3)
+ paint('#171631','M-13 -31L12 -32 13 -27 -13 -26Z')
+ paint('#b0b4cd','M-9 -31H-3V-27H-9Z')
+ // Far arm, massive trapezius, bare chest and segmented abdomen.
+ g.save();g.translate(-swing*5,0)
+ paint(navy,'M-11 -49Q-27 -49 -27 -34L-34 -22 -32 -14 -24 -13 -21 -20 -12 -30Z',3)
+ paint(blue,'M-25 -33L-30 -21 -23 -24 -19 -35Z')
+ paint(edge,'M-34 -19L-34 -12 -31 -16 -30 -11 -28 -16Z')
+ g.restore()
+ paint(blue,'M-19 -49Q-17 -64 1 -64Q19 -65 20 -50L11 -32 -8 -30Q-16 -34 -19 -49Z',3)
+ paint(navy,'M-15 -40L-5 -42 3 -55 12 -47 11 -31 -9 -30Z')
+ paint(lit,'M-14 -45L-2 -44 -7 -40 -14 -41ZM-12 -39L-6 -39 -8 -36 -12 -36ZM-10 -35L-6 -35 -6 -32 -9 -32Z')
+ function spike(x,y,angle,h){
+  g.save();g.translate(x,y);g.rotate(angle);g.scale(growth,growth)
+  paint('#429eff','M-4 1L1 -'+h+' 4 1Z',2.6)
+  paint(edge,'M-4 1L1 -'+h+' 0 -1Z');g.restore()
+ }
+ spike(-6,-60,-.3,9);spike(2,-62,.26,10);spike(10,-60,.69,13);spike(16,-54,1.07,12)
+ // Heavy brow, underbite and luminous eyes.
+ g.save();g.translate(-18,-51+recoil*3);g.rotate(.35*recoil)
+ paint(blue,'M-11 -4L-6 -10 5 -10 11 -5 9 4 4 11 -8 12 -12 7 -10 3 -14 1Z',3)
+ paint(lit,'M-12 -3L-6 -9 4 -9 6 -7 -4 -7 -7 -4Z')
+ paint(navy,'M-2 0L10 -4 7 5 1 10 -7 11 -10 7 0 6Z')
+ paint(ink,'M-12 -4L-6 -2 4 -5 0 1 -7 1 -8 3 -12 0Z')
+ paint('#ffde52','M-10 -2L-7 -1 -10 0ZM-6 -1L1 -3 -2 0Z')
+ paint(ink,'M-11 5L-4 3 3 4 -1 8 -10 8Z')
+ paint(white,'M-10 7L-11 3 -8 6 -6 5 -5 7 -3 5 -2 6 1 3 0 7Z')
+ paint(lit,'M-10 9L-2 9 -7 11Z');g.restore()
+ // Near shoulder swings against the leading leg.
+ g.translate(9,-46);g.rotate(.26*swing-.16*recoil)
+ paint(blue,'M-10 1Q-12 -12 0 -12Q14 -12 12 2L9 9Q13 15 5 22L-2 30 -12 29 -14 22 -6 11Z',3.4)
+ paint(navy,'M-9 -2L-4 2 6 0 0 5 -3 10 7 8 -2 15 -9 22 -4 24 3 22 -2 29 -12 28 -13 22 -6 10Z')
+ paint(lit,'M-9 -4Q-6 -13 5 -10L9 -6 1 -7 -4 -4 -4 -1ZM1 17L8 10 7 16 -2 23Z')
+ spike(8,-6,.98,10);spike(9,1,1.39,9);spike(7,13,1.19,7)
+ paint(blue,'M-12 21L-3 23 0 28 -4 33 -13 32 -16 26Z',2.8)
+ paint(lit,'M-13 25L-10 23 -4 25 -6 27Z')
+ paint(edge,'M-14 28L-14 34 -11 30 -10 35 -8 30 -6 34 -5 29Z')
+ g.restore()
+}
+function drawBrute(a,stride,recoil,growth=1){
+ c.save();c.translate(a,321);bruteBody(c,stride,recoil,growth);c.restore()
+}
+function ashCloud(t){
+ if(!boss.ash){
+  const cell=document.createElement('canvas')
+  cell.width=96;cell.height=80
+  const g=cell.getContext('2d')
+  g.translate(48,78);bruteBody(g,0,0)
+  const pixels=g.getImageData(0,0,96,80).data
+  boss.ash={cell,bits:[]}
+  for(let j=0;j<80;j+=2)for(let i=0;i<96;i+=2){
+   if(pixels[(j*96+i)*4+3]<60)continue
+   const seed=Math.random()
+   boss.ash.bits.push({i,j,at:(78-j)*.009+(96-i)*.002+seed*.18,seed})
+  }
+ }
+ c.save();c.translate(x-48,243)
+ for(const {i,j,at,seed} of boss.ash.bits){
+  const u=t-at
+  if(u<-.1)c.drawImage(boss.ash.cell,i,j,2,2,i,j,2,2)
+  else if(u<1.05){
+   const k=Math.max(0,u)
+   const px=i+k*(24+seed*43)+Math.sin(10*k+j)*k*12
+   const py=j-k*(49+seed*51)-k*k*30+Math.cos(i+k*12)*k*8
+   c.globalAlpha=Math.min(1,(1.05-k)*2)
+   rect(px,py,k<.5?2:1,2,u<0?cyan:seed<.4?'#181528':seed<.88?'#524e69':'#bcbaca')
+   c.globalAlpha=1
+  }
+ }
+ c.restore()
+}
+function blueIntro(t){
+ const lift=easeExit((t-.86)/.52),dose=easeExit((t-1.38)/.47)
+ const burst=easeExit((t-1.87)/.65)
+ c.save()
+ if(t<2.24){
+  const step=t<.86?Math.floor(t*13)%12:0
+  c.translate(x+Math.sin(t*80)*dose*1.2,321)
+  c.scale(1+burst*.29,1-burst*.16)
+  sprite(cast[0].walk+step,0,0,true,1,boss.look)
+  const [gx,gy]=grips[cast[0].walk+step]
+  const hx=-gx-11*lift,hy=gy-11*lift
+  if(lift>0){
+   ribbon(ink,10,5,-45,4,-31,hx,hy)
+   ribbon('#30334f',7,5,-45,4,-31,hx,hy)
+   ribbon('#707fa2',1,6,-33,hx,hy-2)
+  }
+  c.save();c.translate(hx,hy);c.rotate(-.83+.66*lift)
+  aura(0,0,18,'#008aff')
+  rect(8,-1,7,2,white);rect(-15,-5,23,10,ink);rect(-13,-4,20,8,'#a8eaff')
+  rect(-12,-3,18,6,'#183064');rect(-12+18*dose,-3,18*(1-dose),6,'#006fff')
+  rect(-12+18*dose,-3,18*(1-dose),2,cyan)
+  rect(-22+18*dose,-1,10,2,white);rect(-22+18*dose,-4,2,8,white)
+  for(let j=0;j<4;j++)rect(-10+j*4,1,1,2,white)
+  c.restore()
+  blob(hx+1,hy+4,5,4,ink);blob(hx+1,hy+4,4,3,'#fba475')
+  c.restore();c.save()
+ }
+ if(t>=2.24){
+  c.translate(x,321);c.scale(.72+.28*burst,.76+.24*burst)
+  bruteBody(c,0,0,burst)
+ }
+ c.restore()
+ if(t>1.4&&t<2.85){
+  c.save();c.globalAlpha=Math.min(1,dose,(2.85-t)*2.5)
+  aura(x-4,278,48,'#048eff')
+  for(let i=0;i<12;i++){
+   let a=i*2.4,r=14+burst*27
+   ribbon(i%2?cyan:white,1.2,x+Math.cos(a)*r*.45,280+Math.sin(a)*r*.45,x+Math.cos(a+.19)*r*.77,280+Math.sin(a+.19)*r*.77,x+Math.cos(a)*r,280+Math.sin(a)*r)
+  }
+  const d=t-2.2
+  if(d>0)for(let i=0;i<26;i++){
+   const dx=Math.cos(i*2.4),dy=Math.sin(i*2.4)
+   let u=x+dx*(12+d*97),v=278+dy*(12+d*85)+90*d*d
+   shape(i%3?'#16152f':'#657099',u,v,u+dx*9,v+dy*7,u+4,v-4)
+  }
+  c.restore()
+ }
+ if(t>.91&&t<2.28){
+  rect(54,188,132,19,ink);hudLabel('EXPERIMENTAL SERUM',120,201,10,cyan,121)
+ }
+}
+function bossAttack(t,move){
+ const u=Math.min(1,t/contact),target=victim-15,col=colors[move]||serumBlue
+ const a=78+(target-78)*u
+ if(move==='punch'){
+  const n=Math.min(23,Math.floor(t*40)),px=punchPosition(t,true)-10*easeExit(t/contact)*(1-easeExit((t-.32)/.24))
+  sprite(206+n,px,321)
+  serumFist(px+crossKnuckles[n][0],249+crossKnuckles[n][1],1)
+ }else if(move==='CLAW'){
+  heroForm(t<.60?150+Math.floor(t/.03):12,rakeX(t))
+  if(t>.13&&t<.36)for(let i=-1;i<=1;i++)ribbon(col,2,target-22,298+i*6,target+15,266+i*6)
+ }else if(move==='SPEED'){
+  const px=50+(victim-13)*Math.sin(Math.PI*Math.min(1,t/(2*contact)))
+  for(let i=0;i<14;i++)ribbon(i%2?cyan:white,1,px-35-i%4*7,259+4*i,px,259+4*i)
+  heroForm(Math.floor(t*32)%12,px)
+ }else{
+  heroForm(move==='SPIKE'?0:move==='ACID'?vomitPose(t):move==='LASER'||t>.43?12:14,50)
+  if(t<.32){
+   if(move==='SPIKE')stake(a+7,277,.72)
+   else if(move==='BOLT')arc(96,279,x-14,278,Math.floor(35*t),2,2)
+   else if(move==='LASER')for(const w of [7,3,1])ribbon(w===1?white:col,w,64,268,x-14,275)
+   else if(move==='ACID')ribbon(col,5,71,277,a,285)
+   else{aura(a,279,22,col);disc(a,279,9,col);disc(a,279,5,white)}
+  }
+ }
+ if(t>=contact&&t<contact+.19){
+  c.save();c.globalAlpha=1-(t-contact)/.19
+  aura(target,278,27,col)
+  for(let i=0;i<14;i++){
+   const dx=Math.cos(i*2.4),dy=Math.sin(i*2.4),r=8+(t-contact)*118
+   ribbon(i%2?white:col,2,target+r*dx,278+r*dy,target+(r+8)*dx,278+(r+8)*dy)
+  }
+  c.restore()
+ }
+}
+function drawBlueFight(step){
+ const {phase,age:t,hp,stride}=boss
+ shadow(50)
+ if(phase!=='ash')shadow(x)
+ if(phase==='intro')blueIntro(t)
+ else if(phase==='ash')ashCloud(t)
+ else{
+  const knock=phase==='strike'?(t-contact)/.44:jabTarget?(jabTime-jabContact)/.39:0
+  const recoil=Math.sin(Math.PI*Math.sqrt(Math.max(0,Math.min(1,knock))))
+  drawBrute(x,stride,recoil*(jabTarget?.55:1))
+ }
+ if(phase==='strike')bossAttack(t,boss.move)
+ else if(jabTime&&jabTime<.34)drawJab()
+ else if(missTimer>0&&!held)sprite(206+Math.min(23,Math.floor((.5-missTimer)*48)),50,321)
+ else heroForm(held?170+step+12*Math.min(2,Math.floor(charge*6)):phase==='walk'?step:0,50)
+ if((phase!=='intro'||t>2.48)&&phase!=='ash'){
+  const a=Math.round(Math.min(188,x))
+  rect(a-49,211,98,25,ink)
+  hudLabel('BLUE MONSTER',a,223,10,white,90)
+  for(let i=0;i<3;i++){
+   rect(a-45+i*31,226,28,6,i<hp?'#087ae5':'#393450')
+   if(i<hp)rect(a-45+i*31,226,28,2,cyan)
+  }
+ }
+}
 function labStaff(){
  const palette=pickHair(7)
  const style=lastStaff<0?Math.floor(Math.random()*4):(lastStaff+1+Math.floor(Math.random()*3))%4
@@ -1822,18 +2084,20 @@ function defeatScene(){
  let bounce=Math.max(0,1-Math.abs(t-1.75)/.07)
  let px=50-17*sway+5*Math.sin(sway*11)-5*clamp((t-.22)/.18)+9*f
  let py=321-20*Math.pow(f,5)-bounce*3+4*clamp((t-1.68)/.14)
- shadow(a);sprite((enemy===7?410:320+enemy*6)+jab,a,321,true,1,hair)
+ shadow(a)
+ if(boss)drawBrute(a,0,0)
+ else sprite((enemy===7?410:320+enemy*6)+jab,a,321,true,1,hair)
  shadow(px+32*f)
  c.save();c.translate(px,py);c.rotate(angle-.18*Math.sin(sway*11)*(1-f))
- if(t>.18&&t<1.57){c.shadowColor='#95fe28';c.shadowBlur=12+Math.sin(t*23)*6}
+ if(t>.18&&t<1.57){c.shadowColor=boss?serumBlue:'#95fe28';c.shadowBlur=12+Math.sin(t*23)*6}
  sprite(t<.22?12:362+j,0,0)
  c.restore()
- injector(a,0,jab,1-clamp((t-.19)/.31))
+ if(!boss)injector(a,0,jab,1-clamp((t-.19)/.31))
  if(t>.18&&t<.63){
   let d=(t-.18)/.45
   c.save();c.globalAlpha=1-d
-  aura(58,280,19,'#b7ff30')
-  for(let k=0;k<11;k++)disc(58+Math.cos(k*4)*d*23,280+Math.sin(k*4)*d*19,1,'#baff35')
+  aura(58,280,19,boss?serumBlue:'#b7ff30')
+  for(let k=0;k<11;k++)disc(58+Math.cos(k*4)*d*23,280+Math.sin(k*4)*d*19,1,boss?cyan:'#baff35')
   c.restore()
  }
  if(t>=1.68&&t<2.02){
@@ -2180,11 +2444,13 @@ function doorGap(){
 }
 function start(){
 if(caseFile.open||state==='defeat'||held||cool>0||state==='paused'||arrival)return
+if(boss&&state!=='dead'&&(boss.phase==='ash'||boss.phase==='intro'&&boss.age<2.55))return
 const firstPress=state==='ready'
 if(state==='dead'){trial++;scroll=routeProgress=0;inside=false;lastStaff=-1;try{localStorage.meridianTrial=trial}catch{}}
 try{ac??=new AudioContext();ac.resume();ambience??=createAmbience(ac);music??=createScore(ac)}catch{}
 if(state==='dead'){state='ready';x=194;toastStart=-10;score=uses=pickup=missTimer=0;parts=[];streaks=[];pools=[];enemy=0;hair=pickHair(0);koTime=0;power='';fx=0}
 if(state==='ready'){
+ boss=null
  firstVialPending=true
  exitTime=0
  noiseBurst(1150,4200,.52,.066)
@@ -2194,6 +2460,7 @@ if(firstPress)return
 held=true;charge=0;sound(140,420,.34,'triangle')}
 function release(){
 if(!held)return
+if(boss&&boss.phase!=='walk'){held=false;charge=0;return}
 if(fin>0||pickup>0){held=false;charge=0;return}
 held=false
 let full=charge>=1;charge=0
@@ -2203,6 +2470,7 @@ cool=.22;fx=.24;kind='miss';if(!power||x>range())sound(280,45,.15,'sawtooth')
 music?.duck()
 if(x>range()){if(!power){missTimer=.5;fx=0;noiseBurst(620,3500,.24,.18)}return}
 missTimer=0
+if(boss){hitBoss();return}
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
 ambience?.duck()
 if(score>best){best=score;try{localStorage.rushBest=best}catch{}}
@@ -2225,7 +2493,7 @@ parts.push({hair,face:cast[enemy].head,head:gore&&i===0,x:x+Math.random()*14-7,y
 }
 if(uses&&!--uses)power=''
 x=260
-if(score>=hqThreshold){enemy=7;hair=labStaff()}
+if(inside){enemy=7;hair=labStaff()}
 else{enemy=rollEnemy();hair=pickHair(enemy)}
 }
 let beforePause='ready';function pause(){if(state==='dead'||state==='defeat')return
@@ -2306,9 +2574,9 @@ if(last>.46&&pickup<=.46)sound(630,1260,.25)
 if(last>.31&&pickup<=.31)sound(840,1100+rarity[drop]*240,.36)
 }
 updateSpeedLines(dt)
+if(boss){if(state==='run')advanceBoss(dt);return}
 if(state==='run'&&!inside&&score===hqThreshold&&fin<=0&&pickup<=0&&fx<=0){
- arrival=.001;held=false;charge=0;parts=[];streaks=[];pools=[];toastStart=-10
- sound(75,155,.8,'triangle')
+ meetBoss()
  return
 }
 if(moving){
@@ -2453,6 +2721,7 @@ pools=pools.filter(pool=>time-pool.born<3.8)
 for(let pool of pools)acidPool(pool.x-scroll,time-pool.born)
 let down=state==='defeat'||state==='dead'
 if(down)defeatScene()
+else if(boss)drawBlueFight(step)
 else{
 const leaving=exitTime!==null&&exitTime<exitDuration&&!score&&!inside
 if(!fin)shadow(x)
@@ -2545,7 +2814,7 @@ hudLabel('KNOCKED OUT!',120,115,22,gold,194)
 hudLabel('KO  '+score+'     BEST  '+best,120,135,12,white,190)
 rect(24,145,192,1,'#52466b')
 hudLabel('JACK MERCER    /    CAPTURE '+String(trial).padStart(3,'0'),120,161,10,cyan,190)
-label('Green serum administered.',120,179,10)
+label(boss?'Blue Monster stopped Jack.':'Green serum administered.',120,179,10)
 label('Memory suppression failed.',120,193,10)
 label('“Candice. Tommy. Becca.”',120,207,10)
 rect(23,218,194,22,'#292440')
