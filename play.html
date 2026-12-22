@@ -1372,13 +1372,64 @@ function stake(x,y,scale=1){
  for(let i=0;i<3;i++)ribbon('#452538',1.6,-39+i*3,-3,-37+i*3,3)
  c.restore()
 }
+const bloodTones=['#620c24','#9e0621','#c80b24','#e91b2c','#ff3938']
+function bloodBurst(move,x){
+ // Angles follow the strike. Stagger emission so the spray follows through.
+ function spray(count,delay,ox,y,angle,spread,speed,duration){
+  for(let i=0;i<count;i++){
+   const a=angle+(Math.random()-.5)*spread,v=speed*(.26+.74*Math.random())
+   const vy=v*Math.sin(a),floor=319+Math.random()*9
+   const land=(Math.sqrt(vy*vy+620*2*(floor-y))-vy)/620
+   const wait=delay+duration*Math.random()
+   parts.push({spray:true,x:x+ox,y,vx:v*Math.cos(a),vy,floor,land,age:-wait,
+    s:i%8===0?2.4: .5+Math.random()*1.1,color:bloodTones[i%5],life:wait+land+1.6})
+  }
+ }
+ if(move==='SPIKE'){
+  const h=spikeHeight(previous)
+  spray(52,.23,7,h,-.18,.74,312,.09)
+  spray(26,.23,-9,h,3.65,1.4,145,.07)
+  spray(16,.46,2,h+4,-.6,1.6,102,.29)
+ }else if(move==='SPEED'){
+  for(let j=0;j<4;j++)spray(23,.012*j,-12+j*7,270+j*9,-.16,.74,368,.035)
+  spray(26,.12,0,284,3.38,.68,255,.05)
+ }else if(move==='LASER'){
+  spray(52,0,0,275,-1.45,2.48,278,.14)
+  spray(44,.025,4,275,-.15,1.02,290,.18)
+ }else if(move==='CLAW'){
+  for(let j=0;j<3;j++)spray(28,.26+j*.036,-8+j*6,291-j*5,-1.03+j*.28,.58,239,.045)
+  spray(28,.31,-5,288,3.6,1.35,167,.11)
+ }
+}
+function drawBlood(a){
+ if(a.age<0)return
+ const t=Math.min(a.age,a.land),x=a.x+a.vx*t
+ if(x<-18||x>258)return
+ const y=a.y+a.vy*t+310*t*t
+ if(a.age>=a.land){
+  const d=a.age-a.land,s=a.s*Math.min(1,a.life*2)
+  blob(x,a.floor,s*(1.5+Math.min(.9,d*9)),s*.64,'#790d26')
+  if(s>1.4){
+   blob(x-1,a.floor-.4,s,.45,'#d92031')
+   if(d<.2)for(const side of [-1,1])disc(x+side*d*41,a.floor-230*d*(.2-d),1,a.color)
+  }
+  return
+ }
+ const tail=Math.min(t,.028+a.s*.013)
+ ribbon(a.color,a.s*1.55,x-a.vx*tail,y-(a.vy+620*t)*tail+310*tail*tail,x,y)
+ if(a.s>1.3){
+  blob(x,y,a.s,a.s,a.color)
+  rect(x-1,y-1,1,.75,'#ff8580')
+ }
+}
+function spikeHeight(idx){return idx===2?270:idx===5?271:idx===3?268:267}
 function spikeImpact(){
  let t=1.25-fin,age=t-.23
  let center=victim+Math.min(9,Math.max(0,age*65))
  let fall=Math.min(1,Math.max(0,(age-.27)/.36))
  let stage=Math.floor(fall*fall*9),base=cast[previous].kneel
  let frame=stage?base+stage-1:cast[previous].walk
- let h=previous===2?270:previous===5?271:previous===3?268:267
+ let h=spikeHeight(previous)
  let hitY=h+stage*2.05,hitX=center-4-stage*1.05
  shadow(center)
  c.save();c.translate(center,321)
@@ -2157,6 +2208,7 @@ if(kind==='punch'){
 }else{
 freeze=.07
 powerSound(kind)
+bloodBurst(kind,victim)
 if(kind==='CLAW'||kind==='ACID'||kind==='SPIKE'||elemental(kind)){
  fin=1.25;freeze=0
 }else{
@@ -2260,7 +2312,10 @@ if(Math.floor((time-dt)*11/6)!==Math.floor(time*11/6))noiseBurst(380,140,.09,.1)
 scroll+=dt*v*.61+(kind==='SPEED'&&fx>0?dt*490:0)
 x-=v*dt
 if(x<=81)beginDefeat()}
-for(let a of parts){a.life-=dt;a.x+=(a.vx-v*.61)*dt;a.y+=a.vy*dt;a.vy+=460*dt
+for(let a of parts){
+ a.life-=dt
+ if(a.spray){a.age+=dt;a.x-=v*.61*dt;continue}
+ a.x+=(a.vx-v*.61)*dt;a.y+=a.vy*dt;a.vy+=460*dt
 if(a.y>323){a.y=323;a.vy=0;a.vx=0}}
 parts=parts.filter(a=>a.life>0)
 }
@@ -2436,7 +2491,9 @@ if((zip||laser)&&fx>0){
 if(hit&&!fin&&kind!=='miss'){
 for(let i=0;i<14;i++){let t=i*.45,r=(i%2?26:16)*fx/.24;line(victim,283,victim+Math.cos(t)*r,283+Math.sin(t)*r,laser?red:gold,3)}
 disc(victim,283,Math.floor(12*fx/.24),white)}
-for(let a of parts){let s=Math.round(a.s)
+for(let a of parts){
+if(a.spray){drawBlood(a);continue}
+let s=Math.round(a.s)
 if(a.head){c.save();c.translate(a.x,a.y-7);c.rotate((2.8-a.life)*10);c.drawImage(enemyFrame(a.face,a.hair),36,0,86,62,-17,-15,34,31);rect(-5,9,11,3,'#af0b21');c.restore()}else if(a.chunk){rect(a.x-1,a.y-1,s+2,s+1,ink);rect(a.x,a.y,s,s-2,a.gore?'#76112a':'#586380');rect(a.x+1,a.y,s-2,2,a.gore?'#ff4351':cyan);rect(a.x+s-1,a.y+2,3,2,white)}
 else if(a.gore&&a.y<323)line(a.x,a.y,a.x-a.vx*.045,a.y-a.vy*.045,a.color,s);else rect(a.x,a.y,a.y===323?s*2:s,a.y===323?2:s,a.color)}
 }
