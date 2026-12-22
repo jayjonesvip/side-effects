@@ -1952,7 +1952,136 @@ const tintBuffer=document.createElement('canvas')
 tintBuffer.width=224;tintBuffer.height=152
 const tintCtx=tintBuffer.getContext('2d',{willReadFrequently:true})
 let lastTint,lastCell
+// Shade the recolored art once per sprite change, including the fall and injection poses.
+function shadeEnemy(d){
+ const stride=160*4
+ for(let j=0;j<d.length;j+=4){
+  if(d[j+3]<100)continue
+  const edge=!d[j-stride+3]||!d[j-1]
+  const low=!d[j+stride+3]||!d[j+7]
+  const light=d[j]+d[j+1]+d[j+2]
+  let scale=1.04-.14*Math.floor(j/stride)/152,shine=0
+  if(edge)shine=light<130?24:18
+  else if(low)scale=.7
+  else if(light>160){
+   if(d[j-stride]+d[j-stride+1]+d[j-stride+2]<light*.57)shine=32
+   else if(d[j+stride]+d[j+stride+1]+d[j+stride+2]<light*.57)scale=.73
+  }
+  d[j]=d[j]*scale+shine*.62
+  d[j+1]=d[j+1]*scale+shine*.92
+  d[j+2]=d[j+2]*scale+shine*1.28
+ }
+}
+// Local coordinates follow the head and torso through the twelve walk poses.
+function costume(g,n,staff){
+ const id=cast.findIndex(actor=>n>=actor.walk&&n<actor.walk+12)
+ if(id<0)return
+ const step=n-cast[id].walk
+ g.save();g.translate(140,-6+2.8*Math.sin(step*Math.PI/6)**2*(id===2?1:-1));g.scale(-1,1)
+ g.lineJoin='round';g.lineCap='round'
+ const dark='#100e24',steel='#9dbee2',light='#fff9dc'
+ function stroke(col,w,...pts){
+  g.beginPath();g.moveTo(pts[0],pts[1])
+  for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1])
+  g.lineWidth=w;g.strokeStyle=col;g.stroke()
+ }
+ function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
+ function glass(x,y){
+  stroke('#ffffffbc',2,x,y,x+5,y-4)
+  stroke('#ffffff88',1,x+4,y,x+8,y-3)
+ }
+ function band(x,y,col){stroke(dark,5,x,y,x+10,y+3);stroke(col,2,x,y-1,x+10,y+2)}
+ function sheen(x,y,cx,cy,dx,dy){
+  g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(cx,cy,dx,dy)
+  g.lineWidth=1.7;g.strokeStyle='#fffaff70';g.stroke()
+ }
+ if(id===0){
+  sheen(42,24,56,19,65,27)
+  glass(41,40)
+  stroke(steel,1.5,65,45,68,51,65,55,68,56)
+  dot(65,45,3,dark);dot(65,45,1.6,'#69edff')
+  stroke('#9cade1',1,61,56,57,62,61,63,56,72)
+  stroke('#b01839',2,54,64,52,74)
+  stroke('#646a93',1.5,66,91,76,90)
+  dot(62,58,1.6,gold)
+ }else if(id===1){
+  sheen(33,19,40,12,46,17);sheen(46,17,53,12,61,19)
+  stroke(gold,1.8,38,61,47,71,57,65)
+  dot(47,71,3,dark);dot(47,71,1.8,gold)
+  for(let j=0;j<3;j++)dot(30+j,63+j*5,1.4,steel)
+  stroke('#54263a',2,64,65,70,62,76,66,69,67,65,73,73,70)
+  band(57,85,'#d98e41')
+  dot(63,51,2.2,gold)
+ }else if(id===2){
+  stroke('#ffdbed',1.5,32,27,38,29,46,22)
+  stroke(dark,1.6,54,40,58,44);stroke(dark,1.4,51,42,55,46)
+  for(let j=0;j<3;j++)dot(56+j*6,63-j,1.6,steel)
+  band(56,79,'#ff367f')
+  stroke(steel,1.5,59,101,65,104,72,101)
+ }else if(id===3){
+  sheen(39,25,46,17,56,22)
+  stroke('#ffde84',1.5,60,51,60,58);dot(60,58,2,'#ffe082')
+  stroke('#fff4cc',1.3,58,64,55,68,58,70,54,77)
+  dot(61,64,2,gold)
+  stroke('#ffdfab',2,54,83,53,89)
+  stroke('#ffadc4',1,62,94,71,93)
+ }else if(id===4){
+  sheen(40,23,56,17,66,26)
+  stroke('#191629',2,61,34,68,32)
+  stroke('#191629',1.5,62,37,69,35)
+  stroke('#822936',2,51,62,49,74)
+  stroke('#f7dfbd',5,38,69,48,69)
+  for(let j=0;j<4;j++)stroke(dark,1,39+j*2,67,39+j*2,71)
+  stroke('#a33622',2,65,61,72,64,67,77)
+  stroke('#fff4b7',2,62,68,70,71)
+ }else if(id===5){
+  stroke('#7784a4',1.6,41,58,46,63,44,72,50,68)
+  stroke('#b6d2df',2,32,59,36,69,37,63,41,78)
+  stroke('#ffffffaa',2,59,39,65,42,67,48)
+  stroke('#ecca82',1.6,54,68,51,81)
+  stroke('#ecca82',2,57,91,66,93)
+ }else if(id===6){
+  sheen(39,23,47,17,55,24);sheen(76,28,88,15,94,31)
+  dot(64,44,3,dark);dot(64,44,1.6,cyan)
+  stroke('#fff2cc',1.7,40,61,50,68,56,62)
+  stroke('#ffffffcc',2,36,73,49,74)
+  band(53,79,cyan)
+ }else{
+  if(!staff||staff===2){glass(33,45);glass(51,45)}
+  else sheen(38,26,46,18,60,24)
+  stroke('#3d6782',1.4,61,59,57,65,60,68,54,77)
+  stroke('#516e8f',1.4,69,85,68,101)
+  g.fillStyle='#173656';g.fillRect(57,92,11,9)
+  g.fillStyle='#81edfd';g.fillRect(58,93,9,2);g.fillRect(59,96,3,4)
+  stroke(white,1,63,97,66,97)
+ }
+ g.restore()
+}
+// Round the silhouette independently of the internal ink and the moving accessories.
+const softCell=document.createElement('canvas')
+softCell.width=160;softCell.height=152
+const softCtx=softCell.getContext('2d',{willReadFrequently:true})
+function polishFrame(image){
+ softCtx.putImageData(image,0,0)
+ tintCtx.save()
+ tintCtx.filter='blur(1.5px)'
+ tintCtx.clearRect(0,0,160,152)
+ tintCtx.drawImage(softCell,0,0)
+ tintCtx.restore()
+ const blur=tintCtx.getImageData(0,0,160,152).data,d=image.data
+ for(let i=0;i<d.length;i+=4){
+  const a=blur[i+3]
+  if(a<42){d[i+3]=0;continue}
+  const mix=a<217?.45:.16
+  for(let j=i;j<i+3;j++){
+   const base=d[i+3]<100?20:d[j]
+   d[j]=base+(blur[j]-base)*mix
+  }
+  d[i+3]=(a-81)*2.8
+ }
+}
 function enemyFrame(n,palette){
+ const base=n
  if(n>=380&&palette.staff)n+=36*palette.staff
  if(n===lastCell&&palette===lastTint)return tintBuffer
  tintCtx.clearRect(0,0,224,152)
@@ -1978,7 +2107,9 @@ function enemyFrame(n,palette){
    break
   }
  }
- tintCtx.putImageData(image,0,0);lastCell=n;lastTint=palette
+ shadeEnemy(d)
+ polishFrame(image)
+ tintCtx.putImageData(image,0,0);costume(tintCtx,base,palette.staff);lastCell=n;lastTint=palette
  return tintBuffer
 }
 let hair=pickHair(0),previousHair=hair
@@ -2112,6 +2243,11 @@ function advanceBoss(dt){
 }
 // Draw in local coordinates with both feet on the baseline. The raised
 // shoulder and dorsal spikes put the silhouette at Jack's standing height.
+function bossLight(g,x,y,r,high,mid,low){
+ const light=g.createRadialGradient(x,y,0,x,y,r)
+ light.addColorStop(0,high);light.addColorStop(.55,mid);light.addColorStop(1,low)
+ return light
+}
 function bruteBody(g,stride,recoil,growth=1){
  const navy='#09215c',blue='#1568d8',lit='#48caff',edge='#acfaff',denim='#393257'
  function paint(fill,path,w=0){
@@ -2130,7 +2266,7 @@ function bruteBody(g,stride,recoil,growth=1){
   paint('#6e6688','M-9 -22L4 -18 -8 -18 -5 -15 -7 -9Z')
   paint(navy,'M-6 -9L-2 -7 1 -11 6 -8 7 -2 -11 -2Z',2)
   g.rotate(dx*.022)
-  paint(blue,'M5 -6L7 -1 -13 -1 -12 -4 -5 -7Z',2.6)
+  paint(blue,'M5 -6Q7 -4 7 -1H-13Q-12 -10 5 -6Z',2.6)
   paint(edge,'M-13 -2L-12 -5 -10 -3 -8 -5 -7 -2Z')
   g.restore()
  }
@@ -2149,27 +2285,30 @@ function bruteBody(g,stride,recoil,growth=1){
  paint(lit,'M-14 -45L-2 -44 -7 -40 -14 -41ZM-12 -39L-6 -39 -8 -36 -12 -36ZM-10 -35L-6 -35 -6 -32 -9 -32Z')
  function spike(x,y,angle,h){
   g.save();g.translate(x,y);g.rotate(angle);g.scale(growth,growth)
-  paint('#429eff','M-4 1L1 -'+h+' 4 1Z',2.6)
+  paint('#429eff','M-4 1Q-2 -5 1 -'+h+'L4 1Q0 3 -4 1Z',2.6)
   paint(edge,'M-4 1L1 -'+h+' 0 -1Z');g.restore()
  }
  spike(-6,-60,-.3,9);spike(2,-62,.26,10);spike(10,-60,.69,13);spike(16,-54,1.07,12)
  // Heavy brow, underbite and luminous eyes.
  g.save();g.translate(-18,-51+recoil*3);g.rotate(.35*recoil)
- paint(blue,'M-11 -4L-6 -10 5 -10 11 -5 9 4 4 11 -8 12 -12 7 -10 3 -14 1Z',3)
+ paint(bossLight(g,-5,-9,19,lit,blue,navy),'M-11 -4Q-8 -13 4 -11Q15 -9 9 4Q6 14 -7 12Q-14 11 -10 3L-14 1Z',3)
  paint(lit,'M-12 -3L-6 -9 4 -9 6 -7 -4 -7 -7 -4Z')
  paint(navy,'M-2 0L10 -4 7 5 1 10 -7 11 -10 7 0 6Z')
  paint(ink,'M-12 -4L-6 -2 4 -5 0 1 -7 1 -8 3 -12 0Z')
  paint('#ffde52','M-10 -2L-7 -1 -10 0ZM-6 -1L1 -3 -2 0Z')
  paint(ink,'M-11 5L-4 3 3 4 -1 8 -10 8Z')
- paint(white,'M-10 7L-11 3 -8 6 -6 5 -5 7 -3 5 -2 6 1 3 0 7Z')
+ paint(white,'M-10 7Q-12 5 -11 2L-8 6 -6 5 -5 7 -3 5 -2 6 2 2Q2 6 0 7Z')
+ paint(edge,'M1 1L7 -2 3 2ZM3 3L8 1 4 4Z')
  paint(lit,'M-10 9L-2 9 -7 11Z');g.restore()
  // Near shoulder swings against the leading leg.
  if(finishing()){g.restore();return}
  g.translate(9,-46);g.rotate(.26*swing-.16*recoil)
- paint(blue,'M-10 1Q-12 -12 0 -12Q14 -12 12 2L9 9Q13 15 5 22L-2 30 -12 29 -14 22 -6 11Z',3.4)
+ paint(bossLight(g,-3,-8,29,lit,blue,navy),'M-10 1Q-12 -12 0 -12Q14 -12 12 2Q12 7 9 9Q13 15 5 22L-2 30 -12 29 -14 22Q-12 15 -6 11Z',3.4)
  paint(navy,'M-9 -2L-4 2 6 0 0 5 -3 10 7 8 -2 15 -9 22 -4 24 3 22 -2 29 -12 28 -13 22 -6 10Z')
  paint(lit,'M-9 -4Q-6 -13 5 -10L9 -6 1 -7 -4 -4 -4 -1ZM1 17L8 10 7 16 -2 23Z')
  spike(8,-6,.98,10);spike(9,1,1.39,9);spike(7,13,1.19,7)
+ paint(edge,'M-8 -6Q-4 -13 3 -10Q-3 -10 -8 -6ZM-3 -3L4 -6 1 -3ZM-6 16Q0 10 5 11L1 12Z')
+ paint('#1743a1','M-5 0Q1 -4 6 -2Q2 2 -5 0Z')
  paint(blue,'M-12 21L-3 23 0 28 -4 33 -13 32 -16 26Z',2.8)
  paint(lit,'M-13 25L-10 23 -4 25 -6 27Z')
  paint(edge,'M-14 28L-14 34 -11 30 -10 35 -8 30 -6 34 -5 29Z')
@@ -2190,26 +2329,29 @@ function gorillaBody(g,stride,recoil){
   g.save();g.translate(13+side*(14+9*swing),-Math.max(0,side*Math.cos(stride))*6)
   fur(wine,'M-12 -55Q-29 -37 -9 -26L-5 -11 -19 -5 -19 -1 9 -1 12 -33 19 -47Z',4)
   fur(rose,'M-9 -31L6 -34 2 -27 6 -28 2 -12 -4 -18Z')
-  fur(dark,'M-18 -10L0 -14 11 -8 10 -1 -24 -1Z',2)
-  for(let i=0;i<4;i++){g.fillStyle='#c84475';g.fillRect(-21+i*6,-5,4,4)}
+  fur(dark,'M-18 -10Q3 -18 11 -8L10 -1H-24Q-25 -7 -18 -10Z',2)
+  for(let i=0;i<4;i++){g.save();g.translate(-21+i*6,0);fur('#c84475','M0 -1Q-1 -8 3 -6Q5 -6 5 -1Z');g.restore()}
   g.restore()
  }
  g.translate(0,-45);g.rotate(.27*recoil);g.translate(0,45+bob)
  function fist(far){
   g.save()
   g.translate(far?-33:25,-91);g.rotate((far?1:-1)*swing*.16-.19*recoil)
-  fur(far?wine:rose,'M-18 4Q-28 17 -19 36Q-32 49 -25 68L-29 75 -17 70 -3 77 10 65 20 40 16 22 22 6Z',4)
+  fur(bossLight(g,9,22,52,far?rose:light,far?wine:rose,dark),'M-18 4Q-28 17 -19 36Q-32 49 -25 68L-29 75 -17 70 -3 77Q24 57 16 22L22 6Z',4)
   fur(dark,'M-17 5L-8 21 -10 37 -18 41 -23 60 -23 42 -19 34Z')
   fur(wine,'M-10 35L10 26 3 37 11 34 -6 49 -13 63 -16 51Z')
   fur(light,'M7 19L16 25 18 41 12 52 13 43 6 47 12 35Z')
-  fur(far?wine:rose,'M-21 8Q-28 -19 -2 -26Q20 -28 26 -6L24 11 28 19 16 15 14 21 3 15 -9 21Z',4)
+  fur(bossLight(g,0,-20,44,light,far?wine:rose,wine),'M-21 8Q-28 -19 -2 -26Q20 -28 26 -6Q28 9 24 11L28 19 16 15 14 21 3 15 -9 21Z',4)
   fur(light,'M-18 -7Q-4 -37 19 -14L23 0 15 -6 17 1 8 -8 -7 -10 -17 0Z')
   fur(rim,'M-9 -17Q6 -29 18 -13L8 -17 10 -14Z')
   fur(wine,'M-19 -6L-11 6 7 12 2 6 18 11 13 18 2 13 -9 17Z')
-  fur(dark,'M-25 61L-6 64 10 76 4 88 -31 88 -36 80Z',4)
+  fur(light,'M-12 25Q-3 33 6 26L2 31 8 28Q-2 39 -12 25ZM-13 58Q-11 45 1 40L-5 48 1 45Z')
+  fur(wine,'M-11 -7Q-14 0 -6 3L-8 -2 -1 4Q-5 5 -11 2ZM8 -4Q17 2 19 8L13 5 14 8Z')
+  fur(dark,'M-25 61Q2 59 10 76Q11 88 4 88H-31Q-42 80 -25 61Z',4)
   for(let k=0;k<4;k++){
    g.save();g.translate(-31+9*k,78)
-   fur('#ae376b','M-4 -4L0 -7 4 -5 5 8 -4 8Z',2)
+   fur('#ae376b','M-4 -4Q0 -10 4 -5Q7 1 4 8Q0 10 -4 8Z',2)
+   fur('#68224f','M-3 1Q0 3 4 0L3 3 -3 3Z')
    fur('#f1809e','M-3 -3L0 -6 3 -4 -2 -2Z');g.restore()
   }
   fur(dark,'M-30 65L-19 68 -26 74 -37 75Z',2)
@@ -2231,9 +2373,11 @@ function gorillaBody(g,stride,recoil){
  fur(rim,'M-17 -24L-5 -22 4 -29 3 -25 17 -21 -3 -19Z')
  fur(dark,'M-23 -13L-9 -9 15 -14 13 1 7 14 -15 20 -30 10 -28 -4Z',2)
  fur('#ffdf53','M-23 -8L-16 -5 -21 -4ZM-9 -5L7 -9 1 -4 -6 -3Z')
- fur('#bf5384','M-27 1L-12 -3 4 2 9 16 -1 25 -21 24 -32 17Z',3)
+ fur(light,'M10 -5Q6 5 3 5L9 4 5 8Q16 5 16 -6L12 0Z')
+ fur(bossLight(g,-17,1,27,'#f58dac','#bf5384','#84335f'),'M-27 1Q-12 -7 4 2Q19 22 -1 25Q-30 29 -32 17Q-32 8 -27 1Z',3)
  fur(ink,'M-25 3L-21 1 -19 6ZM-16 6L-14 1 -9 3ZM-28 11Q-11 5 4 11L1 19 -22 19Z')
- fur('#fff3cc','M-26 10L-23 18 -20 10 -8 10 -5 16 -1 10ZM-19 18L-16 14 -12 18 -9 15 -6 18Z')
+ fur('#fff3cc','M-26 10Q-26 16 -22 19L-20 10 -8 10 -6 20Q-2 17 -1 10ZM-19 18L-16 14 -12 18 -9 15 -6 18Z')
+ fur('#7a2351','M-9 2Q-2 3 1 8L-5 5ZM-27 7Q-17 4 -14 7L-22 7Z')
  fur(light,'M-19 21L1 20 -7 23Z')
  g.restore()
  if(!finishing())fist(false)
@@ -2293,6 +2437,7 @@ function lizardBody(g,stride,recoil,growth=1){
  for(let i=2;i<18;i+=3){
   const [a,b]=top[i]
   paint(shade,strip([[a,b],[a+5,b],[a+2,b+8-i*.4]]))
+  paint(sun,strip([[a,b],[a+1,b-6+i*.26],[a+5,b+1]]),1)
  }
  }
  for(const side of [-1,1]){
@@ -2317,18 +2462,22 @@ function lizardBody(g,stride,recoil,growth=1){
   paint('#e93b12','M-4 2L1 -9 3 1Z',2);paint(sun,'M-4 1L1 -9 -1 0Z');g.restore()
  }
  g.save();g.translate(-15,-63);g.rotate(.23*recoil)
- paint(fire,'M-21 -1L-12 -4 -8 -12 5 -13 14 -8 10 2 2 11 -16 10 -20 6Z',3)
+ paint(bossLight(g,-8,-9,24,sun,fire,rust),'M-21 -1Q-20 -4 -12 -4Q-4 -20 14 -8Q13 3 2 11Q-23 14 -21 -1Z',3)
  paint(sun,'M-20 0L-12 -3 -7 -10 6 -12 -3 -7 -9 -1Z')
  paint(ink,'M-19 4L-7 5 6 0 -2 9 -16 8ZM-10 -5L4 -8 -2 -1 -8 -1ZM-18 1L-14 0 -15 2Z')
  paint('#d8ff24','M-8 -4L1 -6 -3 -2 -7 -2Z')
  paint(ink,'M-5 -5L-4 -2 -3 -5Z')
  paint(bone,'M-17 4L-15 8 -13 4 -11 7 -9 5 -5 7 -3 4 -2 7 1 4 -2 9 -16 9Z')
  paint(rust,'M4 -4L12 -7 7 -2 11 -2 4 3Z')
+ paint(sun,'M-8 -9Q-4 -13 7 -10L-3 -9ZM-13 10L-3 10 0 14 -6 17 -4 13Z')
+ paint(bone,'M-5 -6L-2 -6 -3 -4Z')
+ paint(shade,'M-13 3L-10 1 -8 3ZM-6 2L-4 0 -2 1Z')
  g.restore()
  g.translate(6,-51);g.rotate(.35*swing)
- paint(fire,'M-8 -4Q3 -13 9 -3L10 13 2 18 -10 12 -16 13 -19 6 -10 3 1 7Z',3)
+ paint(bossLight(g,-1,-5,21,sun,fire,rust),'M-8 -4Q3 -13 9 -3Q16 20 2 18L-10 12Q-22 16 -19 6Q-13 0 1 7Z',3)
  paint(rust,'M-5 -2L3 1 5 10 -9 6 -15 10 -9 11 2 16 8 12 7 5Z')
  paint(sun,'M-7 -4L1 -7 7 -3 1 -4 -4 0ZM-15 6L-8 4 0 8 -10 6Z')
+ paint(shade,'M0 -4Q3 0 6 -4L4 1ZM4 1Q7 4 9 1L7 5ZM-12 7L-8 9 -11 11Z')
  paint(bone,'M-17 5L-24 8 -19 8 -24 12 -18 11 -21 16 -14 12Z',1.3)
  g.restore()
 }
@@ -2345,18 +2494,27 @@ function rockBody(g,stride,recoil){
  function slab(x,y,w,h,tilt=0,p=stone){
   g.save();g.translate(x,y);g.rotate(tilt)
   const outline=[-w,-h*.45,-w*.56,-h,w*.5,-h,w,-h*.25,w*.74,h*.68,-w*.1,h,-w*.88,h*.55]
-  poly(p[1],outline)
+  poly(bossLight(g,-w*.5,-h*.6,w*1.7,p[2],p[1],p[0]),outline)
   poly(p[0],[w*.5,-h,w,-h*.25,w*.74,h*.68,-w*.1,h,-w*.88,h*.55,w*.29,h*.11])
   poly(p[2],[-w,-h*.45,-w*.56,-h,w*.5,-h,w*.16,-h*.55,-w*.6,-h*.18,-w*.88,h*.55])
   poly(p[3],[-w,-h*.45,-w*.56,-h,w*.25,-h,-w*.43,-h*.82])
-  poly('transparent',outline,2.2)
+  if(w>10){
+   poly(p[0],[-w*.36,-h*.8,-w*.12,-h*.45,-w*.27,-h*.33,w*.12,h*.28,-w*.12,-h*.3,0,-h*.41])
+   poly(p[3],[-w*.7,-h*.24,-w*.41,-h*.36,-w*.56,-h*.11])
+   poly(p[1],[w*.55,h*.51,w*.75,h*.04,w*.76,h*.36])
+  }
+  g.lineJoin='round'
+  poly('transparent',outline,1.8)
   g.restore()
  }
  function vein(pts){
   g.beginPath();g.moveTo(pts[0],pts[1])
   for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1])
+  g.save();g.lineJoin='round';g.lineCap='round'
+  g.shadowColor='#d037ff';g.shadowBlur=5+pulse*5
   g.strokeStyle='#a12aea';g.lineWidth=3;g.stroke()
   g.strokeStyle='#ffc8ff';g.lineWidth=.8+pulse*.6;g.stroke()
+  g.restore()
  }
  function arm(side){
   const far=side<0,p=far?shade:stone
@@ -2391,6 +2549,11 @@ function rockBody(g,stride,recoil){
  slab(3,-117,22,10,.12,shade)
  vein([-28,-105,-21,-98,-22,-93,-12,-89,-6,-80,-10,-73,-5,-65])
  vein([6,-108,1,-99,7,-94,3,-85])
+ poly(ink,[-12,-102,-5,-106,2,-99,-6,-85,-13,-94])
+ g.save();g.shadowColor='#ed41ff';g.shadowBlur=9+pulse*6
+ poly('#b339f7',[-10,-100,-5,-103,0,-99,-6,-88])
+ poly('#ffe4ff',[-9,-99,-5,-102,-4,-97,-6,-91])
+ g.restore()
  // The jaw juts forward below the split brow.
  g.save();g.translate(-11,-125);g.rotate(.18*recoil)
  slab(0,0,17,18,.02);slab(-3,-12,13,6,-.06)
@@ -2401,6 +2564,7 @@ function rockBody(g,stride,recoil){
  g.shadowBlur=0
  slab(-5,12,13,7,-.08)
  poly(ink,[-15,9,-10,6,1,6,5,9,-7,8])
+ poly('#bc74ff',[-12,8,-10,7,-8,9,-5,7,-2,9,1,7,3,8,-2,11,-7,10])
  vein([-3,-16,-7,-11,-4,-8,-7,-5])
  g.restore()
  arm(1)
