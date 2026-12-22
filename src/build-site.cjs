@@ -88,7 +88,7 @@ ${art}
 <ol class="steps">
 <li><img width="480" height="270" src="assets/charge.png" alt="Jack charges a punch."><h3><span>01</span>Time your punch</h3><p>Hold the attack button or space bar to charge. Blue means Serum Fist. Red means a vial power is active. Release when the button glows white and your enemy is in range.</p></li>
 <li><img width="480" height="270" src="assets/bolt.png" alt="Jack uses Shock Fingers to send lightning across the sidewalk."><h3><span>02</span>Take the serum</h3><p>A knockout with Serum Fist can knock loose a red vial. Jack takes it automatically and gains one of ten random powers. The rarer the power, the more shots you get.</p></li>
-<li><img width="480" height="270" src="assets/lab.png" alt="A Lab Tech confronts Jack inside Meridian’s lab."><h3><span>03</span>Reach Meridian HQ</h3><p>Beat 30 Bounty Hunters and Blue Monster to reach Meridian. Inside, defeat 50 Lab Techs to face Rock Man. If you fall in the lab, retry at Meridian with zero Lab Tech KOs.</p></li>
+<li><img width="480" height="270" src="assets/lab.png" alt="A Lab Tech confronts Jack inside Meridian’s lab."><h3><span>03</span>Reach Meridian HQ</h3><p>Fight through 50 Bounty Hunters and Blue Monster to enter Meridian. Defeat 25 Lab Techs and Rock Man, then take down 25 Executive Goons to reach the CEO.</p></li>
 </ol></section>`)
 const pages=[
  ['Friday night','Jack reads a text over a pizza box as Candice and the kids drive home. A carjacker blasts ice across the road.',
