@@ -23,7 +23,26 @@ dialog h2{font:26px BlackOps,Arial;color:#ffcf32;margin:6px 0}
 dialog small{color:#70f3ed;font-weight:bold;letter-spacing:1px}
 dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px solid #ffcf32}
 #closeFile{position:static;width:100%;height:46px;color:#ffcf32}
-</style></head><body><main><canvas width="480" height="960"></canvas><button id="attack" aria-label="Press to start"></button><button id="pause" aria-label="Pause or resume"></button><button id="file">JACK’S FILE</button></main>
+#choice{position:absolute;bottom:3%;width:92%;left:4%}
+#choice button,dialog .action{position:static;border-radius:2px;background:#ffcb36;width:100%;height:clamp(40px,6dvh,60px);color:#130e21;font:clamp(14px,2.3dvh,22px) BlackOps,Arial;margin:4px 0;box-shadow:inset 0 -4px #0003}
+#choice #accept{background:#ff8fc7}
+#choice #refuse{background:#ff454e;color:#130c20}
+#issue{width:min(100vw,680px);max-width:100vw;padding:8px;text-align:center;background:#100e1b}
+#issue img{display:block;width:100%;margin:6px 0}
+#issue::backdrop{background:#070712}
+#issue h2{font-size:clamp(18px,5vw,28px);color:#ffcb36}
+#shelf{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 18px}
+#shelf button{position:static;width:100%;height:auto;aspect-ratio:2/3;background:#100d20 center/cover;border-radius:0;border:1px solid #736892;display:flex;align-items:end;padding:0}
+#shelf span{background:#0c081be6;color:#ffda65;font:14px BlackOps,Arial;padding:9px 2px;width:100%}
+#shelf button:disabled{cursor:default;align-items:center}
+#shelf button:disabled span{color:#797690}
+</style></head><body><main><canvas width="480" height="960"></canvas><button id="attack" aria-label="Press to start"></button><button id="pause" aria-label="Pause or resume"></button><button id="file">JACK’S FILE</button><div id="choice" hidden><button id="accept">TAKE THE OFFER</button><button id="refuse">TAKE THE RED VIAL</button></div></main>
+<dialog id="issue" aria-labelledby="issueTitle">
+<small id="issueCount"></small><h2 id="issueTitle"></h2>
+<img id="comic">
+<button class="action" id="again">BACK TO THE OFFER</button>
+<button class="action" id="returnFile">JACK’S FILE</button>
+</dialog>
 <dialog id="caseFile" aria-labelledby="subject">
 <small>CLEVELAND, OH &nbsp; / &nbsp; FRIDAY NIGHT</small>
 <h2 id="subject">JACK MERCER</h2>
@@ -34,6 +53,7 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 <p>Tommy and Becca have broken bones. They’ll heal. Candice is in a coma, clinging to life.</p>
 <blockquote><small>MERIDIAN &nbsp; / &nbsp; BATCH 01</small><br>Trial approved to continue.</blockquote>
 <p>Jack crushed the report in his fist. Tonight he took a red vial himself. He’s walking to Meridian HQ.</p>
+<small id="collection"></small><div id="shelf"></div>
 <form method="dialog"><button id="closeFile">CLOSE FILE</button></form>
 </dialog><script>
 const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),sheet=new Image()
