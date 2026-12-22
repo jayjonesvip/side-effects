@@ -2629,6 +2629,8 @@ function windowKick(t){
  const kick=easeExit((t-1.48)/.24),back=easeExit((t-1.82)/.39),fly=Math.max(0,t-1.72)
  const a=98+23*reach+18*lift,px=50+17*lift-16*easeExit(fly/.3),py=294-16*lift-63*easeExit(fly/.3)
  shadow(a)
+ // His right arm is on the far side, behind the kicking leg and torso.
+ grabArm(-1)
  if(t>1.48&&t<2.21){
   const leg=kick-back,foot=a-8-65*leg,fy=311-34*leg
   limb(a,274,a-19-17*leg,284-21*leg,23,'#b41c61')
@@ -2636,7 +2638,6 @@ function windowKick(t){
   blob(foot,fy,12,9,ink);blob(foot,fy,10,7,'#95305c')
  }
  drawBrute(a,0,.18*(kick-back))
- grabArm(-1)
  if(t<2.02){
   const k=1-.98*easeExit(fly/1.07)
   c.save();c.translate(px,py);c.rotate(-5*fly)
@@ -2650,8 +2651,9 @@ function windowKick(t){
   const release=easeExit((t-1.22)/.42)
   const hx=(a+side*30)*(1-reach+release)+(px+side*(10+13*lift+20*tear))*(reach-release)
   const hy=301-26*reach-16*lift-24*tear+66*release
-  const sx=a+side*27,sy=230,ex=(sx+hx)/2+side*6,ey=(sy+hy)/2+24+9*side
-  limb(sx,sy,ex,ey,28,'#c41860');limb(ex,ey,hx,hy,23,'#ef237d')
+  const far=side<0
+  const sx=a+(far?-33:25),sy=230,ex=(sx+hx)/2+side*6,ey=(sy+hy)/2+24+9*side
+  limb(sx,sy,ex,ey,28,far?'#861349':'#c41860');limb(ex,ey,hx,hy,23,far?'#ad1859':'#ef237d')
   blob(sx,sy,18,17,ink);blob(sx,sy,16,15,'#ed247f')
   shape('#ff94bd',sx-14,sy-5,sx-5,sy-14,sx+9,sy-11,sx+14,sy-5,sx,sy-9,sx+3,sy-4)
   shape('#901254',sx-14,sy,sx-6,sy+5,sx+12,sy+6,sx+4,sy+15,sx-9,sy+12)
