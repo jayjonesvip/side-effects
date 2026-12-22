@@ -1,4 +1,5 @@
 const fs=require('fs')
+const styleVersion=require('node:crypto').createHash('sha256').update(fs.readFileSync('site.css')).digest('hex').slice(0,10)
 const base=process.argv[2]?new URL(process.argv[2].replace(/\/?$/,'/')):null
 if(base&&!['http:','https:'].includes(base.protocol))throw Error('Use the public website URL')
 const url=path=>base?new URL(path,base).href:path
@@ -35,7 +36,8 @@ ${base?'<meta property="og:url" content="'+url(story?file:'')+'">':''}
 <meta name="twitter:image" content="${url('assets/share.jpg')}">
 <link rel="icon" href="assets/vial.svg" type="image/svg+xml">
 <link rel="preload" href="assets/BlackOpsOne.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="site.css">
+<style>[hidden]{display:none!important}</style>
+<link rel="stylesheet" href="site.css?v=${styleVersion}">
 <script type="application/ld+json">${JSON.stringify(data)}</script>
 </head>
 <body>
@@ -48,6 +50,7 @@ function showProgress(){
  let endings=0,best=0
  try{endings=Number(localStorage.meridianEndings)&15;best=Number(localStorage.rampageBest)||0}catch{}
  document.body.classList.toggle('cleared',!!endings)
+ document.querySelectorAll('[data-unlock]').forEach(el=>el.hidden=!endings)
  document.querySelectorAll('[data-comic]').forEach(a=>a.textContent=endings?'Full comic':'Backstory')
  document.querySelectorAll('[data-record]').forEach(record=>record.textContent=best?'Best: '+best+' KOs':'Endless mode')
  const count=document.querySelector('#found')
@@ -58,6 +61,9 @@ function showProgress(){
  })
 }
 addEventListener('pageshow',showProgress)
+addEventListener('storage',event=>{
+ if(event.key===null||event.key==='meridianEndings'||event.key==='rampageBest')showProgress()
+})
 showProgress()
 </script>
 </body></html>`)
@@ -71,10 +77,10 @@ ${art}
 <p class="lede">Fight through Cleveland with ten unstable superpowers and a score to settle at Meridian HQ.</p>
 <div class="modes">
 <div class="actions"><a class="button" href="play.html">${playLabel.replace('Play now','Play')}<small>Story mode</small></a>
-<a class="button rampage" href="play.html?mode=rampage"><i class="slashes"></i>Rampage<small data-record></small></a></div>
+<a class="button rampage" data-unlock hidden href="play.html?mode=rampage"><i class="slashes"></i>Rampage<small data-record></small></a></div>
 <p class="mode-note"><span>Story mode</span><span data-record></span></p>
 <p class="locked">Finish the story to unlock Rampage.</p>
-<div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" href="play.html?mode=offer">Meet the CEO</a></div>
+<div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" data-unlock hidden href="play.html?mode=offer">Meet the CEO</a></div>
 </div>
 </div></section>
 <section class="wrap guide" id="how-to-play">
@@ -110,9 +116,9 @@ page(true,`<article class="reader">
 <h1>Friday <span>night</span></h1></div>
 <nav class="page-nav" aria-label="Comic pages">
 <span>Page</span>${pages.map(([title],i)=>'<a href="#page-'+(i+1)+'" aria-label="Page '+(i+1)+', '+title+'">'+(i+1)+'</a>').join('')}
-<a class="replay" href="#endings" aria-label="Endings">★</a></nav>
+<a class="replay" data-unlock hidden href="#endings" aria-label="Endings">★</a></nav>
 ${comic}
-<section class="finales" id="endings">
+<section class="finales" id="endings" data-unlock hidden>
 <p class="eyebrow"><i class="slashes"></i><span id="found"></span></p>
 <h2 class="section-title">The offer</h2>
 <p>Ten million dollars and a cure for Candice. All Meridian wants is the evidence.</p>

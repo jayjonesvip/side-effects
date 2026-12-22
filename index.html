@@ -21,7 +21,8 @@
 <meta name="twitter:image" content="https://jayjonesvip.github.io/side-effects/assets/share.jpg">
 <link rel="icon" href="assets/vial.svg" type="image/svg+xml">
 <link rel="preload" href="assets/BlackOpsOne.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="stylesheet" href="site.css">
+<style>[hidden]{display:none!important}</style>
+<link rel="stylesheet" href="site.css?v=c2d447ddb7">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Side Effects","inLanguage":"en","genre":["Beat ’em up","Arcade"],"gamePlatform":"Web browser","playMode":"https://schema.org/SinglePlayer","operatingSystem":"Any","applicationCategory":"GameApplication","isAccessibleForFree":true,"description":"Fight through Cleveland as Jack Mercer. Time your punches, collect ten different powers and reach Meridian HQ after 30 knockouts.","image":"https://jayjonesvip.github.io/side-effects/assets/share.jpg","url":"https://jayjonesvip.github.io/side-effects/play.html"}</script>
 </head>
 <body>
@@ -36,10 +37,10 @@
 <p class="lede">Fight through Cleveland with ten unstable superpowers and a score to settle at Meridian HQ.</p>
 <div class="modes">
 <div class="actions"><a class="button" href="play.html"><svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15-9z"/></svg>Play<small>Story mode</small></a>
-<a class="button rampage" href="play.html?mode=rampage"><i class="slashes"></i>Rampage<small data-record></small></a></div>
+<a class="button rampage" data-unlock hidden href="play.html?mode=rampage"><i class="slashes"></i>Rampage<small data-record></small></a></div>
 <p class="mode-note"><span>Story mode</span><span data-record></span></p>
 <p class="locked">Finish the story to unlock Rampage.</p>
-<div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" href="play.html?mode=offer">Meet the CEO</a></div>
+<div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" data-unlock hidden href="play.html?mode=offer">Meet the CEO</a></div>
 </div>
 </div></section>
 <section class="wrap guide" id="how-to-play">
@@ -55,6 +56,7 @@ function showProgress(){
  let endings=0,best=0
  try{endings=Number(localStorage.meridianEndings)&15;best=Number(localStorage.rampageBest)||0}catch{}
  document.body.classList.toggle('cleared',!!endings)
+ document.querySelectorAll('[data-unlock]').forEach(el=>el.hidden=!endings)
  document.querySelectorAll('[data-comic]').forEach(a=>a.textContent=endings?'Full comic':'Backstory')
  document.querySelectorAll('[data-record]').forEach(record=>record.textContent=best?'Best: '+best+' KOs':'Endless mode')
  const count=document.querySelector('#found')
@@ -65,6 +67,9 @@ function showProgress(){
  })
 }
 addEventListener('pageshow',showProgress)
+addEventListener('storage',event=>{
+ if(event.key===null||event.key==='meridianEndings'||event.key==='rampageBest')showProgress()
+})
 showProgress()
 </script>
 </body></html>
