@@ -466,11 +466,32 @@ function powerSound(key){
  src.buffer=powerClips.get(key);src.connect(ac.destination);src.start()
 }
 function skull(){
- c.save();c.translate(-3,-55);c.rotate(-.2)
- let w='#fffdee'
- disc(0,0,9,w);rect(-5,4,10,8,w);disc(-4,0,3,ink);disc(4,0,3,ink)
- ribbon(ink,0,0,2,-2,5,1,5)
- for(let i=-3;i<=3;i+=2)rect(i,9,1,3,ink)
+ c.save();c.translate(-3,-55);c.rotate(-.14)
+ c.lineJoin='round';c.lineCap='round'
+ const ivory='#fffbed',shade='#afaabd',dark='#161323'
+ // A continuous outline keeps the skull solid as it tumbles.
+ c.beginPath();c.moveTo(-9,2)
+ c.bezierCurveTo(-13,-5,-8,-11,0,-11)
+ c.bezierCurveTo(8,-11,12,-5,9,2)
+ for(const [x,y] of [[10,4],[7,6],[6,11],[3,13],[-4,13],[-7,10],[-7,6],[-10,4]])c.lineTo(x,y)
+ c.closePath();c.strokeStyle=dark;c.lineWidth=2.2;c.stroke()
+ c.shadowBlur=0;c.fillStyle=ivory;c.fill()
+ ribbon(shade,0,3,-10,8,-8,10,-4,9,2,10,4,6,5,7,2,6,-6)
+ ribbon(shade,0,-9,3,-5,5,0,5,6,4,7,9,3,12,-4,12,-6,8)
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1)
+  ribbon(dark,0,1,-1,6,-3,8,-1,7,2,4,3,1.5,2)
+  ribbon(shade,.8,1,-2,6,-4,8,-3)
+  ribbon(dark,0,6,5,9,4,7,7,5,8)
+  c.restore()
+ }
+ ribbon(dark,0,0,2,2,5,.6,5.5,0,5,-1,5.5,-2,5)
+ ribbon(dark,0,-5,6,5,6,5,10,3,11,-3,11,-5,10)
+ for(let x=-3.6;x<=3.7;x+=1.8){
+  ribbon(ivory,1.15,x,6,x,7.3)
+  ribbon(ivory,1.15,x*.9,10.3,x*.9,11.2)
+ }
+ ribbon('#89859c',.7,-3,-10,-1,-7,-3,-6,-2,-4)
  c.restore()
 }
 function bones(){
