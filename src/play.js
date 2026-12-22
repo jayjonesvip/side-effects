@@ -66,6 +66,31 @@ function chargeAura(img,col){
  }
  c.restore()
 }
+const serumBlue='#28bcff'
+// Match the near knuckles of each frame in the 24-frame cross.
+const crossKnuckles=[[6,30],[-1,31],[-9,32],[-16,32],[-18,31],[-17,32],[-6,34],[11,32],[29,30],[46,28],[51,26],[53,24],[54,23],[54,23],[52,24],[47,26],[39,28],[31,30],[23,31],[18,31],[13,31],[9,31],[6,31],[4,30]]
+function serumFist(x,y,strength){
+ c.save()
+ c.translate(x,y)
+ c.globalAlpha*=strength
+ c.shadowColor='#008cff';c.shadowBlur=5
+ c.save();c.globalAlpha*=.38
+ aura(0,0,11+charge*4,serumBlue)
+ c.restore()
+ c.lineJoin='round';c.lineCap='round'
+ for(let i=0;i<2;i++){
+  c.beginPath()
+  for(let j=0;j<10;j++){
+   const a=time*3+i*Math.PI+j*.28
+   const r=6+charge+Math.sin(j*13.8+time*18+i)*1.35
+   c.lineTo(Math.cos(a)*r,Math.sin(a)*r)
+  }
+  c.strokeStyle='#00cfff';c.lineWidth=2;c.stroke()
+  c.save();c.shadowBlur=0
+  c.strokeStyle='#ecffff';c.lineWidth=.85;c.stroke();c.restore()
+ }
+ c.restore()
+}
 function heroForm(n,x){
  let change=pickup>0&&pickup<=1.15
  let bend=change?Math.min(1,(1.15-pickup)/.26,Math.max(0,(pickup-.24)/.34)):0
@@ -90,11 +115,18 @@ function heroForm(n,x){
  c.save();c.imageSmoothingEnabled=true
  if(hue&&!flex){c.shadowColor=hue;c.shadowBlur=change?22:5}
  let img=outfit(frame,p)
- if(flex)chargeAura(img,hue||gold)
+ if(flex)chargeAura(img,hue||serumBlue)
  if(change){c.drawImage(img,-40,-72,112,76);c.shadowBlur=8}
  c.drawImage(img,-40,-72,112,76)
  c.restore()
- if(flex)glowingArm(frame,hy,colors[p]||gold)
+ if(!p&&!change&&n<=12){
+  const swing=Math.cos(n*Math.PI/6),f=flex?(1+Math.floor((frame-170)/12))/3:0
+  const front=3+6*swing
+  const far=flex?21-swing*1.25:15-6*swing
+  if(far-front>7||flex)serumFist(far,hy+(flex?24+Math.sin(n*Math.PI/6):27),.72)
+  serumFist(front+(11-front)*f,hy+27-6*f,1)
+ }
+ if(flex)glowingArm(frame,hy,colors[p]||serumBlue)
  if(p==='CLAW')clawForm(flex?frame:n,hx,hy)
  if(p==='ACID'&&n<143){
  let a=hx+9,b=hy+14
@@ -810,22 +842,22 @@ function punchFlash(t){
  c.save()
  if(d<.07){
   let end=punchPosition(t,true)+Math.min(51,12+560*(d+.075))
-  for(let i=-2;i<=2;i++)ribbon(i%2?'#fffbe8':'#ffbd31',1.6,end-31,279+4*i,end,277+i*3)
+  for(let i=-2;i<=2;i++)ribbon(i%2?'#fffbe8':serumBlue,1.6,end-31,279+4*i,end,277+i*3)
  }
  if(d>=0){
   let q=d/.34
   c.globalAlpha=1-q
   if(d<.09){
-   aura(victim-5,278,33,'#ffbe28')
+   aura(victim-5,278,33,serumBlue)
    for(let i=0;i<12;i++){
     let a=i*.524,r=(i%2?18:30)*(1-d*6)
-    ribbon(i%2?white:gold,0,victim-11,271,victim-6+Math.cos(a)*r,278+Math.sin(a)*r,victim,285)
+    ribbon(i%2?white:serumBlue,0,victim-11,271,victim-6+Math.cos(a)*r,278+Math.sin(a)*r,victim,285)
    }
    disc(victim-6,278,8,white)
   }
   for(let i=0;i<24;i++){
    let a=i*2.4,r=10+q*(35+i%7*6),x=victim-6+Math.cos(a)*r,y=278+Math.sin(a)*r+q*q*37
-   ribbon(i%2?gold:white,1+i%2,x,y,x+(1-q)*9*Math.cos(a),y+(1-q)*9*Math.sin(a))
+   ribbon(i%2?serumBlue:white,1+i%2,x,y,x+(1-q)*9*Math.cos(a),y+(1-q)*9*Math.sin(a))
   }
  }
  c.restore()
@@ -1012,7 +1044,7 @@ function defeatScene(){
  }
 }
 
-let state=location.hash==='#hospital'?'opening':'ready',score=0,x=194,charge=0,held=false,power='',uses=0,fx=0,kind='',victim=0,parts=[],cool=0,drop='',pickup=0,best=0,freeze=0
+let state='ready',score=0,x=194,charge=0,held=false,power='',uses=0,fx=0,kind='',victim=0,parts=[],cool=0,drop='',pickup=0,best=0,freeze=0
 let showTutorial=true,trial=1
 try{trial=Number(localStorage.meridianTrial)||1}catch{}
 const fileButton=document.querySelector('#file'),caseFile=document.querySelector('#caseFile')
@@ -1091,7 +1123,7 @@ g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.0001,t+d)
 a.connect(g);g.connect(ac.destination);a.start();a.stop(t+d)}
 function speed(){return Math.min(4,1+score*.085)}
 function range(){return power?power==='SPEED'?168:196:126}
-let exitTime=state==='opening'?0:null
+let exitTime=0
 const exitDuration=1.38
 function easeExit(t){
  const u=Math.max(0,Math.min(1,t))
@@ -1102,6 +1134,7 @@ function doorGap(){
 }
 function start(){
 if(caseFile.open||state==='defeat'||held||cool>0||state==='paused'||arrival)return
+const firstPress=state==='ready'
 if(state==='dead'){trial++;scroll=routeProgress=0;inside=false;lastStaff=-1;try{localStorage.meridianTrial=trial}catch{}}
 try{ac??=new AudioContext();ac.resume();ambience??=createAmbience(ac);music??=createScore(ac)}catch{}
 if(state==='dead'){state='ready';x=194;toastStart=-10;score=uses=pickup=missTimer=0;parts=[];streaks=[];pools=[];enemy=0;hair=pickHair(0);koTime=0;power='';fx=0}
@@ -1109,7 +1142,9 @@ if(state==='ready'){
  exitTime=0
  noiseBurst(1150,4200,.52,.066)
 }
-state='run';syncAmbience();held=true;charge=0;sound(140,420,.34,'triangle')}
+state='run';syncAmbience();btn.setAttribute('aria-label','Attack (hold to charge)')
+if(firstPress)return
+held=true;charge=0;sound(140,420,.34,'triangle')}
 function release(){
 if(!held)return
 if(fin>0||pickup>0){held=false;charge=0;return}
@@ -1198,7 +1233,7 @@ if(state==='defeat'){advanceDefeat(dt);return}
 if(freeze>0){freeze-=dt;return}
 time+=dt;cool-=dt;fx-=dt;missTimer=Math.max(0,missTimer-dt)
 if(arrival){enterHQ(dt);return}
-if((state==='run'||state==='opening')&&exitTime!==null&&exitTime<1.8)exitTime+=dt
+if(state==='run'&&exitTime<1.8)exitTime+=dt
 if(!inside&&state==='run'){
  const spawn=score?260:194
   // Even an immediate ranged KO covers a full encounter on the route.
@@ -1330,7 +1365,7 @@ function arrivalScene(){
  rect(0,0,240,480,'#edffff');c.restore()
 }
 function draw(){
- canvas.classList.toggle('title',state==='ready')
+
  if(arrival){
   btn.hidden=true;fileButton.hidden=true
   arrivalScene()
@@ -1341,10 +1376,6 @@ function draw(){
  }
 let boxing=kind==='punch'&&fin>0,whiff=missTimer>0&&!held
 let swingTime=boxing?strikeTime-fin:(.5-missTimer)*1.2
-if(state==='ready'){
- c.clearRect(0,0,240,480)
- c.save();c.translate(0,198);logo();c.restore()
-}else{
 c.save()
 if(freeze>0)c.translate(Math.round(Math.random()*5-2),Math.round(Math.random()*4-2))
 if(inside)corridor()
@@ -1389,7 +1420,12 @@ if(leaving){
  c.globalAlpha=.73+.27*u
  shadow(50)
 }
-if(boxing||whiff)sprite(206+Math.min(23,Math.floor(swingTime*40+.001)),px,321)
+if(boxing||whiff){
+ const pose=Math.min(23,Math.floor(swingTime*40+.001))
+ sprite(206+pose,px,321)
+ const [dx,dy]=crossKnuckles[pose]
+ serumFist(px+dx,249+dy,1)
+}
 else heroForm(tiger?(phase<.60?150+Math.floor(phase/.03):12):fin&&kind==='ACID'?vomitPose(phase):laser?12:hit?14:fin||pickup?12:held?170+step+12*Math.min(2,Math.floor(charge*6)):state==='run'||leaving?step:12,px+(hit&&!laser&&!zip&&!fin?13:0))
 if(leaving)c.restore()
 if(laser){for(let w of [9,5,2])line(62,269-w/2,240,278-w/2,w===9?'#dc1255':w===5?red:white,w)}
@@ -1413,8 +1449,7 @@ if(inside)reflectFighters()
 if(pickup>1.15)vial()
 else if(pickup>0&&pickup<=.59)surge()
 c.restore()
-}
-if((state==='run'||state==='opening')&&!score&&!power&&!fin&&!pickup){
+if(state==='run'&&!score&&!power&&!fin&&!pickup){
  rect(13,46,214,37,ink);rect(13,46,3,37,gold)
  label('Candice is fighting for her life.',120,60,10)
  hudLabel('GET TO MERIDIAN HQ',120,76,12,gold,196)
@@ -1424,6 +1459,7 @@ else if(state==='run'&&!boxing&&(fin>0||power)&&pickup<=0){let p=fin?kind:power
 rect(37,58,166,21,ink);hudLabel(names[p]+(fin?'':'  ×'+uses),120,72,12,colors[p],156)}
 fileButton.hidden=state!=='ready'&&state!=='dead'
 if(state==='ready'){
+ c.save();c.translate(36,21);c.scale(.7,.7);logo();c.restore()
  rect(103,10,95,25,ink)
  hudLabel('CLEVELAND, OH',150,26,10,white,87)
  rect(205,10,26,25,ink)
@@ -1442,7 +1478,7 @@ else if(state!=='dead')for(let i of [213,220])rect(i,17,4,11,white)
 document.querySelector('#pause').hidden=state==='dead'
 btn.hidden=state==='paused'
 btn.classList.toggle('pressed',held)
-let col=colors[fin?kind:power]||gold
+let col=colors[fin?kind:power]||serumBlue
 if(state==='paused'){oddsPanel();return}
 if(state==='dead'){
 rect(0,0,240,480,'#09091b99');rect(14,68,212,181,ink)
@@ -1457,7 +1493,15 @@ label('Memory suppression failed.',120,193,10)
 label('“Candice. Tommy. Becca.”',120,207,10)
 rect(23,218,194,22,'#292440')
 hudLabel('HOLD BUTTON TO RETRY',120,233,11,gold,184)}
-if(state==='opening'||(showTutorial&&(state==='ready'||state==='run'))){
+if(state==='ready'){
+ c.save()
+ c.shadowColor='#008bff'
+ c.shadowBlur=12+6*Math.sin(time*3)
+ hudLabel('PRESS TO START',120,366,17,'#62deff',195)
+ c.shadowColor='#41eaff';c.shadowBlur=4
+ hudLabel('PRESS TO START',120,366,17,'#efffff',195)
+ c.restore()
+}else if(showTutorial&&state==='run'){
  rect(16,350,208,17,ink)
  label('Press and hold, then release to attack',120,362,10)
 }

@@ -6,9 +6,6 @@
 body{margin:0;background:radial-gradient(ellipse,#313054,#090918 75%);display:grid;place-items:center;height:100dvh;overflow:hidden}
 main{height:min(100dvh,220vw);width:min(100vw,54dvh);position:relative;box-shadow:0 0 80px #060614}
 canvas{width:100%;height:100%;image-rendering:pixelated;display:block}
-canvas.title{image-rendering:auto;background:
- linear-gradient(#090a14 0 8%,transparent 12% 40%,#090a14 62%,#17162e 100%),
- url(TITLE_ART) 83% 18% / auto 54% no-repeat,#090a14}
 button{position:absolute;background:transparent;border:none;cursor:pointer;border-radius:50%;left:30%;width:40%;height:21%;bottom:1%}
 #attack{top:86.25%;bottom:auto;transform:translateY(-50%);display:grid;place-items:center;padding:0}
 #attack::before,#attack::after{content:"";position:absolute;aspect-ratio:1;border-radius:50%}
@@ -26,7 +23,7 @@ dialog h2{font:26px BlackOps,Arial;color:#ffcf32;margin:6px 0}
 dialog small{color:#70f3ed;font-weight:bold;letter-spacing:1px}
 dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px solid #ffcf32}
 #closeFile{position:static;width:100%;height:46px;color:#ffcf32}
-</style></head><body><main><canvas width="480" height="960"></canvas><button id="attack" aria-label="Attack (hold to charge)"></button><button id="pause" aria-label="Pause or resume"></button><button id="file">JACK’S FILE</button></main>
+</style></head><body><main><canvas width="480" height="960"></canvas><button id="attack" aria-label="Press to start"></button><button id="pause" aria-label="Pause or resume"></button><button id="file">JACK’S FILE</button></main>
 <dialog id="caseFile" aria-labelledby="subject">
 <small>CLEVELAND, OH &nbsp; / &nbsp; FRIDAY NIGHT</small>
 <h2 id="subject">JACK MERCER</h2>
@@ -103,7 +100,7 @@ if(style===1||style===4){rect(a+26,y-21,3,21,ink);rect(a+46,y-21,3,21,ink);rect(
 }})
 tiles(165,.65,x=>{rect(x+27,124,4,145,'#30203c');rect(x+17,131,24,3,ink)
 for(let j=0;j<165;j++){let y=Math.sin(j*Math.PI/165);rect(x+29+j,132+y*29,1,2,ink);rect(x+29+j,135+y*40,1,2,ink)}})
-if(state==='run'||state==='opening'||state==='defeat')routeSigns()
+if(state==='run'||state==='defeat')routeSigns()
 rect(0,288,240,6,ink);tiles(153,.78,storefront)
 tiles(306,.78,x=>{x+=151;rect(x,190,5,102,'#241b37')
 for(let j=0;j<12;j++){let a=x+Math.sin(j*5)*16,b=179+Math.cos(j*3)*11;disc(a,b,12,'#212342');disc(a,b-5,10,'#255265');disc(a-3,b-9,6,'#448079')}
