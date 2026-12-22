@@ -1,0 +1,108 @@
+const fs=require('fs')
+const base=process.argv[2]?new URL(process.argv[2].replace(/\/?$/,'/')):null
+if(base&&!['http:','https:'].includes(base.protocol))throw Error('Use the public website URL')
+const url=path=>base?new URL(path,base).href:path
+const playLabel='<svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15-9z"/></svg>Play now'
+const cta='<a class="button" href="play.html">'+playLabel+'</a>'
+const brand='<a class="brand" href="index.html" aria-label="Side Effects home"><img src="assets/vial.svg" alt="">SIDE <span>EFFECTS</span></a>'
+const art='<img class="keyart" src="assets/side-effects.webp" alt="Jack Mercer throws an electrified punch as Meridian agents close in against the Cleveland skyline." fetchpriority="high" width="1774" height="887">'
+const game={ '@context':'https://schema.org','@type':'VideoGame',name:'Side Effects',inLanguage:'en',genre:['Beat ’em up','Arcade'],gamePlatform:'Web browser',playMode:'https://schema.org/SinglePlayer',operatingSystem:'Any',applicationCategory:'GameApplication',isAccessibleForFree:true,description:'Fight through Cleveland as Jack Mercer. Time your punches, collect eight different powers and reach Meridian HQ after 30 knockouts.',image:url('assets/share.jpg'),url:url('play.html')}
+function page(story,content){
+ const title=story?'Friday Night | Side Effects Comic #1':'Side Effects | Free One-Button Beat ’Em Up Game'
+ const desc=story?'Read Jack Mercer’s origin story in five comic pages. Discover the truth about Serum-9, then join Jack on the streets of Cleveland in Side Effects.':'Play Side Effects, a free one-button beat ’em up set in Cleveland. Charge punches, unleash eight superpowers and fight your way to Meridian HQ in your browser.'
+ const file=story?'story.html':'index.html'
+ const data=story?{'@context':'https://schema.org','@type':'WebPage',name:title,description:desc,about:game,url:url(file)}:game
+ fs.writeFileSync(file,`<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title>
+<meta name="description" content="${desc}">
+<meta name="theme-color" content="#090a14">
+<meta name="robots" content="index,follow,max-image-preview:large">
+${base?'<link rel="canonical" href="'+url(story?file:'')+'">':''}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Side Effects">
+<meta property="og:title" content="${title}">
+<meta property="og:description" content="${desc}">
+${base?'<meta property="og:url" content="'+url(story?file:'')+'">':''}
+<meta property="og:image" content="${url('assets/share.jpg')}">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Jack Mercer battling Meridian agents in Cleveland">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="${url('assets/share.jpg')}">
+<link rel="icon" href="assets/vial.svg" type="image/svg+xml">
+<link rel="preload" href="assets/BlackOpsOne.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="site.css">
+<script type="application/ld+json">${JSON.stringify(data)}</script>
+</head>
+<body>
+<header><div class="wrap">${brand}
+<nav aria-label="Main"><a href="${story?'index.html':''}#how-to-play">How to play</a><a href="story.html"${story?' aria-current="page"':''}>Backstory</a>${cta}</nav></div></header>
+<main>${content}</main>
+<footer><div class="wrap"><span>Side Effects · Contains graphic arcade violence</span><a href="${story?'index.html':'story.html'}">${story?'Back to home':'Read the comic'} →</a></div></footer>
+</body></html>`)
+}
+page(false,`<section class="hero" aria-labelledby="game-title">
+${art}
+<div class="wrap">
+<p class="eyebrow"><i class="slashes"></i>One-button beat ’em up</p>
+<h1 class="logo" id="game-title"><span>SIDE</span> <span>EFFECTS</span></h1>
+<p class="tagline">May cause extreme violence</p>
+<p class="lede">Fight through Cleveland with eight unstable superpowers and a score to settle at Meridian HQ.</p>
+<div class="actions">${cta}<a class="storylink" href="story.html">Backstory <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg></a></div>
+</div></section>
+<section class="wrap guide" id="how-to-play">
+<h2 class="section-title"><i class="slashes"></i>How to play</h2>
+<ol class="steps">
+<li><img width="480" height="270" src="assets/charge.png" alt="Jack glows gold as his punch charges."><h3><span>01</span>Time your punch</h3><p>Hold the gold button or the space bar to charge. Release when the meter fills and your enemy is close. One hit drops them. One touch drops you.</p></li>
+<li><img width="480" height="270" src="assets/bolt.png" alt="Lightning Fingers arcs across the sidewalk."><h3><span>02</span>Take the serum</h3><p>A punch can knock loose a red vial. Jack takes it automatically and gains one of eight random powers. The rarer the power, the more shots you get.</p></li>
+<li><img width="480" height="270" src="assets/lab.png" alt="A scientist confronts Jack inside Meridian’s lab."><h3><span>03</span>Reach Meridian HQ</h3><p>The fight gets faster with every knockout. At 30 KOs the lab doors open. Keep going against Meridian’s scientists and see how high you can push your score.</p></li>
+</ol></section>`)
+const pages=[
+ ['Friday night','Jack reads a text over a pizza box as Candice and the kids drive home. A carjacker blasts ice across the road.',
+ 'Cleveland, Ohio. Friday night. Jack has just picked up dinner after second shift at the docks. Candice texts him, “Movie’s over. Save me a corner piece.”|At a red light a man grabs the handle of her car. “Out of the car!” Candice tells Tommy and Becca, “Heads down. Hang on.” She keeps driving.|“What the—” Ice bursts from the man’s hands. The car skids off the road. The pizza was still warm when the hospital called.'],
+ ['The call','Jack hugs his children at the hospital, then sits beside Candice.',
+ 'Twelve minutes later. Jack bursts through the emergency doors. “Candice Mercer! Where’s my wife?”|“Dad!” Tommy and Becca had broken bones. They’d heal. A doctor tells Jack, “Candice is in a coma. The next few hours are critical.”|Jack takes his wife’s hand. “I saved you the corner piece.”'],
+ ['Batch 01','An envelope reveals Meridian’s street trial. Jack crumples the report.',
+ 'The next morning, someone hands Jack an envelope. “You didn’t get this from me.”|Meridian. Serum-9, batch 01. Street trial. Three subjects. Meridian gave the first batch to three street thugs. None of them knew what it would do.|The report is stamped “Trial approved to continue.” Jack clenches his fist. “Continue?”'],
+ ['The first dose','Jack traces the shipments, drinks the red serum and rises as electricity arcs across his arms.',
+ 'Jack had spent twenty years on the docks. Give him a lot number, he could trace any shipment.|By Friday, he had names. And one vial.|Jack drinks the serum and falls to his knees. The lights blow out. As he stands, blue lightning crackles between his fingers.'],
+ ['The bounty','Meridian puts a price on Jack’s head. Jack leaves the hospital as a suited agent waits down the sidewalk. Meridian HQ is visible on the distant skyline.',
+ 'Meridian got the word out first. A billboard over the laundromat shows Jack’s face. “Meridian. $1,000,000. Jack Mercer • Alive.”|One green injection. A million bucks.|Jack steps out of the emergency department. Beyond the laundromat, Meridian HQ rises over downtown Cleveland. Jack knew exactly where to find them. He even knew the floor.']
+]
+const comic=pages.map(([title,alt,lines],i)=>`
+<section class="sheet" id="page-${i+1}" aria-labelledby="chapter-${i+1}">
+ <h2 id="chapter-${i+1}"><span>0${i+1}</span> ${title}</h2>
+ <figure>
+  <img width="1024" height="1536" src="assets/comic-0${i+1}.webp" alt="${alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>
+  ${i===4?'<a class="final-panel" href="play.html#hospital" aria-label="Play Side Effects"><span class="button">'+playLabel+'</span></a>':''}
+ </figure>
+ <details><summary>Read transcript</summary>${lines.split('|').map(line=>'<p>'+line+'</p>').join('')}</details>
+</section>`).join('')
+page(true,`<article class="reader">
+<div class="issue"><p class="eyebrow"><i class="slashes"></i>Side Effects &nbsp; / &nbsp; Issue 01</p>
+<h1>Friday <span>night</span></h1></div>
+<nav class="page-nav" aria-label="Comic pages">
+<span>Page</span>${pages.map(([title],i)=>'<a href="#page-'+(i+1)+'" aria-label="Page '+(i+1)+', '+title+'">'+(i+1)+'</a>').join('')}
+</nav>
+${comic}
+</article>
+<script>
+ const sheets=[...document.querySelectorAll('.sheet')]
+ const jumps=document.querySelectorAll('.page-nav a')
+ function progress(){
+  const current=sheets.reduce((idx,page,i)=>page.getBoundingClientRect().top<=innerHeight*.45?i:idx,0)
+  jumps.forEach((link,i)=>{
+   if(i===current)link.setAttribute('aria-current','page')
+   else link.removeAttribute('aria-current')
+  })
+ }
+ addEventListener('scroll',progress,{passive:true})
+ addEventListener('resize',progress)
+ progress()
+</script>`)
+fs.writeFileSync('robots.txt','User-agent: *\nAllow: /\n'+(base?'Sitemap: '+url('sitemap.xml')+'\n':''))
+if(base)fs.writeFileSync('sitemap.xml','<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+['','story.html','play.html'].map(p=>'<url><loc>'+url(p)+'</loc></url>').join('')+'</urlset>')

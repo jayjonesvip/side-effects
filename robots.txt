@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jayjonesvip.github.io/side-effects/sitemap.xml
