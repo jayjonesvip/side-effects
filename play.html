@@ -1350,6 +1350,7 @@ function heroForm(n,x,activePower=power){
  let tremble=bend*bend*Math.sin(time*83)*1.6
  let hx=6+(n===14?10:n===13?-3:0)+bend*13,hy=-63+(n===13?4:n===14?2:n<12?-1.5*Math.sin(n*Math.PI/6)**2:0)+bend*19
  c.save();c.translate(x+tremble,321)
+ if(p==='CLAW')tigerTail(n,bend)
  if(change){
  let strength=Math.min(1,pickup*5,(1.15-pickup)*7)
  c.save();c.globalAlpha=strength
@@ -1950,19 +1951,75 @@ function rakeX(t,target=victim){
  let recover=smooth(Math.max(0,Math.min(1,(t-.4)/.26)))
  return 50+(target-102)*lunge*(1-recover)-5*Math.sin(Math.PI*Math.min(1,t/.18))
 }
+function tigerTail(n,bend){
+ const pose=rakePoses[n-150],sway=Math.sin(time*4.6),lash=pose?Math.sin((n-150)*Math.PI/20):0
+ c.save()
+ c.translate(-7,-27+12*bend)
+ c.lineCap='round'
+ c.beginPath();c.moveTo(1,0)
+ c.bezierCurveTo(-16,13,-24,6,-25,-3-sway*4)
+ c.bezierCurveTo(-26,-14-sway*5,-33,-18+lash*14,-36,-11+sway*5+lash*15)
+ for(const [col,w] of [[ink,6],['#e96b16',4],['#ffbc56',1.5]]){
+  c.strokeStyle=col;c.lineWidth=w;c.stroke()
+ }
+ c.lineCap='butt';c.setLineDash([2.4,5]);c.strokeStyle=ink;c.lineWidth=4.5;c.stroke()
+ c.restore()
+}
+function tigerMask(x,y){
+ c.save();c.translate(x,y)
+ const orange='#ff8d1c',cream='#fff1c8'
+ function patch(col,path,w=0){
+  const shape=new Path2D(path)
+  if(w){c.strokeStyle=ink;c.lineJoin='round';c.lineWidth=w;c.stroke(shape)}
+  c.fillStyle=col;c.fill(shape)
+ }
+ // Rounded ears and white ear spots above the striped hood.
+ patch(ink,'M2 0 Q8 -12 12 -7 Q15 -4 10 5Z')
+ patch(cream,'M7 -2 Q11 -9 11 -3 L10 0Z')
+ patch(orange,'M-11 8 Q-14 0 -6 -3 Q4 -6 10 1 L11 8 L14 11 L10 16 L4 18 L-6 14 L-12 16 L-10 11 L-15 12Z',3)
+ patch('#c44a12','M-12 10 L-6 3 L-2 12 L5 16 L-6 14 L-11 16 L-9 10Z')
+ patch(ink,'M-10 4 Q-19 -6 -12 -8 Q-7 -9 -4 0Z')
+ patch(cream,'M-11 0 Q-15 -6 -11 -5 Q-8 -4 -8 -1Z')
+ patch(ink,'M-6 -2 L-1 3 L-3 -3 M0 -4 L4 2 L4 -4 M6 -2 L7 2 L9 0 M-12 4 L-5 6 L-11 8 M-13 10 L-5 9 L-9 12Z')
+ patch(cream,'M-7 7 L-2 9 L4 10 L9 9 L13 11 L10 15 L5 17 L-2 14 L-7 15 L-4 12 L-9 12Z')
+ patch(ink,'M-6 2 L6 6 L10 3 L9 8 L5 11 L0 9Z')
+ patch('#aaff54','M0 6 L7 7 Q4 11 0 6')
+ ribbon(ink,1,4,7,4,8.6)
+ ribbon(cream,1.2,-2,2,5,5)
+ patch(ink,'M9 10 Q11 9 14 10 L11 13 L9 12Z')
+ ribbon(ink,1,11,12,9,14,4,13)
+ ribbon(white,0,5,13,8,14,6,17)
+ for(let i=0;i<3;i++)ribbon(cream,.7,1,11+i,-9,8+i*3)
+ c.restore()
+}
 function clawForm(n,hx,hy){
  let pose=rakePoses[n-150]
  if(pose){hx+=pose[0];hy+=pose[1]}
- for(let side of [-1,1]){
- let a=hx+side*8
- ribbon(ink,0,a-5,hy+1,a+side*4,hy-11,a+6,hy+2)
- ribbon('#ff9320',0,a-3,hy,a+side*3,hy-8,a+4,hy)
- }
- for(let j=0;j<3;j++){
- let u=hx-9+j*5
- ribbon('#ff9f24',0,u-3,hy-4,u+2,hy+4,u+1,hy-3)
+ tigerMask(hx,hy)
+ if(n<12){
+  const fist=3+6*Math.cos(n*Math.PI/6),y=hy+27
+  disc(fist,y,5.6,ink);disc(fist,y,4.4,'#ed7815')
+  for(let j=-1;j<=1;j++){
+   const v=y+j*2.6
+   ribbon(ink,0,fist-4,v-1,fist,v,fist-4,v+1)
+   ribbon(ink,0,fist+1,v-1.7,fist+11,v+j-2,fist+2,v+2)
+   ribbon('#ffedba',0,fist+2,v-1,fist+10,v+j-2,fist+3,v+1)
+  }
  }
  if(pose){
+ // Keep the slashing arm in front of the mask as it crosses the face.
+ if(n>=154&&n<=159){
+  c.save()
+  const arm=new Path2D(),joints=[[pose[2]-6,-39],[pose[3],pose[4]-72],[pose[5],pose[6]-72]]
+  for(let i=1;i<3;i++){
+   const [x,y]=joints[i-1],[u,v]=joints[i],a=Math.atan2(v-y,u-x)
+   arm.moveTo(x-5*Math.sin(a),y+5*Math.cos(a))
+   arm.arc(x,y,5,a+Math.PI/2,a+Math.PI*1.5)
+   arm.arc(u,v,5,a-Math.PI/2,a+Math.PI/2)
+   arm.closePath()
+  }
+  c.clip(arm);c.drawImage(outfit(n,'CLAW'),-40,-72,112,76);c.restore()
+ }
  c.save();c.translate(pose[5],pose[6]-72);c.rotate(pose[7]);c.scale(Math.min(1,(72-pose[6])/24+.03),1)
  for(let j=-1;j<=1;j++){
   let v=3*j
@@ -2357,7 +2414,7 @@ function oddsPanel(){
  }else if(executiveFloor){
   hudLabel('EXECUTIVE FLOOR',120,119,17,gold,190)
   label('Defeat all '+goonCount+' Executive Goons.',120,147,10)
-  label('Two charged hits each.',120,167,10)
+  label('Green: 1 charged hit. Orange: 2.',120,167,10)
   label('Retry here at 0/'+goonCount+'.',120,193,10)
  }else if(inside){
   hudLabel('MERIDIAN HQ',120,119,18,cyan,190)
@@ -2741,25 +2798,37 @@ function enemyFrame(n,palette){
 }
 let enemy=rollEnemy(),previous=enemy,koTime=0
 let hair=pickHair(enemy),previousHair=hair
-const hqThreshold=50,officeThreshold=25,arrivalLength=3.8
-const goonCount=25
-let executiveFloor=false
+const hqThreshold=50,officeThreshold=35,arrivalLength=3.8
+const goonCount=15
+let executiveFloor=false,goonDown=false
+const goonPace=()=>76+27*score/(goonCount-1)
+function nextGoon(){
+ goonDown=false
+ if(score>=goonCount){
+  showOffer()
+  sound(115,42,1.4,'sine')
+ }else if(score===goonCount-1||Math.random()<.5)meetBoss()
+ else{
+  boss=null;enemy=0;hair=pickHair(enemy);x=260
+  foeStride=3;missTimer=0;toastStart=-10
+ }
+}
 const stageName=()=>executiveFloor?'EXECUTIVE GOONS':inside?'LAB TECHS':'BOUNTY HUNTERS'
 const stageGoal=()=>executiveFloor?goonCount:inside?officeThreshold:hqThreshold
 let inside=false,arrival=0,lastStaff=-1
 let boss=null
 function enterExecutiveFloor(){
  executiveFloor=true;state='run';score=scroll=best=0
- try{best=Number(localStorage.goonBest)||0}catch{}
+ try{best=Math.min(goonCount,Number(localStorage.goonBest)||0)}catch{}
  document.querySelector('#pause').hidden=false
- meetBoss()
+ nextGoon()
 }
 // Every sixteenth Rampage KO is a boss. Derive the wave from the run total.
 const wave=()=>1+Math.floor(score/16)
 function recordBest(){
  if(score<=best)return
  best=score
- try{localStorage[rampage?'rampageBest':inside?'labTechBest':'rushBest']=best}catch{}
+ try{localStorage[rampage?'rampageBest':executiveFloor?'goonBest':inside?'labTechBest':'rushBest']=best}catch{}
 }
 function nextWave(){
  score++;recordBest()
@@ -2790,7 +2859,7 @@ function bossPhase(phase){
   let pace
   // The Chairman starts farther back after ranged hits. Keep his fists-only route beatable.
   if(b.chair)pace=power?110+damage*25:70+damage*7
-  else if(b.goon)pace=76+(rampage?score*3:27*score/(goonCount-1))+damage*11
+  else if(b.goon)pace=(rampage?76+score*3:goonPace())+damage*11
   else if(b.rock)pace=62+damage*8
   else pace=84+damage*16
   b.pace=pace*(rush?1.09:1)
@@ -2831,10 +2900,7 @@ function advanceBoss(dt){
    if(b.hp)bossPhase('walk')
    else{
     bossPhase('ash');held=false;charge=0
-    if(!rampage&&b.goon&&++score>best){
-     best=score
-     try{localStorage.goonBest=best}catch{}
-    }
+    if(!rampage&&b.goon){score++;recordBest()}
     noiseBurst(1100,6800,1.55,.3);sound(320,60,1.45,'sine')
    }
   }
@@ -2842,14 +2908,7 @@ function advanceBoss(dt){
   if(t>=2.05){
    if(rampage){nextWave();return}
    if(b.chair){finishEnding();return}
-   if(b.goon){
-    if(score<goonCount)meetBoss()
-    else{
-     showOffer()
-     sound(115,42,1.4,'sine')
-    }
-    return
-   }
+   if(b.goon)return nextGoon()
    if(b.rock){
     boss=null;state='office';officeTime=0
     sound(310,620,.38,'sine')
@@ -3296,7 +3355,7 @@ function bossAttack(t,move){
  }else if(move==='BREATH'){
   heroForm(vomitPose(t),50,move);gust(t,x+12)
  }else if(move==='CLAW'){
-  heroForm(t<.60?150+Math.floor(t/.03):12,rakeX(t))
+  heroForm(t<.60?150+Math.floor(t/.03):12,rakeX(t),move)
   if(t>.13&&t<.36)for(let i=-1;i<=1;i++)ribbon(col,2,target-22,298+i*6,target+15,266+i*6)
  }else if(move==='SPEED'){
   const px=50+(victim-13)*Math.sin(Math.PI*Math.min(1,t/(2*contact)))
@@ -3362,7 +3421,7 @@ function labStaff(){
 function beginMeridian(){
  boss=null;arrival=.001;x=260;enemy=7;hair=labStaff()
  score=0;best=0
- try{best=Number(localStorage.labTechBest)||0}catch{}
+ try{best=Math.min(officeThreshold,Number(localStorage.labTechBest)||0)}catch{}
  sound(75,155,.8,'triangle')
 }
 function enterHQ(dt){
@@ -4267,7 +4326,7 @@ victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
 ambience?.duck()
 recordBest()
 if(kind==='punch'){
- fin=strikeTime;fx=0;freeze=0;queuedVial=rollVial()
+ fin=strikeTime;fx=0;freeze=0;queuedVial=executiveFloor?'':rollVial()
  sound(85,240,.18,'triangle')
 }else{
 freeze=.07
@@ -4285,6 +4344,7 @@ parts.push({hair,face:cast[enemy].head,head:gore&&i===0,x:x+Math.random()*14-7,y
 }
 if(uses&&!--uses)power=''
 x=260
+if(executiveFloor){goonDown=true;return}
 if(inside){enemy=7;hair=labStaff()}
 else{enemy=rollEnemy();hair=pickHair(enemy)}
 }
@@ -4417,7 +4477,8 @@ if(kind==='CLAW'&&last>.99&&fin<=.99){fin=.979;freeze=.048}
 
 }
 if(jabTime)advanceJab(dt)
-let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?35*speed():0
+if(goonDown&&fin<=0&&fx<=0){nextGoon();return}
+let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?(executiveFloor?goonPace():35*speed()):0
 if(held&&charge<1){charge=Math.min(1,charge+dt/.38);if(charge===1)sound(650,980,.12)}
 if(pickup>0){
 let last=pickup;pickup=Math.max(0,pickup-dt)
@@ -4831,10 +4892,10 @@ if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
  hudLabel('THE CHAIRMAN',120,62,13,'#ff90cc',195)
  hudLabel(outcome===1?names.punch+'  /  5 HITS':names[drop]+'  /  5 CHARGES',120,76,10,gold,194)
 }
-else if(state==='run'&&executiveFloor&&!score&&boss?.phase==='intro'){
+else if(state==='run'&&executiveFloor&&!score&&(!boss||boss.phase==='intro')){
  rect(16,47,208,35,ink)
  hudLabel('EXECUTIVE FLOOR',120,62,12,gold,190)
- label(goonCount+' goons. Two charged hits each.',120,75,9)
+ label(goonCount+' goons. Green: 1 hit. Orange: 2.',120,75,9)
 }
 else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
  rect(13,46,214,37,ink);rect(13,46,3,37,gold)
@@ -4873,7 +4934,7 @@ if(boss?.chair){
  hudLabel(stageName(),labHud?14:15,26,10,gold,labHud?44:81,'left')
  hudLabel(count+'/'+stageGoal(),labHud?83:135,27,12,white,labHud?23:34,'right')
 }
-if(executiveFloor)hudLabel(boss?.chair?boss.hp+'/5 HP':'2 HITS',171,27,11,gold,46)
+if(executiveFloor)hudLabel(boss?.chair?boss.hp+'/5 HP':boss?.goon?'2 HITS':'1 HIT',171,27,11,boss?.chair?gold:boss?.goon?boss.glow:'#97f863',46)
 else{bolt(156,17,gold);hudLabel(speed().toFixed(1)+'×',178,27,12,white,39)}
 if(labHud){
  rect(89,10,52,25,ink)
@@ -4915,7 +4976,7 @@ label('Green serum administered.',120,179,10)
 label('Memory suppression failed.',120,193,10)
 label('“Candice. Tommy. Becca.”',120,207,10)
 rect(23,218,194,22,'#292440')
-hudLabel(inside?'RETRY MERIDIAN  •  0/'+officeThreshold:'HOLD BUTTON TO RETRY',120,233,11,gold,184)}
+hudLabel(executiveFloor?'RETRY EXECUTIVE FLOOR  •  0/'+goonCount:inside?'RETRY MERIDIAN  •  0/'+officeThreshold:'HOLD BUTTON TO RETRY',120,233,11,gold,184)}
 if(state==='ready'){
  c.save()
  c.shadowColor='#008bff'
