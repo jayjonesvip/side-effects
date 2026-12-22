@@ -91,13 +91,13 @@ function serumFist(x,y,strength){
  }
  c.restore()
 }
-function heroForm(n,x){
+function heroForm(n,x,activePower=power){
  let change=pickup>0&&pickup<=1.15
  let bend=change?Math.min(1,(1.15-pickup)/.26,Math.max(0,(pickup-.24)/.34)):0
  if(change)n=bend>0?39+Math.ceil(8*bend):12
  let flex=n>=170,frame=n
  if(flex)n=(n-170)%12
- let p=fin||fx>0&&colors[kind]?kind:power
+ let p=fin||fx>0&&colors[kind]?kind:activePower
  if(change&&pickup>.59)p=''
  let hue=colors[change?drop:p]
  let tremble=bend*bend*Math.sin(time*83)*1.6
@@ -573,11 +573,11 @@ function acidAttack(){
  }
 }
 
-function rakeX(t){
+function rakeX(t,target=victim){
  let smooth=x=>x*x*(3-2*x)
  let lunge=smooth(Math.max(0,Math.min(1,(t-.09)/.15)))
  let recover=smooth(Math.max(0,Math.min(1,(t-.4)/.26)))
- return 50+(victim-102)*lunge*(1-recover)-5*Math.sin(Math.PI*Math.min(1,t/.18))
+ return 50+(target-102)*lunge*(1-recover)-5*Math.sin(Math.PI*Math.min(1,t/.18))
 }
 function clawForm(n,hx,hy){
  let pose=rakePoses[n-150]
@@ -1133,6 +1133,19 @@ function meetBoss(){
 }
 function bossPhase(phase){
  boss.phase=phase;boss.age=0
+ if(phase==='walk'){
+  // Pick a rhythm once per approach. A longer windup signals a faster rush.
+  const b=boss,damage=b.maxHp-b.hp
+  const rush=Math.random()<.35+.08*damage
+  b.windup=rush?.27:.16
+  let pace
+  // The Chairman starts farther back after ranged hits. Keep his fists-only route beatable.
+  if(b.chair)pace=power?110+damage*25:70+damage*7
+  else if(b.goon)pace=76+score*3+damage*11
+  else if(b.rock)pace=62+damage*8
+  else pace=84+damage*16
+  b.pace=pace*(rush?1.09:1)
+ }
 }
 function hitBoss(){
  victim=x;boss.move=power||'punch'
@@ -1195,7 +1208,7 @@ function advanceBoss(dt){
    beginMeridian()
   }
  }else if(!jabTarget){
-  const pace=(b.chair?48:b.goon?50+score*3:b.rock?48:57)+(b.maxHp-b.hp)*9
+  const pace=35+(b.pace-35)*Math.min(1,Math.max(0,(t-b.windup)/.12))
   const prior=b.stride
   x-=dt*pace;b.stride+=dt*pace*(b.rock?.08:.115);scroll+=dt*13
   if(Math.floor(prior/Math.PI)!==Math.floor(b.stride/Math.PI)){
@@ -1624,7 +1637,7 @@ function bossAttack(t,move){
 }
 function drawBossFight(step){
  const {phase,age:t,hp,stride}=boss
- shadow(50)
+ shadow(missedDash()?dashPosition(fx):50)
  if(phase!=='ash')shadow(x)
  if(phase==='intro')bossIntro(t)
  else if(phase==='ash')ashCloud(t)
@@ -1634,6 +1647,7 @@ function drawBossFight(step){
   drawBrute(x,stride,recoil*(jabTarget?.55:1))
  }
  if(phase==='strike')bossAttack(t,boss.move)
+ else if(powerMiss()){drawSpeedLines();drawPowerMiss()}
  else if(jabTime&&jabTime<.34)drawJab()
  else if(missTimer>0&&!held)sprite(206+Math.min(23,Math.floor((.5-missTimer)*48)),50,321)
  else heroForm(held?170+step+12*Math.min(2,Math.floor(charge*6)):phase==='walk'?step:0,50)
@@ -2210,8 +2224,15 @@ let a=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime
 a.type=type;a.frequency.value=f;a.frequency.exponentialRampToValueAtTime(to,t+d)
 g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.0001,t+d)
 a.connect(g);g.connect(ac.destination);a.start();a.stop(t+d)}
-function speed(){return Math.min(4,1+(score+(inside?hqThreshold:0))*.085)}
-function range(){return power?power==='SPEED'?168:196:126}
+function speed(){
+ if(inside)return Math.min(3.85,3.55+score*.01)
+ return Math.min(4,1+score*.085)
+}
+function range(){
+ if(elemental(power)||power==='LASER'||power==='SPIKE')return 240 // right edge of the playfield
+ if(power==='SPEED'||power==='ACID')return 168
+ return power==='CLAW'?196:126
+}
 let exitTime=0
 const exitDuration=1.38
 function easeExit(t){
@@ -2270,9 +2291,18 @@ held=false
 let full=charge>=1;charge=0
 if(!full){quickPunch();return}
 if(showTutorial){showTutorial=false;try{localStorage.rushAttackLearned='1'}catch{}}
-cool=.22;fx=.24;kind='miss';if(!power||x>range())sound(280,45,.15,'sawtooth')
+cool=.22;fx=.24;kind='miss';missedPower=''
+if(!power||x>range())sound(280,45,.15,'sawtooth')
 music?.duck()
-if(x>range()){if(!power){missTimer=.5;fx=0;noiseBurst(620,3500,.24,.18)}return}
+if(x>range()){
+ if(!power){missTimer=.5;fx=0;noiseBurst(620,3500,.24,.18)}
+ else if(power==='SPEED'||power==='ACID'||power==='CLAW'){
+  missedPower=power
+  powerSound(power)
+  if(uses&&!--uses)power=''
+ }
+ return
+}
 missTimer=0
 if(boss){hitBoss();return}
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
@@ -2313,11 +2343,31 @@ onkeyup=e=>{if(e.code==='Space')release()}
 onblur=()=>{if(state==='run')pause()}
 oncontextmenu=e=>e.preventDefault()
 let streaks=[],emission=0
-function dashPosition(t){return 50+(victim-12)*Math.sin(Math.PI*t/.24)}
+let missedPower=''
+function powerMiss(){return kind==='miss'&&fx>0&&missedPower}
+function missedDash(){return powerMiss()==='SPEED'}
+function dashPosition(t){return 50+(missedDash()?72:victim-12)*Math.sin(Math.PI*t/.24)}
+function drawPowerMiss(){
+ const u=1-fx/.24
+ if(missedDash())heroForm(14,dashPosition(fx),missedPower)
+ else if(missedPower==='CLAW'){
+  const t=u*.66,px=rakeX(t,174)
+  heroForm(t<.60?150+Math.floor(t/.03):12,px,missedPower)
+  if(t>.13&&t<.36)for(let i=-1;i<=1;i++)ribbon(colors.CLAW,2,px+22,298+i*6,px+59,266+i*6)
+ }else{
+  heroForm(vomitPose(u*.84),50,missedPower)
+  for(let i=0;i<32;i++){
+   const z=u*1.7-i*.022
+   if(z<0||z>1)continue
+   const a=72+62*z,b=278-29*z+71*z*z+Math.sin(i)*2
+   disc(a,b,3,slime);disc(a,b-1,1,acidLight)
+  }
+ }
+}
 function updateSpeedLines(dt){
  for(const s of streaks){s.age+=dt;s.x+=s.vx*dt;s.y+=s.vy*dt}
  streaks=streaks.filter(s=>s.age<s.life&&s.x>-5&&s.x<245)
- let dash=kind==='SPEED'&&fx>0
+ let dash=kind==='SPEED'&&fx>0||missedDash()
  if(state!=='run'||(!dash&&power!=='SPEED')){emission=0;return}
  let rate=dash?245:held?70:44
  emission+=dt*rate
@@ -2700,7 +2750,7 @@ else city()
 if(fin&&kind==='BOLT'){c.save();c.globalAlpha=.42*Math.min(1,fin*4,(1.25-fin)*10);rect(0,0,240,330,'#100732');c.restore()}
 if(pickup>0){c.save();c.globalAlpha=Math.min(.52,pickup*2,(1.75-pickup)*2);rect(0,0,240,330,ink);c.restore()}
 let step=Math.floor(time*11)%12,bob=0
-let hit=fx>0||fin>.34&&kind==="BOLT",zip=hit&&kind==='SPEED',laser=hit&&kind==='LASER',px=zip?dashPosition(fx):50
+let hit=fx>0||fin>.34&&kind==="BOLT",zip=hit&&kind==='SPEED',laser=hit&&kind==='LASER',px=zip||missedDash()?dashPosition(fx):50
 let tiger=fin>0&&kind==='CLAW',phase=1.25-fin
 if(tiger){
  px=rakeX(phase)
@@ -2740,6 +2790,7 @@ if(leaving){
  shadow(50)
 }
 if(jabTime&&jabTime<.34)drawJab()
+else if(powerMiss())drawPowerMiss()
 else if(boxing||whiff){
  const pose=Math.min(23,Math.floor(swingTime*40+.001))
  sprite(206+pose,px,321)
