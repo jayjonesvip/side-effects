@@ -128,7 +128,8 @@ tiles(165,.65,x=>{rect(x+27,124,4,145,'#30203c');rect(x+17,131,24,3,ink)
 for(let j=0;j<165;j++){let y=Math.sin(j*Math.PI/165);rect(x+29+j,132+y*29,1,2,ink);rect(x+29+j,135+y*40,1,2,ink)}})
 if(state==='run'||state==='defeat')routeSigns()
 rect(0,288,240,6,ink);tiles(153,.78,storefront)
-tiles(306,.78,x=>{x+=151;rect(x,190,5,102,'#241b37')
+tiles(153,.78,(x,i)=>{if(![0,5,11,17,21].includes(blockIndex(i)))return
+x+=151;rect(x,190,5,102,'#241b37')
 for(let j=0;j<12;j++){let a=x+Math.sin(j*5)*16,b=179+Math.cos(j*3)*11;disc(a,b,12,'#212342');disc(a,b-5,10,'#255265');disc(a-3,b-9,6,'#448079')}
 rect(x-17,277,38,17,ink);rect(x-19,276,42,5,'#925277');rect(x-15,282,34,10,'#513552')})
 pavement()
@@ -269,10 +270,179 @@ function hospital(a){
  for(let j=0;j<5;j++)rect(5+j*29,219,17,2,lamp)
  c.restore()
 }
+// Fixed addresses keep shops anchored as the camera advances. Rampage resumes farther down the street.
+const blocks=[0,1,'cinema',2,'flowers',3,'court','garage',4,'books',5,'barber','bridge',6,'gym',7,'coffee','music','bakery','bikes','pharmacy','pizza','gallery','deli']
+const shopSlots=blocks.map((_,i)=>i).filter(i=>![0,1,2,6,12].includes(i))
+let streetOffset=Math.floor(Math.random()*shopSlots.length)
+function address(i){
+ const index=blockIndex(i),slot=shopSlots.indexOf(index)
+ return blocks[slot<0?index:shopSlots[(slot+streetOffset)%shopSlots.length]]
+}
+function blockIndex(i){
+ const offset=rampage?Math.floor((wave()-1)/2)*9:0
+ return (i+offset+blocks.length)%blocks.length
+}
+const localShops={
+ flowers:['OHIO CITY FLORAL','#23564f','#ffc5d8',2,36],
+ garage:['216 MOTOR CO.','#414969','#ff8e51',1,0],
+ books:['LAKE ERIE BOOKS','#4c2945','#ffca73',4,43],
+ barber:['KINGS BARBER','#25365a','#afefff',0,23],
+ gym:['IRON CITY BOXING','#762533','#ffce51',6,0],
+ coffee:['CUYAHOGA COFFEE','#6e403b','#ffe3aa',5,32],
+ music:['EUCLID GUITARS','#441c50','#ff8bd7',7,0],
+ bakery:['WEST SIDE BAKERY','#984352','#ffe2a5',3,40],
+ bikes:['TOWPATH CYCLES','#145151','#78fff0',1,0],
+ pharmacy:['ERIE PHARMACY','#226569','#caffb3',4,28],
+ pizza:['SLICE OF CLE','#992d27','#ffde63',2,0],
+ gallery:['TREMONT ART','#403061','#ffadde',5,45],
+ deli:['POLISH DELI','#704733','#ffe3c2',0,0]
+}
+function alley(x,w,i){
+ c.save();c.beginPath();c.rect(x,167,w,127);c.clip();c.translate(x,0)
+ rect(0,251,w,42,'#614761')
+ shape('#211a37',0,174,w*.36,218,w*.36,265,0,292)
+ shape('#37203e',w,179,w*.71,215,w*.71,265,w,292)
+ rect(w*.36,232,w*.35,34,'#2f253f')
+ for(let j=0;j<3;j++)rect(w*.4,236+j*8,w*.17,4,j===i%3?'#ffc270':'#775177')
+ line(0,292,w*.4,264,'#aa7086');line(w,292,w*.71,265,'#916781')
+ for(let j=0;j<4;j++)rect(3,224+j*12,3,11,'#85536d')
+ rect(2,217,6,54,'#181328');rect(4,217,1,54,'#865c70')
+ rect(w-9,232,9,4,ink);rect(w-8,236,6,2,gold);aura(w-5,238,12,'#ff9e45')
+ rect(0,276,15,16,ink);rect(1,278,13,11,'#23515c');rect(1,278,13,1,'#559488')
+ for(let j=0;j<5;j++)rect(w*.45+j%2*3,274+j*4,4+j,1,'#df9b9866')
+ c.restore()
+}
+function landmark(k){
+ const iron='#211933',lamp='#ffda7c'
+ if(k==='cinema'){
+  rect(0,180,153,113,'#66344f')
+  for(let j=0;j<5;j++)rect(38+j*4,167-j*4,77-j*8,45,'#ac5161')
+  for(let x of [3,12,21,123,132,141]){
+   rect(x,178,8,111,iron);rect(x+2,179,3,109,'#f98460')
+  }
+  rect(32,201,89,87,iron)
+  for(let x of [35,57,79,101]){
+   rect(x,246,17,38,'#9a3646');rect(x+2,249,13,21,'#f5ac67')
+   rect(x+7,247,2,33,iron);rect(x+3,271,11,2,lamp)
+  }
+  c.shadowColor='#ff4e66';c.shadowBlur=6
+  hudLabel('LAKE',76,197,24,lamp,73);c.shadowBlur=0
+  rect(0,202,153,44,iron);rect(2,204,149,38,'#ce354b')
+  rect(7,211,139,24,'#ffe5b1')
+  label('FRIDAY NIGHT',76,222,11,iron);label('LAST SHOW    9:45',76,232,7,iron)
+  for(let j=0;j<24;j++)for(const y of [208,239])disc(7+j*6,y,1,j%3?white:gold)
+ }else if(k==='bridge'){
+  rect(0,254,153,39,'#54476e')
+  for(let i=0;i<50;i++)rect(i*37%153,257+i*7%33,i%9+3,1,i%2?'#f6ae85':'#a57998')
+  rect(0,222,153,8,iron);rect(0,219,153,3,'#c06959')
+  for(let x of [4,68,132]){
+   rect(x,227,10,35,'#34213b')
+   if(x<132){line(x,220,x+32,186,iron,4);line(x+32,186,x+64,220,iron,4);rect(x+31,187,3,36,iron)}
+  }
+  rect(34,185,69,4,iron)
+  rect(5,233,64,15,'#21575a');label('CUYAHOGA',37,244,8,white)
+ }else{
+  rect(0,260,153,34,'#854456')
+  for(let x=-80;x<160;x+=9){
+   line(x,209,x+75,283,'#23203c88');line(x+75,209,x,283,'#23203c88')
+  }
+  for(let x=0;x<160;x+=38)rect(x,206,3,79,iron)
+  rect(0,208,153,3,iron);rect(0,279,153,3,iron)
+  rect(110,215,5,70,iron);rect(87,213,47,28,iron);rect(89,215,43,24,'#eac7a7')
+  rect(102,222,18,15,red);rect(104,224,14,13,white)
+  for(let j=0;j<6;j++)line(100+j*4,239,105+j*2,251,white)
+  rect(99,237,23,3,'#e6482e')
+  rect(10,222,63,21,iron);hudLabel('CLE  /  216',41,236,11,gold,61)
+ }
+}
+function localShop(k,i){
+ const [name,wall,trim,style,gap]=localShops[k],y=shops[style][3]
+ if(gap)alley(153-gap,gap,i)
+ c.scale((153-gap)/153,1)
+ upperFloor(0,y,style)
+ rect(0,y,153,293-y,wall);rect(2,y,149,3,trim)
+ rect(5,y+5,143,21,ink)
+ c.shadowColor=trim;c.shadowBlur=2;hudLabel(name,76,y+20,13,trim,135);c.shadowBlur=0
+ const door=i%2?9:115,windowX=i%2?41:7
+ rect(door-2,y+33,30,252-y,ink);rect(door,y+35,26,248-y,'#48506b')
+ rect(door+2,y+37,22,232-y,'#242442');rect(door+21,269,3,6,trim)
+ rect(door+4,y+40,18,8,trim);label(i%2?'OPEN':'216',door+13,y+46,5,ink)
+ line(door+6,y+50,door+3,y+55,'#ffffff50')
+ rect(door-5,285,36,3,'#c08178');rect(door-8,288,42,5,ink)
+ for(let j=0;j<2;j++){
+  const a=windowX+j*53
+  rect(a,y+33,52,249-y,ink)
+  rect(a+2,y+35,48,243-y,'#423052')
+  rect(a+2,y+35,48,2,trim)
+  if(k==='garage'){
+   for(let r=0;r<10;r++)rect(a+2,255+r*3,48,2,'#626179')
+   disc(a+24,269,12,ink);disc(a+24,269,7,'#97a7bd');disc(a+24,269,4,ink)
+  }else if(k==='bikes'){
+   for(let u of [12,39]){disc(a+u,270,10,ink);disc(a+u,270,8,'#547286')}
+   ribbon(trim,1.6,a+12,270,a+21,257,a+34,257,a+26,270,a+12,270)
+   ribbon(trim,2,a+39,270,a+32,253,a+38,253)
+  }else if(k==='gym'){
+   for(let u of [12,37]){rect(a+u,y+36,2,12,ink);rect(a+u-6,y+44,13,23,red);rect(a+u-6,y+48,13,4,ink)}
+  }else if(k==='music'){
+   for(let u of [13,35]){rect(a+u,256,3,17,gold);disc(a+u,268,5,trim);disc(a+u,274,7,trim);disc(a+u,271,3,ink)}
+  }else if(k==='gallery'){
+   rect(a+10,259,33,20,trim);rect(a+12,261,29,16,'#984c79');disc(a+20,269,6,gold);shape(ink,a+15,277,a+32,263,a+39,277)
+  }else for(let row=0;row<2;row++){
+   const v=266+row*11
+   rect(a+2,v,48,3,ink)
+   for(let u=0;u<5;u++){
+    const x=a+7+u*9,col=[red,gold,trim,cyan,'#b083db'][(u+j+row)%5]
+    if(k==='flowers'){rect(x,v-8,1,8,'#64bf69');disc(x,v-7,4,col);disc(x,v-7,1,white)}
+    else if(k==='books'){rect(x-3,v-8,5,8,col);rect(x-2,v-6,3,1,white)}
+    else if(k==='pizza'){shape(gold,x-4,v-7,x+4,v-7,x,v);disc(x,v-5,1,red)}
+    else if(k==='bakery'||k==='deli'){disc(x,v-4,4,'#ef9354');rect(x-2,v-6,4,1,white);if(k==='deli')rect(x-4,v-4,9,2,'#a82c50')}
+    else{rect(x-3,v-6,6,6,k==='coffee'?white:col);rect(x-4,v-8,8,2,trim);rect(x-2,v-4,4,2,wall)}
+   }
+  }
+  shape('#ffe9ee23',a+4,y+36,a+15,y+36,a+5,277,a+2,277)
+ }
+ if(k==='barber'){
+  rect(76,244,14,42,ink)
+  for(let j=0;j<9;j++)rect(78,248+j*4,10,4,[red,white,'#5894ec'][j%3])
+  rect(79,248,2,36,'#ffffff80')
+ }
+ if(k==='pharmacy'){rect(66,y-21,23,8,'#87ffad');rect(73,y-28,9,22,'#87ffad')}
+ if(['books','gym','gallery','pharmacy','music'].includes(k)){
+  rect(0,y+26,153,6,ink);rect(2,y+26,149,2,trim)
+  for(let j=0;j<3;j++)for(let l=0;l<2;l++){
+   const a=windowX+8+j*43+l*6
+   rect(a,y+30,4,254-y,wall);rect(a,y+30,1,254-y,trim)
+  }
+  if(k==='gym'){
+   rect(52,y-15,48,4,ink)
+   for(const u of [53,61,86,94])rect(u,y-22,6,18,ink)
+   rect(53,y-15,47,1,trim)
+  }
+ }else if(k==='garage'||k==='bikes'){
+  rect(0,y+26,153,7,'#222237')
+  for(let j=0;j<14;j++)shape(trim,3+j*11,y+27,8+j*11,y+27,12+j*11,y+32,7+j*11,y+32)
+  if(k==='garage')for(let j=0;j<4;j++){
+   rect(38,248+j*3,112,3,'#59566e');rect(38,248+j*3,112,1,'#bcb0af')
+  }
+ }else{
+  for(let j=0;j<15;j++){
+   const col=j%2?wall:trim
+   rect(2+j*10,y+26,10,8,col)
+   if(k==='flowers'||k==='bakery')disc(7+j*10,y+33,5,col)
+  }
+ }
+}
 function storefront(x,i){
  if(x+153<0||x>240)return
- if(i===0&&exitTime!==null)return hospital(x)
- let k=(i+8)%8,[name,wall,accent,y]=shops[k],b=y+24
+ if(i===0&&exitTime!==null&&(!rampage||wave()===1))return hospital(x)
+ const k=address(i)
+ if(typeof k==='string'){
+  c.save();c.translate(x,0);c.beginPath();c.rect(0,135,153,159);c.clip()
+  if(localShops[k])localShop(k,i)
+  else landmark(k)
+  c.restore();return
+ }
+ const [name,wall,accent,y]=shops[k],b=y+24
  const cream='#ffedc4',shade='#16162e'
  upperFloor(x,y,k)
  rect(x+149,y,4,293-y,ink)
