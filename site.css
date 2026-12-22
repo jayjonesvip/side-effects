@@ -110,7 +110,7 @@ h3{font-size:clamp(15px,2vw,21px)}
 .sheet h2 span{margin-right:8px}
 .sheet figure{position:relative}
 .sheet img{display:block;width:100%;height:auto}
-.final-panel{position:absolute;inset:50.3% .6% .4%;display:block}
+.final-panel{position:absolute;inset:60.8% .6% .4%;display:block}
 .final-panel .button{position:absolute;bottom:5%;right:7%;font-size:clamp(16px,4vw,28px);min-height:clamp(44px,10vw,68px);padding-inline:1.3em;filter:drop-shadow(3px 4px 0 #090813)}
 .final-panel:hover .button:before{background:#ffeb83}
 .sheet details{padding:0 14px;color:#d1cfdb;line-height:1.65}

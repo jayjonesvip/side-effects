@@ -70,14 +70,14 @@ const pages=[
  'The next morning, someone hands Jack an envelope. “You didn’t get this from me.”|Meridian. Serum-9, batch 01. Street trial. Three subjects. Meridian gave the first batch to three street thugs. None of them knew what it would do.|The report is stamped “Trial approved to continue.” Jack clenches his fist. “Continue?”'],
  ['The first dose','Jack traces the shipments, drinks the red serum and rises as electricity arcs across his arms.',
  'Jack had spent twenty years on the docks. Give him a lot number, he could trace any shipment.|By Friday, he had names. And one vial.|Jack drinks the serum and falls to his knees. The lights blow out. As he stands, blue lightning crackles between his fingers.'],
- ['The bounty','Meridian puts a price on Jack’s head. Jack leaves the hospital as a suited agent waits down the sidewalk. Meridian HQ is visible on the distant skyline.',
- 'Meridian got the word out first. A billboard over the laundromat shows Jack’s face. “Meridian. $1,000,000. Jack Mercer • Alive.”|One green injection. A million bucks.|Jack steps out of the emergency department. Beyond the laundromat, Meridian HQ rises over downtown Cleveland. Jack knew exactly where to find them. He even knew the floor.']
+ ['The bounty','Meridian puts a price on Jack’s head. At his comatose wife’s bedside, Jack promises to make Meridian pay. He leaves the hospital as a suited agent waits down the sidewalk. Meridian HQ is visible on the distant skyline.',
+ 'Meridian got the word out first. A billboard over the laundromat shows Jack’s face. “Meridian. $1,000,000. Jack Mercer • Alive.”|One green injection. A million bucks.|Jack holds Candice’s hand in the hospital. “The kids are safe, Candice. I swear I’ll make Meridian pay.”|Jack steps out of the emergency department. Beyond the laundromat, Meridian HQ rises over downtown Cleveland. Jack knew exactly where to find them. He even knew the floor.']
 ]
 const comic=pages.map(([title,alt,lines],i)=>`
 <section class="sheet" id="page-${i+1}" aria-labelledby="chapter-${i+1}">
  <h2 id="chapter-${i+1}"><span>0${i+1}</span> ${title}</h2>
  <figure>
-  <img width="1024" height="1536" src="assets/comic-0${i+1}.webp" alt="${alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>
+  <img width="1024" height="${i===4?1946:1536}" src="assets/comic-0${i+1}${i===4?"-promise":""}.webp" alt="${alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>
   ${i===4?'<a class="final-panel" href="play.html#hospital" aria-label="Play Side Effects"><span class="button">'+playLabel+'</span></a>':''}
  </figure>
  <details><summary>Read transcript</summary>${lines.split('|').map(line=>'<p>'+line+'</p>').join('')}</details>
