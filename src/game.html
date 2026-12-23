@@ -20,7 +20,9 @@ button{position:absolute;background:transparent;border:none;cursor:pointer;borde
 #attack.in-range::after{transition:none;box-shadow:inset 0 0 0 2px white,inset 0 0 15px 5px white,0 0 0 3px var(--ring),0 0 12px 3px var(--ring)}
 @keyframes ready-pulse{to{transform:scale(1.08);box-shadow:0 0 0 3px white,0 0 12px 5px var(--shine),0 0 27px 9px var(--ring)}}
 @keyframes last-dose{to{box-shadow:0 0 0 3px #ff3855,0 4px 0 3px #09091a,0 0 16px #ff183fba}}
-@media(prefers-reduced-motion:reduce){#attack.last:not(.pressed)::before,#attack.in-range::before{animation:none}}
+#attack.discover::before{box-shadow:0 0 0 3px #ff637b,0 0 16px 5px #ff183f;animation:power-pulse .55s ease-in-out infinite alternate}
+@keyframes power-pulse{to{transform:scale(1.13);box-shadow:0 0 0 2px #ffb1ba,0 0 30px 9px #ff183faa}}
+@media(prefers-reduced-motion:reduce){#attack.last:not(.pressed)::before,#attack.in-range::before,#attack.discover::before{animation:none}}
 #attack[hidden]{display:none}
 #cue{position:relative;z-index:1;color:white;font:clamp(12px,min(4.6vw,2.48dvh),24px) BlackOps,Arial;text-shadow:0 1px 3px #02062c;pointer-events:none}
 #attack.in-range #cue{font-size:min(3.3vw,1.78dvh);background:#100f26;padding:.32em .4em;border-radius:.25em}

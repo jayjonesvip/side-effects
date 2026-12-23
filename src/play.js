@@ -1821,6 +1821,12 @@ const revivalChance=.20
 let hasRevival=false,revivalDrop=false
 let firstVialPending=true
 function rollVial(){
+ // The knockout has already incremented the street counter.
+ if(!rampage&&!inside&&score<=2){
+  if(score<2)return ''
+  firstVialPending=false
+  return hasRevival?'':'REVIVAL'
+ }
  if(Math.random()>=(firstVialPending?firstVialChance:vialChance))return ''
  firstVialPending=false
  if(!rampage&&!hasRevival&&Math.random()<revivalChance)return 'REVIVAL'
@@ -1867,8 +1873,10 @@ function oddsPanel(){
  }
  table(rewards,230,'POWER','PER VIAL',true)
  hudLabel(names.punch,22,423,10,serumBlue,79,'left')
- label('KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance'),218,423,9,white,'right')
- label(rampage?'1 star = 2 attacks  •  +1 per extra star':hasRevival?'Auto-revive • Return with Serum Fist':'20% of drops give revival instead',120,435,9,hasRevival?cyan:white)
+ const opening=!rampage&&!inside&&score<2
+ const odds='KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance')
+ label(opening?(score?'Next KO  •  Revival':'First KO  •  No drop'):odds,218,423,9,white,'right')
+ label(opening?'Hunter 2 drops revival serum':rampage?'1 star = 2 attacks  •  +1 per extra star':hasRevival?'Auto-revive • Return with Serum Fist':'20% of drops give revival instead',120,435,9,hasRevival?cyan:white)
  label('TAP ▶ TO RESUME',120,454,10,cyan)
 }
 function noiseBurst(from,to,d,level){
@@ -2332,6 +2340,7 @@ function advancePowerDown(dt){
  if(before<.66&&downAge>=.66)sound(170,390,.15,'sine')
  if(downAge<.9)return true
  spentPower='';downAge=-1
+ teachPerk('restored')
  return false
 }
 function drawPowerDown(){
@@ -3575,6 +3584,40 @@ const requestedMode=params.get('mode')
 const chairmanPractice=requestedMode==='chairman'
 const mode=discovered?requestedMode:null
 const rampage=mode==='rampage'
+const learnedPerks=new Set()
+if(!params.has('tutorial')){
+ try{
+  const saved=localStorage.getItem('sideEffectsLessons')
+  // Players with a collection already know the red and blue controls.
+  if(saved===null&&JSON.parse(localStorage.sideEffectsPowers||'[]').length){
+   learnedPerks.add('power');learnedPerks.add('restored')
+  }else if(saved)for(const id of JSON.parse(saved))learnedPerks.add(id)
+ }catch{}
+}
+let perkCard='',perkTime=0
+function rememberPerk(id){
+ learnedPerks.add(id)
+ if(params.has('tutorial'))return
+ try{localStorage.sideEffectsLessons=JSON.stringify([...learnedPerks])}catch{}
+}
+function teachPerk(id){
+ if(learnedPerks.has(id)||rampage||chairmanPractice||mode==='offer'||state!=='run')return
+ perkCard=id
+ if(id==='power'){
+  held=false;charge=missLeft=0
+ }else{
+  perkTime=id==='revival'?2:1.6
+  rememberPerk(id)
+ }
+}
+function drawPerkCard(){
+ const unlock=perkCard==='power',revive=perkCard==='revival'
+ const accent=unlock?'#ff6476':cyan
+ rect(16,333,208,43,ink)
+ rect(16,333,208,2,accent)
+ hudLabel(unlock?'YOUR BUTTON IS NOW RED':revive?'REVIVAL SERUM':'SERUM FIST RESTORED',120,352,13,accent,196)
+ label(unlock?'Hold. Release when it glows.':revive?'Revives you automatically.':'Back to your blue button.',120,368,10)
+}
 let waveStart=-10
 function collectionLabel(){
  return 'ENDINGS DISCOVERED   '+titles.filter((_,i)=>discovered&(1<<i)).length+' / 4'
@@ -3799,6 +3842,10 @@ if(boss&&state!=='dead'&&(boss.phase==='ash'||boss.phase==='intro'&&boss.age<2.5
 enableAudio()
 // Only a fresh press during play can wind up a punch.
 if(state==='run'){
+ if(perkCard==='power'){
+  rememberPerk('power')
+  perkCard='';toastStart=-10
+ }
  if(training())missLeft=0
  held=true;charge=0;sound(140,420,.34,'triangle')
  return
@@ -3993,6 +4040,8 @@ function update(dt){
  vialTint=Math.max(0,Math.min(1,vialTint+(visiblePower()?dt:-dt)/.18))
 // Preserve the full reaction window even if the start or retry press is long.
 if(state==='paused'||starting)return
+if(perkCard==='power')return
+if(perkCard&&(state!=='run'||(perkTime-=dt)<=0))perkCard=''
 lessonSuccess=Math.max(0,lessonSuccess-dt)
 missLeft=Math.max(0,missLeft-dt)
 if(state==='defeat'){advanceDefeat(dt);return}
@@ -4049,7 +4098,7 @@ if(pickup>0){
 let last=pickup;pickup=Math.max(0,pickup-dt)
 if(last>1.5&&pickup<=1.5)sound(470,1350,.37,'sine')
 if(revivalDrop){
- if(!pickup){revivalDrop=false;sound(880,1760,.28,'sine')}
+ if(!pickup){revivalDrop=false;sound(880,1760,.28,'sine');teachPerk('revival')}
 }else{
  if(last>.59&&pickup<=.59){
   power=drop
@@ -4059,6 +4108,11 @@ if(revivalDrop){
  }
  if(last>.46&&pickup<=.46)sound(630,1260,.25)
  if(last>.31&&pickup<=.31)sound(840,1100+rarity[drop]*240,.36)
+ if(!pickup&&!chairmanPractice){
+  if(firstDiscovery){sound(1047,1047,.52,'sine');sound(1568,2093,.45,'triangle')}
+  teachPerk('power')
+  if(perkCard==='power')return
+ }
 }
 }
 updateSpeedLines(dt)
@@ -4144,12 +4198,17 @@ function rarityToast(){
  const fade=Math.min(1,t/.16,(1.8-t)/.25)
  c.save()
  c.globalAlpha=fade
- c.translate(120,Math.round(67-17*(1-fade)**2))
+ const unlock=perkCard==='power'||(pickup>0&&!learnedPerks.has('power')&&!rampage&&!chairmanPractice&&mode!=='offer')
+ c.translate(120,unlock?96:Math.round(67-17*(1-fade)**2))
+ if(unlock){
+  rect(-90,-45,180,24,ink)
+  hudLabel('NEW POWER UNLOCKED!',0,-28,14,gold,170)
+ }
  rect(-90,-21,180,46,ink)
  rect(-88,-19,176,42,accent)
  rect(-87,-18,174,40,'#1c1935')
  rect(-86,-17,172,18,'#2b2546')
- hudLabel(names[drop]+(uses?'  ×'+uses:''),0,-4,12,white,164)
+ hudLabel(names[drop]+(uses?(unlock?'   '+uses+' ATTACKS':'  ×'+uses):''),0,-4,12,white,164)
  hudLabel(tierNames[rank],-8,15,10,accent,74,'right')
  const reach=range(drop),level=reach===240?3:reach===196?2:1
  const rangeText=['','SHORT RANGE','MID RANGE','LONG RANGE'][level]
@@ -4159,7 +4218,7 @@ function rarityToast(){
  hudLabel(rangeText,left+56,36,10,white,72)
  if(firstDiscovery){
   rect(6,28,1,10,'#514963')
-  hudLabel('NEW POWER '+knownPowers.size+'/'+rewards.length,48,36,9,gold,75)
+  hudLabel((unlock?'COLLECTED ':'NEW POWER! ')+knownPowers.size+'/'+rewards.length,48,36,9,gold,75)
  }
  for(let i=0;i<5;i++){
   let size=5.6+(i<rank?2*Math.max(0,1-Math.abs(t-.16-i*.06)*10):0)
@@ -4582,6 +4641,7 @@ document.querySelector('#pause').hidden=state==='dead'
 btn.hidden=state==='paused'
 btn.classList.toggle('pressed',held)
 btn.classList.toggle('vial',!!visiblePower())
+btn.classList.toggle('discover',state==='run'&&perkCard==='power')
 btn.classList.toggle('last',!!power&&uses===1)
 const readyToHit=releaseReady()
 btn.classList.toggle('in-range',readyToHit)
@@ -4593,7 +4653,7 @@ const skipping=state==='defeat'||state==='reviving'
 const action=readyToHit?'Release to attack':hint||(skipping?'Skip animation':state==='dead'?'Retry':state==='ready'?'Press to start':'Attack (hold to charge)')
 if(btn.getAttribute('aria-label')!==action)btn.setAttribute('aria-label',action)
 if(state==='paused'){oddsPanel();return}
-if(hasRevival&&state==='run'&&!missLeft&&(!coaching||revivalDrop))revivalHud()
+if(hasRevival&&state==='run'&&!missLeft&&(!coaching&&!perkCard||revivalDrop))revivalHud()
 if(state==='dead'&&rampage){
  rect(0,0,240,480,'#10091666');rect(14,58,212,130,ink);rect(14,58,212,3,red)
  hudLabel('RAMPAGE OVER',120,89,21,red,192)
@@ -4634,6 +4694,7 @@ if(state==='ready'){
  hudLabel('PRESS TO SKIP',120,378,10,gold,99)
 }
 if(coaching)drawCoach(readyToHit)
+else if(perkCard&&state==='run'&&!missLeft)drawPerkCard()
 else if(!readyToHit&&missLeft>0&&(state==='run'||state==='defeat')){
  c.save();c.globalAlpha=Math.min(1,missLeft*5)
  const y=337+Math.round(4*Math.max(0,missLeft*8-5.4))
