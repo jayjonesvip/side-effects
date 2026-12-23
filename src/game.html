@@ -21,7 +21,7 @@ button{position:absolute;background:transparent;border:none;cursor:pointer;borde
 @media(prefers-reduced-motion:reduce){#attack.last::before,#attack.charged::after{animation:none}}
 #attack[hidden]{display:none}
 #cue{position:relative;z-index:1;color:white;font:clamp(12px,min(4.6vw,2.48dvh),24px) BlackOps,Arial;text-shadow:0 1px 3px #02062c;pointer-events:none}
-#attack.charged #cue{font-size:clamp(10px,min(3.25vw,1.75dvh),20px);background:#100f26;padding:.35em .48em;border-radius:.3em}
+#attack.charged #cue:not(:empty){font-size:clamp(10px,min(3.25vw,1.75dvh),20px);background:#100f26;padding:.35em .48em;border-radius:.3em}
 #cue:not(:empty){animation:prompt .65s ease-in-out infinite alternate}
 @keyframes prompt{from{transform:scale(.9);opacity:.76}to{transform:scale(1.04)}}
 @media(prefers-reduced-motion:reduce){#cue:not(:empty){animation:none}}

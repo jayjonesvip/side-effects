@@ -111,6 +111,22 @@ function outfit(n,p){
  outfits.set(key,cell);return cell
 }
 const glowMasks=new WeakMap()
+// Build a two-source-pixel edge from the current silhouette. The enemy
+// tint buffer changes in place, so reuse the canvas, not the previous mask.
+const rim=document.createElement('canvas').getContext('2d')
+const bruteLayer=document.createElement('canvas').getContext('2d')
+bruteLayer.canvas.width=400;bruteLayer.canvas.height=352
+rim.canvas.width=404;rim.canvas.height=356
+function fighterRim(img,left,top){
+ const w=img.width+4,h=img.height+4
+ rim.clearRect(0,0,w,h)
+ rim.drawImage(img,0,2);rim.drawImage(img,4,2)
+ rim.drawImage(img,2,0);rim.drawImage(img,2,4)
+ rim.globalCompositeOperation='source-in'
+ rim.fillStyle='#fff5dcbd';rim.fillRect(0,0,w,h)
+ rim.globalCompositeOperation='source-over'
+ c.drawImage(rim.canvas,0,0,w,h,left-1,top-1,w/2,h/2)
+}
 function chargeAura(img,col){
  let mask=glowMasks.get(img)
  if(!mask){
@@ -195,8 +211,9 @@ function heroForm(n,x,activePower=power,spit=0){
  c.scale(1,.18);c.beginPath();c.arc(0,0,25+10*Math.sin(time*13),0,7);c.strokeStyle=hue;c.lineWidth=4;c.stroke();c.restore()
  }
  c.save();c.imageSmoothingEnabled=true
- if(hue&&!flex){c.shadowColor=hue;c.shadowBlur=change?22:5}
  let img=outfit(frame,p)
+ fighterRim(img,-40,-72)
+ if(hue&&!flex){c.shadowColor=hue;c.shadowBlur=change?22:5}
  if(flex)chargeAura(img,hue||serumBlue)
  if(change){c.drawImage(img,-40,-72,112,76);c.shadowBlur=8}
  c.drawImage(img,-40,-72,112,76)
@@ -1464,7 +1481,7 @@ function venomStrike(t,target,kill){
  if(kill)venomVictim(t,target)
  if(t<.12||t>.54)return
  const head=Math.min(1,(t-.12)/.15),tail=Math.max(0,(t-.38)/.16)
- const hitY=kill?267:boss?.chair||boss?.rock?225:270
+ const hitY=kill?267:boss?.chair?244:boss?.rock?225:270
  for(const side of [-1,1]){
   const sx=67.5+open*6+side*3.5,sy=268+3*open
   c.save();c.beginPath()
@@ -1846,7 +1863,7 @@ function oddsPanel(){
   label('Retry here with zero Lab Tech KOs.',120,194,10)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),87,'ENEMY','CHANCE',false)
-  label('Watch for a lean before a rush.',120,188,9,gold)
+  label('Rushers: hold on ! and release on NOW.',120,188,9,gold)
   label('Vests block one punch. Powers bypass them.',120,201,9)
   label('Beat '+hqThreshold+' hunters to face Blue Monster.',120,214,9,white)
  }
@@ -1874,7 +1891,7 @@ function quickPunch(){
  missTimer=fx=0
  noiseBurst(900,3800,.09,.14)
  // Even with a vial equipped, a partial charge is a physical punch.
- jabTarget=x<=range('punch')?x:0
+ jabTarget=x<=jabReach()?x:0
  jabTime=0.001
 }
 function advanceJab(dt){
@@ -1926,7 +1943,7 @@ function drawJab(){
  }
  c.restore()
 }
-let queuedVial='',missTimer=0
+let queuedVial='',missTimer=0,rushTravel=0
 function stepPunch(last){
  let before=strikeTime-last,t=strikeTime-fin
  if(before<.14&&t>=.14)noiseBurst(700,5900,.16,.29)
@@ -1951,6 +1968,10 @@ function punchFlight(t){
  let d=t-contact,k=Math.max(0,d),idx=previous
  let n=d<0?cast[idx].walk:cast[idx].fall+Math.min(7,Math.floor(k*23))
  let u=victim+315*k+116*k*k,h=285-419*k+1190*k*k
+ if(d<0&&rushTravel){
+  u+=rushTravel*(1-t/contact)
+  motionLines(u,'#ffe38e')
+ }
  let rot=4.3*k
  if(k>.395){let bounce=k-.395;h=305-89*bounce+760*bounce*bounce;rot=1.63-.12*Math.sin(bounce*28)}
  c.save()
@@ -2230,6 +2251,7 @@ let hair=pickHair(enemy),previousHair=hair
 let tactic='',tell=0,guardHit=null
 const rushWarning=.70,feintWarning=.59
 function rushing(){return tactic==='rush'&&tell>rushWarning}
+function jabReach(){return rushing()?132:126}
 function planOpponent(){
  tactic='';tell=0
  if(rampage||executiveFloor||score>=stageGoal())return
@@ -2273,7 +2295,15 @@ function drawHunter(step){
   const a=x-(rush?17:0),y=231+Math.sin(time*18)*1.4
   for(const size of [10,8])ribbon(size===10?ink:rush?gold:cyan,0,a-size,y,a,y-size,a+size,y,a,y+size)
   hudLabel('!',a,y+4,11,ink,8)
- }else if(rushing())motionLines(x,'#ffe38e')
+ }else if(rushing()){
+  motionLines(x,'#ffe38e')
+  if(held&&charge>=1&&x<=range()){
+   const green='#80ffad'
+   rect(x-22,213,44,18,ink)
+   hudLabel('NOW',x,226,12,green,39)
+   shape(green,x-5,231,x+5,231,x,236)
+  }
+ }
  c.save()
  if(tell){
   c.translate(x,321)
@@ -2385,6 +2415,7 @@ function meetBoss(savedLook){
  sound(127,46,.8,'sine')
  if(rampage&&wave()%4===0)startChairman()
 }
+const chairmanStart=188,chairmanScale=.8,chairmanContact=90
 function bossPhase(phase){
  boss.phase=phase;boss.age=0;boss.retryDelay=0
  if(phase==='walk'){
@@ -2400,6 +2431,7 @@ function bossPhase(phase){
   else pace=84+damage*16
   b.pace=pace*(rush?1.09:1)
   if(b.rage){b.windup=.30;b.pace*=1.14}
+  if(b.chair)b.pace=Math.min(170,b.pace)
  }
 }
 function hitBoss(){
@@ -2426,7 +2458,7 @@ function advanceBoss(dt){
  const t=b.age+=dt
  const crossed=at=>t>=at&&t-dt<at
  if(b.phase==='intro'){
-  x=b.chair?168:175+85*(1-easeExit(t/.86))
+  x=b.chair?chairmanStart:175+85*(1-easeExit(t/.86))
   if(crossed(1.38)){noiseBurst(4100,920,.35,.2);sound(290,1040,.42)}
   if(crossed(1.9)){sound(76,32,.92,'sawtooth');noiseBurst(270,1400,.55,.26)}
   if(crossed(2.39)){noiseBurst(890,95,.6,.56);sound(120,30,.69,'triangle')}
@@ -2442,9 +2474,11 @@ function advanceBoss(dt){
    if(b.chair)for(let i=0;i<15;i++)b.debris.push({x:x-20,y:267-Math.random()*55,vx:Math.random()*170-80,vy:-45-Math.random()*110,r:2+Math.random()*3})
    noiseBurst(2700,240,.18,.5);sound(165,32,.28,'sine')
   }
-  x=victim+Math.min(54,202-victim)*(1-(1-Math.max(0,(t-contact)/.44))**3)
+  // Even a point-blank hit must leave time to charge the next punch.
+  const landing=b.chair?chairmanStart:Math.min(victim+54,202)
+  x=victim+(landing-victim)*(1-(1-Math.max(0,(t-contact)/.44))**3)
   if(t>=.665){
-   x=Math.min(victim+54,202)
+   x=landing
    if(b.hp)bossPhase('walk')
    else{
     bossPhase('ash');held=false;charge=0
@@ -2471,7 +2505,7 @@ function advanceBoss(dt){
   if(Math.floor(prior/Math.PI)!==Math.floor(b.stride/Math.PI)){
    noiseBurst(260,80,.12,b.rock?.33:.16);sound(77,36,b.rock?.24:.14,'sine')
   }
-  if(x<=(b.chair||b.rock?98:88))beginDefeat()
+  if(x<=(b.chair?chairmanContact:b.rock?98:88))beginDefeat()
  }
  if(b.chair)for(const p of b.debris){p.x+=dt*p.vx;p.y+=dt*p.vy;p.vy+=dt*500;p.r-=dt*4}
 }
@@ -2556,7 +2590,7 @@ function gorillaBody(g,stride,recoil){
   if(w){g.strokeStyle=ink;g.lineWidth=w;g.stroke(p)}
   g.fillStyle=fill;g.fill(p)
  }
- g.save();g.lineJoin='round'
+ g.save();g.scale(chairmanScale,chairmanScale);g.lineJoin='round'
  // Bent hind legs, toes and torn pinstripe trousers.
  for(const side of [-1,1]){
   if(side===-1&&finishing()&&koTime>1.48&&koTime<2.21)continue
@@ -2635,7 +2669,7 @@ function chairmanIntro(t){
   blob(-21,-31-lift*19,4,3,'#ef9b72')
  }else{
   c.scale(.48+.52*grow,.45+.55*grow)
-  gorillaBody(c,0,0)
+  paintBrute(0,0)
  }
  c.restore()
  if(t>1.1&&t<2.74){
@@ -2804,8 +2838,16 @@ function rockBody(g,stride,recoil){
  arm(1)
  g.restore()
 }
+function paintBrute(stride,recoil,growth=1){
+ const g=bruteLayer
+ g.setTransform(2,0,0,2,200,332)
+ g.clearRect(-100,-166,200,176)
+ boss.body(g,stride,recoil,growth)
+ fighterRim(g.canvas,-100,-166)
+ c.drawImage(g.canvas,-100,-166,200,176)
+}
 function drawBrute(a,stride,recoil,growth=1){
- c.save();c.translate(a,321);boss.body(c,stride,recoil,growth);c.restore()
+ c.save();c.translate(a,321);paintBrute(stride,recoil,growth);c.restore()
 }
 function ashCloud(t){
  if(!boss.ash){
@@ -2869,7 +2911,7 @@ function bossIntro(t){
  if(t>=2.24){
   const rise=easeExit((t-2.24)/.61)
   c.translate(x,321);c.scale(rock?.56+.44*rise:.72+.28*burst,rock?.4+.6*rise:.76+.24*burst)
-  boss.body(c,0,0,burst)
+  paintBrute(0,0,burst)
  }
  c.restore()
  if(t>1.4&&t<2.85){
@@ -2968,7 +3010,7 @@ function drawBossFight(step){
  else if(missTimer>0&&!held)sprite(206+Math.min(23,Math.floor((.5-missTimer)*48)),50,321)
  else heroForm(held?170+step+12*Math.min(2,Math.floor(charge*6)):phase==='walk'?step:0,50)
  if((phase!=='intro'||t>2.48)&&phase!=='ash'){
-  const a=Math.round(Math.min(188,x)),y=boss.goon?197:boss.rock||boss.chair?139:211,w=92/boss.maxHp
+  const a=Math.round(Math.min(188,x)),y=boss.goon?197:boss.chair?168:boss.rock?139:211,w=92/boss.maxHp
   rect(a-49,y,98,25,ink)
   hudLabel(boss.name.toUpperCase()+(boss.rage?' / RAGE':''),a,y+12,10,boss.rage?'#ff6262':white,90)
   for(let i=0;i<boss.maxHp;i++){
@@ -3281,7 +3323,7 @@ function brokenWindow(d){
 function windowKick(t){
  const reach=easeExit(t/.4),lift=easeExit((t-.4)/.48),tear=easeExit((t-.96)/.17)
  const kick=easeExit((t-1.48)/.24),back=easeExit((t-1.82)/.39),fly=Math.max(0,t-1.72)
- const a=98+23*reach+18*lift,px=50+17*lift-16*easeExit(fly/.3),py=294-16*lift-63*easeExit(fly/.3)
+ const a=chairmanContact+23*reach+18*lift,px=50+17*lift-16*easeExit(fly/.3),py=294-16*lift-63*easeExit(fly/.3)
  shadow(a)
  // His right arm is on the far side, behind the kicking leg and torso.
  grabArm(-1)
@@ -3306,7 +3348,7 @@ function windowKick(t){
   const hx=(a+side*30)*(1-reach+release)+(px+side*(10+13*lift+20*tear))*(reach-release)
   const hy=301-26*reach-16*lift-24*tear+66*release
   const far=side<0
-  const sx=a+(far?-33:25),sy=230,ex=(sx+hx)/2+side*6,ey=(sy+hy)/2+24+9*side
+  const sx=a+(far?-33:25)*chairmanScale,sy=321-91*chairmanScale,ex=(sx+hx)/2+side*6,ey=(sy+hy)/2+24+9*side
   limb(sx,sy,ex,ey,28,far?'#861349':'#c41860');limb(ex,ey,hx,hy,23,far?'#ad1859':'#ef237d')
   blob(sx,sy,18,17,ink);blob(sx,sy,16,15,'#ed247f')
   shape('#ff94bd',sx-14,sy-5,sx-5,sy-14,sx+9,sy-11,sx+14,sy-5,sx,sy-9,sx+3,sy-4)
@@ -3534,7 +3576,7 @@ function decide(accept){
  sound(accept?390:180,accept?620:860,.35,'triangle')
 }
 function startChairman(){
- state='run';x=168;victim=127
+ state='run';x=chairmanStart;victim=127
  boss={chair:true,phase:'intro',age:0,hp:5,maxHp:5,stride:0,name:'The Chairman',glow:'#ff9cca',body:gorillaBody,debris:[],entry:{power,uses,scroll}}
  if(outcome>=2)pickup=1.75
  sound(105,36,1,'sine')
@@ -3638,8 +3680,8 @@ function range(key=power){
  if(elemental(key)||key==='LASER'||key==='SPIKE'||key==='METAL'||key==='SWARM'||key==='VOID'||key==='VENOM'||key==='SHADOW')return 240 // right edge of the playfield
  if(key==='SPEED'||key==='ACID'||key==='BREATH'||key==='MICRO')return 168
  if(key==='CLAW')return 196
- // Let a fist catch a hunter leaning into a sprint a little sooner.
- return rushing()?132:126
+ // A committed rusher will run into the windup of a charged punch.
+ return rushing()?183:126
 }
 let exitTime=0
 const exitDuration=1.38
@@ -3686,17 +3728,26 @@ function retryStage(){
 function enableAudio(){
  try{ac??=new AudioContext();ac.resume();ambience??=createAmbience(ac);music??=createScore(ac)}catch{}
 }
+let starting=false
 function start(){
-if(!loading.hidden)return
+if(!loading.hidden||starting)return
 // Consume the skip press. Its matching release must never throw a jab.
 if(state==='defeat'){finishDefeat();return}
 if(state==='reviving'){advanceRevival(1.32);return}
 if(['office','executive','decision','ending'].includes(state))return
-if(state==='paused'||arrival||powerFile.open||caseFile.open||held||cool>0)return
+// Accept a held follow-up during recoil, but keep the normal cooldown.
+const followUp=boss?.chair&&boss.phase==='strike'
+if(state==='paused'||arrival||powerFile.open||caseFile.open||held||(cool>0&&!followUp))return
 if(boss&&state!=='dead'&&(boss.phase==='ash'||boss.phase==='intro'&&boss.age<2.55))return
-const firstPress=state==='ready'
 enableAudio()
-if(firstPress&&chairmanPractice){
+// Only a fresh press during play can wind up a punch.
+if(state==='run'){
+ held=true;charge=0;sound(140,420,.34,'triangle')
+ return
+}
+if(state!=='ready'&&state!=='dead')return
+starting=true
+if(state==='ready'&&chairmanPractice){
  outcome=2
  drop=rollPower(ceoTiers)
  startChairman()
@@ -3709,7 +3760,7 @@ if(state==='dead'){
  // Resume at the encounter, without repeating entrances or transformations.
  exitTime=null
  if(boss){
-  x=boss.chair?168:175
+  x=boss.chair?chairmanStart:175
   if(boss.chair&&pickup){pickup=0;power=drop;uses=rarity[drop]+1;toastStart=time}
   bossPhase('walk')
   if(boss.chair)boss.retryDelay=.35
@@ -3723,16 +3774,16 @@ if(state==='dead'){
  noiseBurst(1150,4200,.52,.066)
 }
 state='run';syncAmbience()
-if(firstPress&&!training())return
-held=true;charge=0;sound(140,420,.34,'triangle')}
+}
 function release(){
+if(starting){starting=false;return}
 if(!held)return
 if(boss&&boss.phase!=='walk'){held=false;charge=0;return}
 if(fin>0||pickup>0||guardHit){held=false;charge=0;return}
 held=false
 let full=charge>=1;charge=0
 if(!full){
- if(x>range('punch')||training())showMiss('NOT CHARGED')
+ if(x>jabReach()||training())showMiss('NOT CHARGED')
  // A tap to open the doors shouldn't lock the player out of their first hold.
  if(training()&&exitTime<exitDuration)return
  quickPunch();return
@@ -3761,6 +3812,9 @@ if(kind==='VENOM')poisonEnemy()
 ambience?.duck()
 recordBest()
 if(kind==='punch'){
+ // Carry the sprint through to contact instead of stretching Jack's reach.
+ rushTravel=rushing()?Math.max(0,victim-126):0
+ victim-=rushTravel
  fin=strikeTime;fx=0;freeze=0;queuedVial=executiveFloor?'':rollVial()
  sound(85,240,.18,'triangle')
 }else{
@@ -3811,11 +3865,11 @@ function drawChargeMeters(){
  c.restore()
 }
 btn.onpointerdown=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);start()}
-btn.onpointerup=release;btn.onpointercancel=()=>{held=false;charge=0}
+btn.onpointerup=release;btn.onpointercancel=()=>{starting=held=false;charge=0}
 document.querySelector('#pause').onclick=pause
 onkeydown=e=>{if(!loading.hidden||e.repeat||powerFile.open||caseFile.open||issue.open||state==='executive')return;if(e.code==='Space'){e.preventDefault();start()}if(e.code==='KeyP'||e.code==='Escape')pause()}
 onkeyup=e=>{if(e.code==='Space')release()}
-onblur=()=>{if(state==='run')pause()}
+onblur=()=>{starting=false;if(state==='run')pause()}
 oncontextmenu=e=>e.preventDefault()
 let streaks=[],emission=0
 let missedPower=''
@@ -3876,7 +3930,8 @@ function drawSpeedLines(){
 }
 function update(dt){
  vialTint=Math.max(0,Math.min(1,vialTint+(power?dt:-dt)/.18))
-if(state==='paused')return
+// Preserve the full reaction window even if the start or retry press is long.
+if(state==='paused'||starting)return
 missLeft=Math.max(0,missLeft-dt)
 if(state==='defeat'){advanceDefeat(dt);return}
 if(state==='reviving'){advanceRevival(dt);return}
@@ -3920,7 +3975,7 @@ if(kind==='CLAW'&&last>.99&&fin<=.99){fin=.979;freeze=.048}
 if(jabTime)advanceJab(dt)
 if(goonDown&&fin<=0&&fx<=0){nextGoon();return}
 let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?(executiveFloor?goonPace():35*speed()):0
-if(held&&charge<1){
+if(held&&cool<=0&&charge<1){
  // Pace the tutorial meter with the approach so RELEASE always connects.
  const limit=training()?Math.min(1,Math.max(0,(194-x)/(194-126))):1
  charge=Math.min(limit,charge+dt/.38)
@@ -3970,7 +4025,9 @@ parts=parts.filter(a=>a.life>0)
 }
 function sprite(n,a,y,flip=false,scale=1,palette=previousHair){
 c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
-c.imageSmoothingEnabled=true;c.drawImage(flip?enemyFrame(n,palette):outfit(n,''),-40,-72,112,76);c.restore()}
+const img=flip?enemyFrame(n,palette):outfit(n,'')
+c.imageSmoothingEnabled=true;fighterRim(img,-40,-72)
+c.drawImage(img,-40,-72,112,76);c.restore()}
 function shadow(a){for(let j=-3;j<=3;j++)rect(a-22+j*j,321+j,44-j*j*2,1,inside?'#34576f88':'#473049')}
 function bolt(a,y,col){for(let j=0;j<6;j++){rect(a-j*.7,y+j,6,1,col);rect(a+2-j*.9,y+j+5,5,1,col)}}
 function revivalIcon(x,y,size){
@@ -4259,6 +4316,12 @@ function officeScene(){
  btn.hidden=true
  fileButton.hidden=true;document.querySelector('#pause').hidden=true
 }
+// Shade the scenery at fighting height, before actors, effects and HUD.
+const fightShade=c.createLinearGradient(0,142,0,356)
+fightShade.addColorStop(0,'#10132c00')
+fightShade.addColorStop(.53,'#10132c44')
+fightShade.addColorStop(.76,'#10132c44')
+fightShade.addColorStop(1,'#10132c00')
 function draw(){
  if(state==='ending')return
  if(state==='executive'||state==='decision'){executiveReveal();return}
@@ -4279,6 +4342,7 @@ if(freeze>0)c.translate(Math.round(Math.random()*5-2),Math.round(Math.random()*4
 if(executiveFloor||boss?.chair||boss?.goon)penthouse()
 else if(inside)corridor()
 else city()
+rect(0,142,240,214,fightShade)
 if(fin&&kind==='BOLT'){c.save();c.globalAlpha=.42*Math.min(1,fin*4,(1.25-fin)*10);rect(0,0,240,330,'#100732');c.restore()}
 if(pickup>0){c.save();c.globalAlpha=Math.min(.52,pickup*2,(1.75-pickup)*2);rect(0,0,240,330,ink);c.restore()}
 let step=walkStep(heroStride),bob=0
@@ -4446,7 +4510,7 @@ btn.classList.toggle('pressed',held)
 btn.classList.toggle('vial',!!power)
 btn.classList.toggle('last',!!power&&uses===1)
 btn.classList.toggle('charged',held&&charge>=1)
-const hint=training()&&(state==='ready'||state==='run')?(charge>=1?'RELEASE':'HOLD'):''
+const hint=training()&&state==='run'&&!starting?(charge>=1?'RELEASE':'HOLD'):''
 if(cue.textContent!==hint)cue.textContent=hint
 const skipping=state==='defeat'||state==='reviving'
 const action=hint||(skipping?'Skip animation':state==='dead'?'Retry':state==='ready'?'Press to start':'Attack (hold to charge)')
@@ -4479,8 +4543,8 @@ label('Tissue regeneration complete.',120,193,10)
 label('Memory suppression failed.',120,207,10)
 label('“Candice. Tommy. Becca.”',120,221,10)
 rect(23,232,194,22,'#292440')
-hudLabel(executiveFloor?'RETRY EXECUTIVE FLOOR  •  0/'+goonCount:inside?'RETRY MERIDIAN  •  0/'+officeThreshold:'HOLD BUTTON TO RETRY',120,247,11,gold,184)}
-if(state==='ready'&&!training()){
+hudLabel(executiveFloor?'RETRY EXECUTIVE FLOOR  •  0/'+goonCount:inside?'RETRY MERIDIAN  •  0/'+officeThreshold:'PRESS TO RETRY',120,247,11,gold,184)}
+if(state==='ready'){
  c.save()
  c.shadowColor='#008bff'
  c.shadowBlur=12+6*Math.sin(time*3)
