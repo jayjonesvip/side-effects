@@ -187,10 +187,11 @@ function serumFist(x,y,strength){
  }
  c.restore()
 }
-function heroForm(n,x,activePower=power,spit=0){
- let change=pickup>0&&pickup<=1.15
+function heroForm(n,x,activePower=power,spit=0,kneel=0){
+ let change=!revivalDrop&&pickup>0&&pickup<=1.15
  let bend=change?Math.min(1,(1.15-pickup)/.26,Math.max(0,(pickup-.24)/.34)):0
  if(change)n=bend>0?39+Math.ceil(8*bend):12
+ if(kneel>0){bend=kneel;n=39+Math.ceil(8*bend)}
  let flex=n>=170,frame=n
  if(flex)n=(n-170)%12
  let p=fin||fx>0&&colors[kind]?kind:activePower
@@ -1818,14 +1819,11 @@ function rollPower(tiers){
 const firstVialChance=.50,vialChance=.33
 const revivalChance=.20
 let hasRevival=false,revivalDrop=false
-function rollRevival(){
- revivalDrop=!rampage&&!hasRevival&&Math.random()<revivalChance
- if(revivalDrop)hasRevival=true
-}
 let firstVialPending=true
 function rollVial(){
  if(Math.random()>=(firstVialPending?firstVialChance:vialChance))return ''
  firstVialPending=false
+ if(!rampage&&!hasRevival&&Math.random()<revivalChance)return 'REVIVAL'
  return rollPower(rewardTiers)
 }
 function oddsPanel(){
@@ -1870,7 +1868,7 @@ function oddsPanel(){
  table(rewards,230,'POWER','PER VIAL',true)
  hudLabel(names.punch,22,423,10,serumBlue,79,'left')
  label('KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance'),218,423,9,white,'right')
- label(rampage?'1 star = 2 attacks  •  +1 per extra star':hasRevival?'Auto-revive • Return with Serum Fist':'20% bonus revival chance per red vial',120,435,9,hasRevival?cyan:white)
+ label(rampage?'1 star = 2 attacks  •  +1 per extra star':hasRevival?'Auto-revive • Return with Serum Fist':'20% of drops give revival instead',120,435,9,hasRevival?cyan:white)
  label('TAP ▶ TO RESUME',120,454,10,cyan)
 }
 function noiseBurst(from,to,d,level){
@@ -1954,8 +1952,10 @@ function stepPunch(last){
  if(before<.32&&t>=.32){noiseBurst(1300,260,.38,.21);sound(370,72,.38,'sine')}
  if(before<.62&&t>=.62){noiseBurst(550,130,.19,.42);sound(112,32,.26,'triangle')}
  if(!fin&&queuedVial){
-  drop=queuedVial;queuedVial='';pickup=1.75
-  rollRevival()
+  revivalDrop=queuedVial==='REVIVAL'
+  if(revivalDrop)hasRevival=true
+  drop=revivalDrop?'':queuedVial
+  queuedVial='';pickup=1.75
   sound(880,1320,.18,'sine')
  }
 }
@@ -2297,7 +2297,7 @@ function drawHunter(step){
   hudLabel('!',a,y+4,11,ink,8)
  }else if(rushing()){
   motionLines(x,'#ffe38e')
-  if(held&&charge>=1&&x<=range()){
+  if(releaseReady()){
    const green='#80ffad'
    rect(x-22,213,44,18,ink)
    hudLabel('NOW',x,226,12,green,39)
@@ -2333,10 +2333,67 @@ function drawHunter(step){
  injector(x,step)
  c.restore()
 }
+// Finish the attack first. Only the last spent charge triggers recovery.
+let spentPower='',downAge=-1
+function spendCharge(){
+ if(!uses||--uses)return
+ spentPower=power;power=''
+ toastStart=-10
+}
+function visiblePower(){return power||(downAge<.36?spentPower:'')}
+function advancePowerDown(dt){
+ if(!spentPower||fin>0||fx>0||guardHit||boss?.phase==='strike')return false
+ if(downAge<0){
+  downAge=0
+  music?.duck()
+  sound(540,54,.52,'triangle');sound(238,36,.62,'sine')
+  noiseBurst(4000,140,.48,.16)
+ }
+ const before=downAge
+ downAge+=dt
+ if(before<.30&&downAge>=.30){
+  sound(110,31,.23,'triangle');noiseBurst(490,90,.17,.25)
+ }
+ if(before<.66&&downAge>=.66)sound(170,390,.15,'sine')
+ if(downAge<.9)return true
+ spentPower='';downAge=-1
+ return false
+}
+function drawPowerDown(){
+ const t=downAge,bend=easeExit(t/.30)*(1-easeExit((t-.49)/.36))
+ const tint=colors[spentPower],flash=Math.max(0,1-Math.abs(t-.36)/.17)
+ c.save()
+ c.globalAlpha=bend*.63
+ aura(53,293,56,tint)
+ c.restore()
+ heroForm(12,50,visiblePower(),0,bend)
+ c.save()
+ c.globalAlpha=flash*.75
+ aura(58,295,43,white)
+ c.restore()
+ // Shed the old serum in sparks, then relight Jack's fists.
+ for(let j=0;j<24;j++){
+  const u=(t-.12-(j%6)*.045)/.46
+  if(u<=0||u>=1)continue
+  const side=j%2?1:-1,dx=side*(14+j*13%38)
+  const a=55+dx*u,y=268+j*11%39-22*u+57*u*u
+  if(y<321)ribbon(j%4?tint:white,1.5*(1-u),a-dx*.09,y+2-10*u,a,y)
+ }
+ if(t>.30&&t<.62){
+  const u=(t-.30)/.32
+  c.save();c.globalAlpha=1-u;c.beginPath()
+  c.ellipse(52,320,14+42*u,3+6*u,0,0,Math.PI*2)
+  c.strokeStyle=tint;c.lineWidth=1.7;c.stroke();c.restore()
+ }
+ if(t>.59){
+  const k=Math.sin(Math.PI*(t-.59)/.31)
+  aura(62,286+18*bend,16*k,serumBlue)
+ }
+}
 function breakGuard(){
  victim=x;guardHit={age:0,move:power||'punch',elite:tactic==='elite'}
  cool=.26;fx=0;kind=''
- if(power){powerSound(power);if(!--uses)power=''}
+ if(power){powerSound(power);spendCharge()}
  else sound(85,240,.18,'triangle')
 }
 function advanceGuard(dt){
@@ -2439,7 +2496,7 @@ function hitBoss(){
  bossPhase('strike')
  if(power){
   powerSound(power)
-  if(!--uses)power=''
+  spendCharge()
  }else sound(85,240,.18,'triangle')
  fx=0;cool=.4
 }
@@ -3004,7 +3061,8 @@ function drawBossFight(step){
   drawBrute(x,stride,recoil*(jabTarget?.55:1))
   if(boss.rage)c.restore()
  }
- if(phase==='strike')drawStaggerAttack(t,boss.move)
+ if(downAge>=0)drawPowerDown()
+ else if(phase==='strike')drawStaggerAttack(t,boss.move)
  else if(powerMiss()){drawSpeedLines();drawPowerMiss()}
  else if(jabTime&&jabTime<.34)drawJab()
  else if(missTimer>0&&!held)sprite(206+Math.min(23,Math.floor((.5-missTimer)*48)),50,321)
@@ -3067,6 +3125,7 @@ function injector(a,step,pose=-1,fill=1){
  c.restore()
 }
 function beginDefeat(){
+ spentPower='';downAge=-1
  if(held)showMiss('TOO LATE')
  jabTime=jabTarget=0
  state='defeat';koTime=0;held=false;charge=0;fx=0;missTimer=0
@@ -3776,11 +3835,17 @@ if(state==='dead'){
 }
 state='run';syncAmbience()
 }
+function attackAvailable(){
+ return state==='run'&&!starting&&!arrival&&!fin&&!pickup&&!guardHit&&!spentPower&&
+  (!boss||boss.phase==='walk')
+}
+function releaseReady(){
+ return held&&charge>=1&&attackAvailable()&&x<=range()
+}
 function release(){
 if(starting){starting=false;return}
 if(!held)return
-if(boss&&boss.phase!=='walk'){held=false;charge=0;return}
-if(fin>0||pickup>0||guardHit){held=false;charge=0;return}
+if(!attackAvailable()){held=false;charge=0;return}
 held=false
 let full=charge>=1;charge=0
 if(!full){
@@ -3798,7 +3863,7 @@ if(x>range()){
  else if(power==='SPEED'||power==='ACID'||power==='BREATH'||power==='MICRO'||power==='CLAW'){
   missedPower=power
   powerSound(power)
-  if(uses&&!--uses)power=''
+  spendCharge()
  }
  return
 }
@@ -3832,7 +3897,7 @@ parts.push({hair,face:cast[enemy].head,head:gore&&i===0,x:x+Math.random()*14-7,y
 }
 }
 }
-if(uses&&!--uses)power=''
+if(power)spendCharge()
 x=260
 if(executiveFloor){goonDown=true;return}
 if(inside){enemy=7;hair=labStaff()}
@@ -3930,7 +3995,7 @@ function drawSpeedLines(){
  c.restore()
 }
 function update(dt){
- vialTint=Math.max(0,Math.min(1,vialTint+(power?dt:-dt)/.18))
+ vialTint=Math.max(0,Math.min(1,vialTint+(visiblePower()?dt:-dt)/.18))
 // Preserve the full reaction window even if the start or retry press is long.
 if(state==='paused'||starting)return
 missLeft=Math.max(0,missLeft-dt)
@@ -3974,7 +4039,8 @@ if(kind==='CLAW'&&last>.99&&fin<=.99){fin=.979;freeze=.048}
 
 }
 if(jabTime)advanceJab(dt)
-if(goonDown&&fin<=0&&fx<=0){nextGoon();return}
+const recovering=advancePowerDown(dt)
+if(!recovering&&goonDown&&fin<=0&&fx<=0){nextGoon();return}
 let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?(executiveFloor?goonPace():35*speed()):0
 if(held&&cool<=0&&charge<1){
  // Pace the tutorial meter with the approach so RELEASE always connects.
@@ -3982,18 +4048,22 @@ if(held&&cool<=0&&charge<1){
  charge=Math.min(limit,charge+dt/.38)
  if(charge===1)sound(650,980,.12)
 }
+if(recovering){advanceParticles(dt,0);return}
 if(pickup>0){
 let last=pickup;pickup=Math.max(0,pickup-dt)
 if(last>1.5&&pickup<=1.5)sound(470,1350,.37,'sine')
-if(last>.59&&pickup<=.59){
- power=drop
- if(!chairmanPractice)discoverPower(power)
- uses=rarity[power]+1;toastStart=time
- sound(140,45,.4,'sawtooth');sound(420,840,.35)
+if(revivalDrop){
+ if(!pickup){revivalDrop=false;sound(880,1760,.28,'sine')}
+}else{
+ if(last>.59&&pickup<=.59){
+  power=drop
+  if(!chairmanPractice)discoverPower(power)
+  uses=rarity[power]+1;toastStart=time
+  sound(140,45,.4,'sawtooth');sound(420,840,.35)
+ }
+ if(last>.46&&pickup<=.46)sound(630,1260,.25)
+ if(last>.31&&pickup<=.31)sound(840,1100+rarity[drop]*240,.36)
 }
-if(last>.46&&pickup<=.46)sound(630,1260,.25)
-if(last>.31&&pickup<=.31)sound(840,1100+rarity[drop]*240,.36)
-if(revivalDrop&&pickup===0){revivalDrop=false;sound(880,1760,.28,'sine')}
 }
 updateSpeedLines(dt)
 if(guardHit){advanceGuard(dt);return}
@@ -4017,6 +4087,9 @@ if(Math.floor(heroStride/6)!==prevFoot)noiseBurst(380,140,.09,.1)
 scroll+=dt*v*.61+(kind==='SPEED'&&fx>0?dt*490:0)
 advanceHunter(dt,v)
 if(x<=81)beginDefeat()}
+advanceParticles(dt,v)
+}
+function advanceParticles(dt,v){
 for(let a of parts){
  a.life-=dt
  if(a.spray){a.age+=dt;a.x-=v*.61*dt;continue}
@@ -4390,7 +4463,8 @@ if(leaving){
  c.globalAlpha=.73+.27*u
  shadow(50)
 }
-if(guardHit)drawGuardHit()
+if(downAge>=0)drawPowerDown()
+else if(guardHit)drawGuardHit()
 else if(jabTime&&jabTime<.34)drawJab()
 else if(powerMiss())drawPowerMiss()
 else if(boxing||whiff){
@@ -4436,8 +4510,10 @@ else if(a.gore&&a.y<323)line(a.x,a.y,a.x-a.vx*.045,a.y-a.vy*.045,a.color,s);else
 }
 
 if(inside||boss?.goon)reflectFighters()
-if(pickup>1.15)vial()
-else if(pickup>0&&pickup<=.59)surge()
+if(!revivalDrop){
+ if(pickup>1.15)vial()
+ else if(pickup>0&&pickup<=.59)surge()
+}
 c.restore()
 if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
  rect(16,47,208,35,ink);rect(16,47,3,35,red)
@@ -4460,9 +4536,9 @@ else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
  hudLabel(inside?'REACH THE CEO OFFICE':'GET TO MERIDIAN HQ',120,76,12,gold,196)
 }
 else if(state==='run'&&pickup<=0){
- const p=fin?kind:power||'punch'
+ const p=fin?kind:visiblePower()||'punch'
  rect(37,58,166,21,ink)
- hudLabel(names[p]+(fin||p==='punch'?'':'  ×'+uses),120,72,12,colors[p]||serumBlue,156)
+ hudLabel(names[p]+(fin||!uses||p==='punch'?'':'  ×'+uses),120,72,12,colors[p]||serumBlue,156)
 }
 fileButton.hidden=state!=='ready'&&state!=='dead'
 if(state==='ready'){
@@ -4508,13 +4584,14 @@ else if(state!=='dead')for(let i of [213,220])rect(i,17,4,11,white)
 document.querySelector('#pause').hidden=state==='dead'
 btn.hidden=state==='paused'
 btn.classList.toggle('pressed',held)
-btn.classList.toggle('vial',!!power)
+btn.classList.toggle('vial',!!visiblePower())
 btn.classList.toggle('last',!!power&&uses===1)
-btn.classList.toggle('charged',held&&charge>=1)
-const hint=training()&&state==='run'&&!starting?(charge>=1?'RELEASE':'HOLD'):''
+const readyToHit=releaseReady()
+btn.classList.toggle('in-range',readyToHit)
+const hint=training()&&state==='run'&&!starting&&!readyToHit?'HOLD':''
 if(cue.textContent!==hint)cue.textContent=hint
 const skipping=state==='defeat'||state==='reviving'
-const action=hint||(skipping?'Skip animation':state==='dead'?'Retry':state==='ready'?'Press to start':'Attack (hold to charge)')
+const action=readyToHit?'Release to attack':hint||(skipping?'Skip animation':state==='dead'?'Retry':state==='ready'?'Press to start':'Attack (hold to charge)')
 if(btn.getAttribute('aria-label')!==action)btn.setAttribute('aria-label',action)
 if(state==='paused'){oddsPanel();return}
 if(hasRevival&&state==='run'&&!missLeft)revivalHud()
@@ -4557,7 +4634,7 @@ if(state==='ready'){
  rect(66,366,108,17,ink)
  hudLabel('PRESS TO SKIP',120,378,10,gold,99)
 }
-if(missLeft>0&&(state==='run'||state==='defeat')){
+if(!readyToHit&&missLeft>0&&(state==='run'||state==='defeat')){
  c.save();c.globalAlpha=Math.min(1,missLeft*5)
  const y=337+Math.round(4*Math.max(0,missLeft*8-5.4))
  rect(62,y,116,21,ink)
