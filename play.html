@@ -3695,6 +3695,8 @@ function enterExecutiveFloor(){
 }
 // Every sixteenth Rampage KO is a boss. Derive the wave from the run total.
 const wave=()=>1+Math.floor(score/16)
+// The Rampage goon returns every four waves, starting on wave three.
+const rampageGoonPace=()=>103+8*Math.floor((wave()-3)/4)
 function recordBest(){
  if(score<=best)return
  best=score
@@ -3731,11 +3733,12 @@ function bossPhase(phase){
   let pace
   // The Chairman starts farther back after ranged hits. Keep his fists-only route beatable.
   if(b.chair)pace=power?110+damage*25:70+damage*7
-  else if(b.goon)pace=(rampage?76+score*3:goonPace())+damage*11
+  else if(b.goon)pace=(rampage?rampageGoonPace():goonPace())+damage*11
   else if(b.rock)pace=62+damage*8
   else pace=84+damage*16
   b.pace=pace*(rush?1.09:1)
   if(b.rage){b.windup=.30;b.pace*=1.14}
+  if(rampage&&b.goon)b.pace=Math.min(140,b.pace)
   if(b.chair)b.pace=Math.min(170,b.pace)
  }
 }
