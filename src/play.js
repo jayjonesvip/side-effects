@@ -1922,6 +1922,8 @@ const rewardTiers=REWARD_TIERS
 const rewards=rewardTiers.flatMap(([weight,keys],i)=>keys.map(key=>[key,i+1,weight/keys.length]))
 const ceoTiers=rewardTiers.slice(3)
 const rarity=Object.fromEntries(rewards.map(([key,rank])=>[key,rank]))
+const maxPowerAttacks=4
+const powerAttacks=key=>Math.min(maxPowerAttacks,rarity[key]+1)
 function rollPower(tiers){
  let roll=Math.random()*tiers.reduce((sum,[weight])=>sum+weight,0)
  for(const [weight,keys] of tiers){
@@ -1992,7 +1994,7 @@ function oddsPanel(){
  if(unstable){
   hudLabel('UNSTABLE',120,264,24,shiftColor,196)
   label('15 powers. Zero control.',120,285,12)
-  label('Every 2–6 charged hits, Jack changes.',120,316,10)
+  label('Every 2–4 charged hits, Jack changes.',120,316,10)
   label('Misses don’t count. Keep holding.',120,333,10)
   hudLabel(names[power]||'RANDOM START',120,373,15,colors[power]||cyan,198)
   label(hasRevival?'Revival serum ready':'Only revival serum drops.',120,415,11,cyan)
@@ -3884,7 +3886,7 @@ let shiftStart=-10,lastShift='',revivalPending=false
 function shiftPower(){
  const pool=rewards.filter(([key])=>key!==lastShift)
  power=lastShift=pool[Math.floor(Math.random()*pool.length)][0]
- uses=2+Math.floor(Math.random()*5)
+ uses=2+Math.floor(Math.random()*(maxPowerAttacks-1))
  shiftStart=time
  sound(115,860,.22,'triangle');sound(1470,550,.26,'sine')
  noiseBurst(3400,180,.18,.12)
@@ -4189,7 +4191,7 @@ if(state==='dead'){
  exitTime=null
  if(boss){
   x=boss.chair?chairmanStart:175
-  if(boss.chair&&pickup){pickup=0;power=drop;uses=rarity[drop]+1;toastStart=time}
+  if(boss.chair&&pickup){pickup=0;power=drop;uses=powerAttacks(drop);toastStart=time}
   bossPhase('walk')
   if(boss.chair)boss.retryDelay=.35
  }else{
@@ -4436,7 +4438,7 @@ if(revivalDrop){
  if(last>.59&&pickup<=.59){
   power=drop
   if(!chairmanPractice)discoverPower(power)
-  uses=rarity[power]+1;toastStart=time
+  uses=powerAttacks(power);toastStart=time
   sound(140,45,.4,'sawtooth');sound(420,840,.35)
  }
  if(last>.46&&pickup<=.46)sound(630,1260,.25)
@@ -4981,7 +4983,7 @@ else if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
 else if(!rampage&&state==='run'&&boss?.chair&&boss.phase==='intro'){
  rect(14,47,212,36,ink)
  hudLabel('THE CHAIRMAN',120,62,13,'#ff90cc',195)
-  hudLabel(outcome===1?names.punch+'  /  5 HITS':names[drop]+'  /  '+(rarity[drop]+1)+' CHARGES',120,76,10,gold,194)
+  hudLabel(outcome===1?names.punch+'  /  5 HITS':names[drop]+'  /  '+powerAttacks(drop)+' CHARGES',120,76,10,gold,194)
 }
 else if(state==='run'&&executiveFloor&&!score&&(!boss||boss.phase==='intro')){
  rect(16,47,208,35,ink)
@@ -5006,7 +5008,7 @@ if(state==='ready'){
  if(unstable){
   rect(25,125,190,40,ink);rect(25,125,190,2,shiftColor)
   hudLabel('15 POWERS. ZERO CONTROL.',120,142,12,shiftColor,177)
-  label('Power changes every 2–6 hits.',120,157,10)
+  label('Power changes every 2–4 hits.',120,157,10)
  }
  if(chairmanPractice){
   rect(24,145,192,39,ink)

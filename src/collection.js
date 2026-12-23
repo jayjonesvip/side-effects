@@ -59,7 +59,7 @@ function showPower(card,key,rank,weight){
  const stats=field('powerStats')
  stats.replaceChildren()
  const reach=range(key)
- for(const [value,title] of [[rank+1,'ATTACKS'],[Number(weight.toFixed(2))+'%','PER VIAL'],[reach===240?'FULL':reach===196?'LUNGE':'CLOSE','RANGE']]){
+ for(const [value,title] of [[powerAttacks(key),'ATTACKS'],[Number(weight.toFixed(2))+'%','PER VIAL'],[reach===240?'FULL':reach===196?'LUNGE':'CLOSE','RANGE']]){
   const item=document.createElement('div'),num=document.createElement('strong')
   num.textContent=value;item.append(num,title);stats.append(item)
  }
