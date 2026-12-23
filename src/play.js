@@ -1,11 +1,11 @@
 const rakePoses=[[-3,4,-3,-15,38,-9,32,-0.3],[-4,5,-4,-17,37,-14,28,-0.65],[-6,6,-5,-19,35,-17,22,-1],[-6,7,-5,-20,31,-15,16,-1.17],[-3,6,-4,-17,27,-8,12,-1.06],[0,4,-2,-11,22,1,9,-0.76],[3,1,0,1,17,16,9,-0.52],[6,0,3,14,15,28,12,-0.28],[9,1,5,22,22,37,21,-0.06],[11,3,6,25,32,40,34,0.25],[12,5,7,22,41,37,46,0.55],[12,7,7,16,46,27,55,0.88],[11,8,7,9,49,15,60,1.11],[10,8,6,2,48,6,59,1.17],[9,7,5,-4,47,1,56,1.01],[8,6,4,-8,45,-3,53,0.78],[6,5,3,-10,44,-1,48,0.5],[4,4,2,-11,43,0,43,0.32],[2,3,1,-11,42,0,38,0.15],[1,1,0,-10,41,0,33,-0.1]]
-const powers=['ICE','FIRE','BOLT','SPEED','LASER','SPIKE','ACID','CLAW','METAL','BREATH','MICRO']
+const powers=['ICE','FIRE','BOLT','SPEED','LASER','SPIKE','ACID','CLAW','METAL','BREATH','MICRO','SWARM']
 const names={
  punch:'SERUM FIST',SPEED:'IMPACT DASH',FIRE:'FIRE BURST',ICE:'FREEZE RUSH',
- LASER:'SEARING SIGHT',SPIKE:'TIMBER SPIKE',ACID:'ACID HEAVE',BREATH:'STORM EXHALE',MICRO:'MICROWAVE BREATH',
+ LASER:'SEARING SIGHT',SPIKE:'TIMBER SPIKE',ACID:'ACID HEAVE',BREATH:'STORM EXHALE',MICRO:'MICROWAVE BREATH',SWARM:'BUG SWARM',
  BOLT:'SHOCK FINGERS',METAL:'STEEL SPIKES',CLAW:'RAZOR SWIPE'
 }
-const colors={MICRO:'#ff538d',METAL:'#b8ddff',BREATH:'#64ffe2',CLAW:'#ff932d',ACID:'#9aff12',SPIKE:'#ffbc62',ICE:'#77deff',FIRE:'#ff812d',BOLT:'#c098ff',LASER:'#ff5270',SPEED:cyan}
+const colors={SWARM:'#ffce36',MICRO:'#ff538d',METAL:'#b8ddff',BREATH:'#64ffe2',CLAW:'#ff932d',ACID:'#9aff12',SPIKE:'#ffbc62',ICE:'#77deff',FIRE:'#ff812d',BOLT:'#c098ff',LASER:'#ff5270',SPEED:cyan}
 const outfits=new Map()
 const hoodieTones=new Map([
  [0x181a25,0],[0x161824,0],[0x171924,0],[0x252733,1],
@@ -70,7 +70,7 @@ function finishHero(ctx,frame,eyeX,eyeY,p,n){
    curve('#97c7e8',1.2,69,97,72,101,77,101)
   }
  }
- if(p!=='ACID'&&p!=='BREATH'&&p!=='MICRO'){
+ if(p!=='ACID'&&p!=='BREATH'&&p!=='MICRO'&&p!=='SWARM'){
   curve('#683e39',1.2,93,44,98,41,102,44)
   for(let i=0;i<7;i++)curve('#cba28c99',1,89+i*3,46+Math.sin(i*.5)*4,90+i*3,47+Math.sin(i*.5)*4,90+i*3,48+Math.sin(i*.5)*4)
  }
@@ -89,7 +89,7 @@ function outfit(n,p){
  else ctx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
  let frame=ctx.getImageData(0,0,224,152),d=frame.data
  let eyeX=0,eyeY=0
- let tones={MICRO:[0x29132e,0x721b48,0xff4376,0xffc558],METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
+ let tones={SWARM:[0x0b0916,0x342633,0xe9a51b,0xffe672],MICRO:[0x29132e,0x721b48,0xff4376,0xffc558],METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
  for(let i=0;i<d.length;i+=4){
  if(!d[i+3])continue
  let r=d[i],g=d[i+1],b=d[i+2]
@@ -216,6 +216,12 @@ function heroForm(n,x,activePower=power){
   disc(wrist,y,7,ink);disc(wrist,y,5,'#dff5ff')
   for(let j=-1;j<=1;j++)ribbon('#284867',1.6,wrist-1,y+j*3,wrist+5,y+j*3)
   if(held)aura(wrist+5,y,5+charge*11,cyan)
+ }
+ if(p==='SWARM'&&!change&&n<143){
+  for(let i=0;i<7;i++){
+   const angle=time*(4+i*.27)+i*2.4
+   drawBug(hx-5+Math.cos(angle)*(19+i),hy+8+Math.sin(angle*1.6)*18,.86,time,i)
+  }
  }
  if(p==='MICRO'&&!change&&n<143){
   const r=5+charge*4+Math.sin(time*15)*.7
@@ -486,14 +492,45 @@ function renderPower(key){
   }
   hit(.91,1.18);air(.915,.44,3300,108,.6)
  }else if(key==='METAL'){
+  // A short ratchet before the three launches, then steel ringing on impact.
+  air(0,.052,8400,1300,.68,.001,-.48)
+  voice(.018,.079,610,165,.15,.001,-.48,-.28,0,2.2)
   for(let i=0;i<3;i++){
    const t=.06+i*.065
+   const ring=[1568,1976,2349][i]
+   voice(t+.15,.4,ring,ring*.989,.092,.001,.46,.23,0,.09,3)
+   voice(t+.152,.15,ring*2.61,ring*2.59,.038,.001,.38)
    voice(t,.21,2850+i*420,790,.21,.002,-.58,.58,0,.23)
    air(t,.14,7700,950,.85,.002,-.6,.65)
    hit(t+.15,.86)
   }
   hit(.88,.85)
+ }else if(key==='SWARM'){
+  air(0,.13,440,1390,.59,.034,-.44)
+  // Detuned wingbeats sweep from Jack to the target.
+  for(let i=0;i<16;i++){
+   const t=.025*i,f=175+rand()*155
+   voice(t,.65,f,f*(1.15+rand()*.7),.072,.085,-.55,.6,0,2.3,.8)
+   voice(t,.58,2*f,1.7*f,.034,.08,-.45,.72,0,.7)
+  }
+  air(.06,.55,1850,610,.47,.04,-.55,.48)
+  for(let i=0;i<31;i++){
+   const t=.24+rand()*.49
+   air(t,.048,4300,450,.51,.001,.36)
+   voice(t,.055,220+rand()*180,68,.12,.001,.32)
+  }
+  // Separate the departing insects into a few audible flybys.
+  for(let j=0;j<5;j++){
+   const t=.69+j*.046,p=j%2?.85:-.84,f=340+j*43
+   voice(t,.30,f*1.42,f*.55,.105,.044,.34,p,0,1.65,1.4)
+   air(t,.24,2800,850,.17,.035,.34,p)
+  }
+  hit(.96,.68)
+  for(let i=0;i<7;i++)voice(.99+i*.026,.09,820+rand()*600,350,.115,.002,.3,.5,0,.52)
  }else if(key==='MICRO'){
+  // Two close oscillators beat together as the beam heats up.
+  voice(.08,.68,565,1450,.092,.09,-.38,.44,0,.22,.75)
+  voice(.08,.68,571,1466,.072,.09,-.38,.44,0,.22,.75)
   voice(0,.21,105,690,.24,.05,-.45,.1,0,.6)
   for(let j=0;j<8;j++){
    let t=.1+j*.067
@@ -502,8 +539,20 @@ function renderPower(key){
   }
   air(.24,.92,5700,930,.45,.08,.32)
   for(let j=0;j<26;j++)air(.29+rand()*.72,.028,4200+rand()*2600,740,.46,.001,.3)
+  for(let j=0;j<11;j++){
+   const t=.56+rand()*.47,f=620+rand()*880
+   voice(t,.038,f,f*2.15,.078,.001,.29,.43,0,.17)
+   air(t,.06,7200,2500,.22,.001,.4)
+  }
   hit(.99,.85)
  }else if(key==='BREATH'){
+  // A deep pressure pulse underneath the wind, followed by the skull landing.
+  voice(.09,.32,232,52,.21,.012,-.55,.47,0,.26)
+  air(.2,.46,455,145,.76,.024,-.26,.62,2.3)
+  for(const [t,g] of [[1.14,.19],[1.215,.09]]){
+   voice(t,.092,408,268,g,.001,.35,.35,0,.8)
+   voice(t,.078,1225,985,g*.64,.001,.35)
+  }
   air(0,.14,540,1820,.55,.055,-.5)
   air(.1,.7,2150,250,.95,.07,-.62,.76)
   air(.13,.54,720,135,.93,.045,-.5,.5,1.4)
@@ -523,6 +572,11 @@ function renderPower(key){
   }
   hit(.855,.64);hit(.928,.35)
  }else if(key==='ACID'){
+  air(.26,.21,980,315,.72,.006,.33)
+  for(let j=0;j<6;j++){
+   const t=.73+j*.076
+   voice(t,.088,133+j*17,460+j*34,.092,.009,.31,.42,0,.44)
+  }
   voice(0,.34,155,49,.19,.034,-.34,0,0,3)
   air(.11,.68,490,1940,.9,.048,-.48,.3)
   air(.265,1.1,6100,1650,.34,.064,.26)
@@ -531,6 +585,12 @@ function renderPower(key){
    voice(t,.035+rand()*.09,f,f*(1.6+rand()),.046+rand()*.067,.005,p)
   }
  }else if(key==='CLAW'){
+  // Rough, overlapping low harmonics give the windup a growl.
+  for(let h=1;h<=5;h++){
+   voice(0,.19,83*h,142*h,.095/h,.028,-.33,.08,0,2.7)
+   voice(.15,.37,142*h,56*h,.14/h,.025,.08,.38,0,3.1)
+  }
+  air(.05,.45,690,260,.41,.072,-.31,.28,2)
   voice(0,.4,116,69,.18,.044,-.21,.25,0,4)
   for(let j=0;j<3;j++){
    let t=.122+j*.053
@@ -1004,7 +1064,9 @@ function bloodBurst(move,x){
     s:i%8===0?2.4: .5+Math.random()*1.1,color:bloodTones[i%5],life:wait+land+1.6})
   }
  }
- if(move==='METAL'){
+ if(move==='SWARM'){
+  for(let i=0;i<6;i++)spray(12,.26+i*.065,0,262+i*9,-1.6,4.1,95,.08)
+ }else if(move==='METAL'){
   for(let j=0;j<3;j++){
    const t=.21+j*.065,y=272+j*10
    spray(18,t,-10,y,3.55,1.4,136,.035)
@@ -1129,6 +1191,65 @@ function crumble(t){
  }
  piece(0,-31,0,-5,.03,1.5,()=>ribbon(white,3,-3,-12,1,3,0,11))
  piece(-3,-55,10,-13,.077,1.32,()=>{c.translate(3,55);skull()})
+}
+function drawBug(x,y,r,t,i){
+ const wing=r*(1.5+Math.sin(t*108+i*13))
+ blob(x-r,y-wing,r*1.4,r*.7,'#fff0adce')
+ blob(x+r,y-wing*.8,r,r*.57,'#d3edffb0')
+ blob(x,y,r*1.85,r*1.22,'#080610')
+ rect(x+.42*r,y-.67*r,r,r*.78,'#ffbb18')
+}
+function bugFlight(t,target){
+ const lean=(vomitPose(t)-142)/7
+ const source=66+lean*8,eye=272+lean*8
+ const descent=Math.max(0,Math.min(1,(t-.23)/.48))
+ c.save()
+ // Each insect keeps its own launch delay, orbit and escape direction.
+ for(let i=0;i<132;i++){
+  const age=t-.065-(i*73%132)*.0029
+  if(age<=0)continue
+  const flight=Math.min(1,age/(.15+.012*(i%9)))
+  const scatter=Math.max(0,(t-.67-(i%13)*.011)/.36)
+  const angle=i*2.4+t*(12+i%11)
+  const radius=flight*(5+i%21)
+  const x=source+(target-source)*flight+Math.cos(angle)*radius+Math.cos(i*19)*scatter*94
+  const y=eye+(256+descent*56-eye)*flight+Math.sin(angle*1.38)*radius*.78
+    +Math.sin(flight*Math.PI)*Math.sin(i*5+t*16)*18-scatter*(38+i%17*5)
+  if(scatter>=1)continue
+  c.globalAlpha=1-scatter
+  drawBug(x,y,.72+(i%6)*.17,t,i)
+ }
+ c.restore()
+}
+function swarmImpact(t){
+ const a=victim+Math.sin(t*86)*1.25*Math.max(0,1-Math.abs(t-.47)*3)
+ const edge=Math.max(0,Math.min(1,(t-.23)/.48))
+ shadow(a)
+ // Reveal the skeleton behind the descending swarm.
+ if(edge<1){
+  c.save();c.beginPath();c.rect(a-44,245+edge*80,88,82);c.clip()
+  sprite(cast[previous].walk,a,321,true)
+  c.restore()
+ }
+ if(edge>0){
+  c.save();c.beginPath();c.rect(a-46,245,92,edge*80);c.clip()
+  c.translate(a,321);c.lineCap='round';c.shadowColor='#470716';c.shadowBlur=3
+  if(t<.94){
+   bones()
+   c.shadowBlur=0
+   for(let i=0;i<22;i++){
+    const x=(i*17%15)-7,y=-41+i*13%21
+    ribbon(i%2?'#8c0e27':'#df223c',1.4,x,y,x+.4,y+2+i%5)
+   }
+   for(const s of [-1,1]){
+    ribbon('#a9132d',1.5,10*s,-41,14*s,-38,16*s,-33)
+    ribbon('#a9132d',1.5,9*s,-13,9*s,-9)
+   }
+   ribbon('#a9132d',1.3,-6,-51,-5,-46,-5,-43)
+  }else crumble((t-.94)*1.55)
+  c.restore()
+ }
+ bugFlight(t,a)
 }
 function heatWave(t,target){
  if(t<.08||t>=.79)return
@@ -1292,8 +1413,8 @@ function remnants(){
 }
 
 const rewards=[
- ['SPEED',1,17],['FIRE',1,17],['ICE',2,11],['LASER',2,11],
- ['SPIKE',3,8],['ACID',3,8],['BREATH',3,7],['MICRO',4,6],['BOLT',4,6],['METAL',4,5],['CLAW',5,4]
+ ['SPEED',1,16],['FIRE',1,16],['ICE',2,10],['LASER',2,10],
+ ['SPIKE',3,8],['ACID',3,8],['BREATH',3,7],['MICRO',4,6],['BOLT',4,6],['METAL',4,5],['CLAW',5,4],['SWARM',5,4]
 ]
 const rarity=Object.fromEntries(rewards.map(([key,rank])=>[key,rank]))
 const firstVialChance=.50,vialChance=.33
@@ -1311,7 +1432,7 @@ function oddsPanel(){
  function table(items,y,title,odds,perk){
   label(title,22,y,9,cyan,'left');label('RARITY',151,y,9,cyan);label(odds,202,y,9,cyan)
   items.forEach(([key,rank,weight],i)=>{
-   const gap=perk?14:17,v=y+gap+i*gap
+   const gap=perk?13:17,v=y+gap+i*gap
    if(i%2===0)rect(15,v-11,210,gap-1,'#27233e')
    label(perk?names[key]:key,22,v,9,perk?colors[key]:white,'left')
    label('★ '+rank+' / 5',151,v,9,tierColors[rank])
@@ -2269,6 +2390,8 @@ function bossAttack(t,move){
   serumFist(px+crossKnuckles[n][0],249+crossKnuckles[n][1],1)
  }else if(move==='METAL'){
   heroForm(0,50,move);volley(t,victim)
+ }else if(move==='SWARM'){
+  heroForm(vomitPose(t),50,move);bugFlight(t*1.56,x)
  }else if(move==='MICRO'){
   heroForm(vomitPose(t),50,move);heatWave(t,x)
  }else if(move==='BREATH'){
@@ -2913,7 +3036,7 @@ function speed(){
  return 1+score*.05
 }
 function range(){
- if(elemental(power)||power==='LASER'||power==='SPIKE'||power==='METAL')return 240 // right edge of the playfield
+ if(elemental(power)||power==='LASER'||power==='SPIKE'||power==='METAL'||power==='SWARM')return 240 // right edge of the playfield
  if(power==='SPEED'||power==='ACID'||power==='BREATH'||power==='MICRO')return 168
  return power==='CLAW'?196:126
 }
@@ -3006,7 +3129,7 @@ if(kind==='punch'){
 freeze=.07
 powerSound(kind)
 bloodBurst(kind,victim)
-if(kind==='CLAW'||kind==='ACID'||kind==='SPIKE'||kind==='METAL'||kind==='BREATH'||kind==='MICRO'||elemental(kind)){
+if(kind==='CLAW'||kind==='ACID'||kind==='SPIKE'||kind==='METAL'||kind==='BREATH'||kind==='MICRO'||kind==='SWARM'||elemental(kind)){
  fin=1.25;freeze=0
 }else{
 let gore=!!power
@@ -3523,7 +3646,7 @@ else if(boxing||whiff){
  const [dx,dy]=crossKnuckles[pose]
  serumFist(px+dx,249+dy,1)
 }
-else if(fin&&(kind==='BREATH'||kind==='MICRO'))heroForm(vomitPose(phase),px)
+else if(fin&&(kind==='BREATH'||kind==='MICRO'||kind==='SWARM'))heroForm(vomitPose(phase),px)
 else if(fin&&(kind==='SPIKE'||kind==='METAL'))heroForm(0,px)
 else heroForm(tiger?(phase<.60?150+Math.floor(phase/.03):12):fin&&kind==='ACID'?vomitPose(phase):laser?12:hit?14:fin||pickup?12:held?170+step+12*Math.min(2,Math.floor(charge*6)):state==='run'||leaving?step:12,px+(hit&&!laser&&!zip&&!fin?13:0))
 if(leaving)c.restore()
@@ -3532,8 +3655,9 @@ if(boxing)punchFlash(swingTime)
 else if(fin&&kind==='METAL')metalImpact(phase)
 else if(fin&&kind==='BREATH')breathImpact(phase)
 else if(fin&&kind==='MICRO')microwaveImpact(phase)
+else if(fin&&kind==='SWARM')swarmImpact(phase)
 else if(fin>0){if(kind==='CLAW')clawAttack();else if(kind==='ACID')acidAttack();else if(kind==='SPIKE')spikeImpact();else{elementAttack();remnants()}}
-if(fin&&!boxing){
+if(fin&&!boxing&&kind!=='SWARM'){
  const impact=kind==='BOLT'?.08:kind==='METAL'?.21:kind==='ACID'?.27:.24
  impactWave(victim,280,colors[kind],phase-impact,kind==='METAL'?19:31)
  if(kind==='ICE')impactWave(victim,281,cyan,phase-.83,48)
