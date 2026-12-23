@@ -3473,7 +3473,9 @@ const summaries=[
 ]
 let outcome=-1,discovered=0
 try{discovered=Number(localStorage.meridianEndings)&15}catch{}
-const mode=discovered?new URLSearchParams(location.search).get('mode'):null
+const requestedMode=new URLSearchParams(location.search).get('mode')
+const chairmanPractice=requestedMode==='chairman'
+const mode=discovered?requestedMode:null
 const rampage=mode==='rampage'
 let waveStart=-10
 function collectionLabel(){
@@ -3503,6 +3505,12 @@ function fillShelf(){
  })
 }
 function finishEnding(){
+ if(chairmanPractice){
+  state='ready';boss=null;held=false;power=kind=drop=''
+  charge=cool=uses=pickup=fx=0;toastStart=-10
+  sound(392,784,.55,'sine')
+  return
+ }
  hasRevival=revivalDrop=false
  state='ending';boss=null;held=false;btn.hidden=true
  document.querySelector('#pause').hidden=true
@@ -3688,6 +3696,12 @@ if(state==='paused'||arrival||powerFile.open||caseFile.open||held||cool>0)return
 if(boss&&state!=='dead'&&(boss.phase==='ash'||boss.phase==='intro'&&boss.age<2.55))return
 const firstPress=state==='ready'
 enableAudio()
+if(firstPress&&chairmanPractice){
+ outcome=2
+ drop=rollPower(ceoTiers)
+ startChairman()
+ return
+}
 if(state==='dead'){
  missLeft=0
  if(boss&&!rampage)retryBoss()
@@ -3915,7 +3929,12 @@ if(held&&charge<1){
 if(pickup>0){
 let last=pickup;pickup=Math.max(0,pickup-dt)
 if(last>1.5&&pickup<=1.5)sound(470,1350,.37,'sine')
-if(last>.59&&pickup<=.59){power=drop;discoverPower(power);uses=rarity[power]+1;toastStart=time;sound(140,45,.4,'sawtooth');sound(420,840,.35)}
+if(last>.59&&pickup<=.59){
+ power=drop
+ if(!chairmanPractice)discoverPower(power)
+ uses=rarity[power]+1;toastStart=time
+ sound(140,45,.4,'sawtooth');sound(420,840,.35)
+}
 if(last>.46&&pickup<=.46)sound(630,1260,.25)
 if(last>.31&&pickup<=.31)sound(840,1100+rarity[drop]*240,.36)
 if(revivalDrop&&pickup===0){revivalDrop=false;sound(880,1760,.28,'sine')}
@@ -4384,7 +4403,12 @@ fileButton.hidden=state!=='ready'&&state!=='dead'
 if(state==='ready'){
  c.save();c.translate(36,21);c.scale(.7,.7);logo();c.restore()
  rect(103,10,95,25,ink)
- hudLabel(rampage?'RAMPAGE':'CLEVELAND, OH',150,26,10,rampage?red:white,87)
+ hudLabel(chairmanPractice?'PRACTICE':rampage?'RAMPAGE':'CLEVELAND, OH',150,26,10,rampage?red:white,87)
+ if(chairmanPractice){
+  rect(24,145,192,39,ink)
+  hudLabel(outcome===2?'CHAIRMAN DOWN!':'THE CHAIRMAN',120,163,16,gold,180)
+  label('Practice only. Progress won’t save.',120,177,9)
+ }
  if(rampage){
   rect(28,330,184,18,ink)
   hudLabel('ONE LIFE   /   BEST '+best+' KOs',120,343,11,gold,176)
@@ -4479,7 +4503,10 @@ drawChargeMeters()
 }
 let prev=0
 function frame(t){if(powerFile.open){prev=t;requestAnimationFrame(frame);return}update(Math.min(.05,(t-prev)/1000));prev=t;syncAmbience();draw();requestAnimationFrame(frame)}
-if(mode==='offer'){
+if(chairmanPractice){
+ inside=executiveFloor=true;score=goonCount;exitTime=null
+ enemy=0;hair=pickHair(enemy)
+}else if(mode==='offer'){
  inside=executiveFloor=true;score=goonCount;exitTime=null
  showOffer()
 }
