@@ -1874,7 +1874,7 @@ function quickPunch(){
  missTimer=fx=0
  noiseBurst(900,3800,.09,.14)
  // Even with a vial equipped, a partial charge is a physical punch.
- jabTarget=x<=126?x:0
+ jabTarget=x<=range('punch')?x:0
  jabTime=0.001
 }
 function advanceJab(dt){
@@ -2228,6 +2228,8 @@ let enemy=rollEnemy(),previous=enemy,koTime=0
 let hair=pickHair(enemy),previousHair=hair
 // Only one special behavior per Story opponent. Score counts completed KOs.
 let tactic='',tell=0,guardHit=null
+const rushWarning=.70,feintWarning=.59
+function rushing(){return tactic==='rush'&&tell>rushWarning}
 function planOpponent(){
  tactic='';tell=0
  if(rampage||executiveFloor||score>=stageGoal())return
@@ -2245,7 +2247,7 @@ function planOpponent(){
 }
 function advanceHunter(dt,v){
  if(tactic!=='rush'&&tactic!=='fake'){x-=dt*v;return}
- const rush=tactic==='rush',start=rush?179:147,wait=rush?.57:.59
+ const rush=tactic==='rush',start=rush?179:147,wait=rush?rushWarning:feintWarning
  if(!tell&&x>start){x-=dt*v;return}
  if(!tell)sound(rush?220:610,rush?570:320,.15,'triangle')
  tell+=dt
@@ -2253,7 +2255,7 @@ function advanceHunter(dt,v){
   x=start+(rush?4:22)*easeExit(tell/(rush?.25:.37))
   foeStride=rush?2:7.5-Math.min(tell,.37)*9
  }else{
-  const pace=rush?Math.min(148,v*1.62):v
+  const pace=rush?Math.min(126,v*1.4):v
   x-=dt*pace
   if(rush)foeStride=(foeStride+dt*5)%12
  }
@@ -2266,12 +2268,12 @@ function motionLines(a,col){
 }
 function drawHunter(step){
  const rush=tactic==='rush',feint=tactic==='fake'
- const waiting=tell>0&&tell<=(rush?.57:.59)
+ const waiting=tell>0&&tell<=(rush?rushWarning:feintWarning)
  if(waiting){
   const a=x-(rush?17:0),y=231+Math.sin(time*18)*1.4
   for(const size of [10,8])ribbon(size===10?ink:rush?gold:cyan,0,a-size,y,a,y-size,a+size,y,a,y+size)
   hudLabel('!',a,y+4,11,ink,8)
- }else if(rush&&tell)motionLines(x,'#ffe38e')
+ }else if(rushing())motionLines(x,'#ffe38e')
  c.save()
  if(tell){
   c.translate(x,321)
@@ -2384,7 +2386,7 @@ function meetBoss(savedLook){
  if(rampage&&wave()%4===0)startChairman()
 }
 function bossPhase(phase){
- boss.phase=phase;boss.age=0
+ boss.phase=phase;boss.age=0;boss.retryDelay=0
  if(phase==='walk'){
   // Pick a rhythm once per approach. A longer windup signals a faster rush.
   const b=boss,damage=b.maxHp-b.hp
@@ -2411,6 +2413,12 @@ function hitBoss(){
 }
 function advanceBoss(dt){
  const b=boss
+ // Jack can charge or strike while the Chairman holds his ground on retry.
+ if(b.retryDelay>0){
+  const wait=Math.min(dt,b.retryDelay)
+  b.retryDelay-=wait;dt-=wait
+  if(!dt)return
+ }
  if(b.goon){
   if(b.phase==='intro')dt*=score===0?1.28:1.85
   if(b.phase==='ash')dt*=2.4
@@ -3621,7 +3629,9 @@ function speed(){
 function range(key=power){
  if(elemental(key)||key==='LASER'||key==='SPIKE'||key==='METAL'||key==='SWARM'||key==='VOID'||key==='VENOM'||key==='SHADOW')return 240 // right edge of the playfield
  if(key==='SPEED'||key==='ACID'||key==='BREATH'||key==='MICRO')return 168
- return key==='CLAW'?196:126
+ if(key==='CLAW')return 196
+ // Let a fist catch a hunter leaning into a sprint a little sooner.
+ return rushing()?132:126
 }
 let exitTime=0
 const exitDuration=1.38
@@ -3688,6 +3698,7 @@ if(state==='dead'){
   x=boss.chair?168:175
   if(boss.chair&&pickup){pickup=0;power=drop;uses=rarity[drop]+1;toastStart=time}
   bossPhase('walk')
+  if(boss.chair)boss.retryDelay=.35
  }else{
   x=executiveFloor?172:inside?199:146
  }
@@ -3707,7 +3718,7 @@ if(fin>0||pickup>0||guardHit){held=false;charge=0;return}
 held=false
 let full=charge>=1;charge=0
 if(!full){
- if(x>126||training())showMiss('NOT CHARGED')
+ if(x>range('punch')||training())showMiss('NOT CHARGED')
  // A tap to open the doors shouldn't lock the player out of their first hold.
  if(training()&&exitTime<exitDuration)return
  quickPunch();return
