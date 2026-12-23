@@ -1,11 +1,14 @@
 // Continuous walk poses from the original AniCraft character paths. One cycle = 12 phase units.
-function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0){
+function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null){
 const ink='100f24',navy='262842',blue='49547b',gold='ffbd16',light='fff7dd',red='f22f42',wine='931838',skin='ffbc84',tan='bc5a41',metal='b4cde0',cyan='50faff'
 
 let ox=0,oy=0,grip
 const hero=id<0,suit=id===0||id>=4,bruiser=id===1,punk=id===2,woman=id===3
 const prisoner=id===4,elder=id===5,athlete=id===6,scientist=id===7,staff=palette?.staff||0
-const angle=step*Math.PI/6,rise=Math.sin(angle),swing=Math.cos(angle),hip=40
+// Idle keeps both soles at walk phase zero while the guard and shoulders move.
+const resting=idle!==null,angle=resting?idle:step*Math.PI/6
+const rise=resting?0:Math.sin(angle),swing=resting?.48+.22*Math.sin(angle-.6):Math.cos(angle)
+const hip=40+(resting?1.25*Math.sin(angle/2):0)
 const cheer=id===8,worker=id===9,team='c42550',trim='ffd34e',vest='ff721e'
 const fitted=id!==3,chair=id===0&&palette?.chair
 const elite=scientist&&palette?.has(0xf4f7ff)
@@ -15,7 +18,7 @@ let headLayer=false
 const bodyY=v=>fitted?70+(v-70)*1.106:v
 const kneel=pose>=12&&pose<21?(pose-11)/9:0,fall=pose>=21&&pose<29?(pose-20)/8:0
 const jab=pose>=30?(pose-30)/5:0,headOnly=pose===29
-const y=9-(cheer?2.3:1.5)*rise*rise+(punk?3:elder?4:woman||bruiser?1:0)+18*kneel
+const y=9+(resting?.25-1.15*Math.sin(angle):0)-(cheer?2.3:1.5)*rise*rise+(punk?3:elder?4:woman||bruiser?1:0)+18*kneel
 const x=hip+(hero||punk||elder?4:bruiser?2:1)+jab*6+kneel*5
 function color(hex){
  const tint=palette?.get(parseInt(hex,16))
@@ -44,7 +47,7 @@ function leg(side){
  const cycle=(step/6+(side<0?1:0))%2
  const u=Math.max(0,cycle-1)
  const lift=Math.sin(u*Math.PI)
- const foot=hip+(cycle<=1?7-14*cycle:-7+14*u*u*(3-2*u))-kneel*10
+ const foot=40+(cycle<=1?7-14*cycle:-7+14*u*u*(3-2*u))-kneel*10
  const up=4.5*lift*lift+fall*(side===1?10:3)
  const knee=hip+(foot-hip)*.52+2.6+up*.83+kneel*14+fall*4
  const ky=55-up*.64-.7*rise*rise+11*kneel
@@ -128,7 +131,7 @@ if(!hero){
  if(worker)ax+=side*2
  if(carry){
   fx=x+(bruiser?6:7)+swing*1.2
-  fy=ay+(athlete?9:7.6)+rise*.9
+  fy=ay+(athlete?9:7.6)+rise*.9+(resting?1.4+.9*Math.cos(angle):0)
   if(jab){fx+=9*jab;fy-=9*jab}
 
  }else if(!near){
@@ -354,7 +357,7 @@ path(gold,'M-5 16 L2 21 L9 16 L3 23 L1 23 Z M-2 36 L5 36 L5 39 L-2 39 Z')
 
 }
 headLayer=true
-ox=x+2;oy=y
+ox=x+2+(resting?.55*Math.sin(angle-.8):0);oy=y
 if(bruiser){
 path('a85638','M-10 4 L9 4 L10 10 L12 12 L9 13 L8 17 L-4 18 L-10 10 Z',1.3)
 path('211421','M-6 10 L1 14 L9 13 L9 17 L5 19 L-2 18 Z')

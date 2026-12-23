@@ -2222,7 +2222,7 @@ function pickHair(id){
 const tintBuffer=document.createElement('canvas')
 tintBuffer.width=224;tintBuffer.height=152
 const tintCtx=tintBuffer.getContext('2d',{willReadFrequently:true})
-let lastTint,lastCell
+let lastTint,lastCell,lastIdle
 // Shade the recolored art once per sprite change, including the fall and injection poses.
 function shadeEnemy(d){
  const stride=160*4
@@ -2351,18 +2351,18 @@ function polishFrame(image){
   d[i+3]=(a-81)*2.8
  }
 }
-function enemyFrame(n,palette){
+function enemyFrame(n,palette,idle=null){
  const base=n
  if(n>=380&&palette.staff)n+=36*palette.staff
- if(n===lastCell&&palette===lastTint)return tintBuffer
+ if(n===lastCell&&palette===lastTint&&idle===lastIdle)return tintBuffer
  tintCtx.clearRect(0,0,224,152)
  const walker=cast.findIndex(actor=>base>=actor.walk&&base<actor.walk+12)
  const drawn=cast.findIndex(actor=>actor.jab&&base>=actor.walk&&base<actor.jab+6)
  if(drawn>=0){
   const pose=base-cast[drawn].walk
-  grips[base]=walkPose(tintCtx,drawn,pose<12?pose:0,0,palette,pose)
+  grips[base]=walkPose(tintCtx,drawn,pose<12?pose:0,0,palette,pose,0,idle)
  }else if(walker>=0){
-  grips[base]=walkPose(tintCtx,walker,base-cast[walker].walk,0,palette)
+  grips[base]=walkPose(tintCtx,walker,base-cast[walker].walk,0,palette,0,0,idle)
  }else tintCtx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
  let image=tintCtx.getImageData(0,0,160,152),d=image.data
  // Blend the antialiased boundaries with the same coverage as the source art.
@@ -2389,7 +2389,7 @@ function enemyFrame(n,palette){
  polishFrame(image)
  tintCtx.putImageData(image,0,0)
  if(!palette.chair)costume(tintCtx,base,palette.staff)
- lastCell=n;lastTint=palette
+ lastCell=n;lastTint=palette;lastIdle=idle
  return tintBuffer
 }
 let enemy=rollEnemy(),previous=enemy,koTime=0
@@ -2423,7 +2423,7 @@ function motionLines(a,col){
   ribbon(col,1.3,a+13+u*20,y,a+25+u*43,y-2)
  }
 }
-function drawHunter(step){
+function drawHunter(step,idle=null){
  const waiting=tactic==='fake'&&tell>0&&tell<=feintWarning
  if(waiting){
   const a=x,y=231+Math.sin(time*18)*1.4
@@ -2436,7 +2436,7 @@ function drawHunter(step){
   c.rotate(.15*Math.sin(tell*5.3))
   c.translate(-x,-321)
  }
- sprite(cast[enemy].walk+step,x,321,true,1,hair)
+ sprite(cast[enemy].walk+step,x,321,true,1,hair,idle)
  const y=281-1.5*Math.sin(step*Math.PI/6)**2
  if(tactic==='armor'){
   c.save();c.translate(x,y)
@@ -4207,6 +4207,7 @@ if(state==='dead'){
 }else if(state==='ready'){
  boss=null
  firstVialPending=firstRedPending=true
+ foeStride=0
  if(unstable)shiftPower()
  exitTime=0
  noiseBurst(1150,4200,.52,.066)
@@ -4490,9 +4491,9 @@ for(let a of parts){
 if(a.y>323){a.y=323;a.vy=0;a.vx=0}}
 parts=parts.filter(a=>a.life>0)
 }
-function sprite(n,a,y,flip=false,scale=1,palette=previousHair){
+function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null){
 c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
-const img=flip?enemyFrame(n,palette):outfit(n,'')
+const img=flip?enemyFrame(n,palette,idle):outfit(n,'')
 c.imageSmoothingEnabled=true;fighterRim(img,-40,-72)
 c.drawImage(img,-40,-72,112,76);lightFighter(img,-40,-72);c.restore()}
 function shadow(a){
@@ -4917,7 +4918,11 @@ const leaving=exitTime!==null&&exitTime<exitDuration&&!score&&!inside
 if(!fin)shadow(x)
 if(!leaving)shadow(px)
 if(jabTarget)staggeredEnemy()
-else if(!fin&&!pickup&&!guardHit)drawHunter(walkStep(foeStride))
+else if(!fin&&!pickup&&!guardHit){
+ const waiting=state==='ready'||(state==='paused'&&beforePause==='ready')||(training()&&x<=105)
+ if(waiting)drawHunter(0,Math.floor(time*24)*Math.PI/30)
+ else drawHunter(walkStep(foeStride))
+}
 if(boxing)punchFlight(swingTime)
 drawSpeedLines()
 if(leaving){

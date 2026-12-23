@@ -1471,13 +1471,16 @@ function finishHero(ctx,frame,eyeX,eyeY,p,n,wear){
  ctx.restore()
 }
 // Continuous walk poses from the original AniCraft character paths. One cycle = 12 phase units.
-function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0){
+function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null){
 const ink='100f24',navy='262842',blue='49547b',gold='ffbd16',light='fff7dd',red='f22f42',wine='931838',skin='ffbc84',tan='bc5a41',metal='b4cde0',cyan='50faff'
 
 let ox=0,oy=0,grip
 const hero=id<0,suit=id===0||id>=4,bruiser=id===1,punk=id===2,woman=id===3
 const prisoner=id===4,elder=id===5,athlete=id===6,scientist=id===7,staff=palette?.staff||0
-const angle=step*Math.PI/6,rise=Math.sin(angle),swing=Math.cos(angle),hip=40
+// Idle keeps both soles at walk phase zero while the guard and shoulders move.
+const resting=idle!==null,angle=resting?idle:step*Math.PI/6
+const rise=resting?0:Math.sin(angle),swing=resting?.48+.22*Math.sin(angle-.6):Math.cos(angle)
+const hip=40+(resting?1.25*Math.sin(angle/2):0)
 const cheer=id===8,worker=id===9,team='c42550',trim='ffd34e',vest='ff721e'
 const fitted=id!==3,chair=id===0&&palette?.chair
 const elite=scientist&&palette?.has(0xf4f7ff)
@@ -1487,7 +1490,7 @@ let headLayer=false
 const bodyY=v=>fitted?70+(v-70)*1.106:v
 const kneel=pose>=12&&pose<21?(pose-11)/9:0,fall=pose>=21&&pose<29?(pose-20)/8:0
 const jab=pose>=30?(pose-30)/5:0,headOnly=pose===29
-const y=9-(cheer?2.3:1.5)*rise*rise+(punk?3:elder?4:woman||bruiser?1:0)+18*kneel
+const y=9+(resting?.25-1.15*Math.sin(angle):0)-(cheer?2.3:1.5)*rise*rise+(punk?3:elder?4:woman||bruiser?1:0)+18*kneel
 const x=hip+(hero||punk||elder?4:bruiser?2:1)+jab*6+kneel*5
 function color(hex){
  const tint=palette?.get(parseInt(hex,16))
@@ -1516,7 +1519,7 @@ function leg(side){
  const cycle=(step/6+(side<0?1:0))%2
  const u=Math.max(0,cycle-1)
  const lift=Math.sin(u*Math.PI)
- const foot=hip+(cycle<=1?7-14*cycle:-7+14*u*u*(3-2*u))-kneel*10
+ const foot=40+(cycle<=1?7-14*cycle:-7+14*u*u*(3-2*u))-kneel*10
  const up=4.5*lift*lift+fall*(side===1?10:3)
  const knee=hip+(foot-hip)*.52+2.6+up*.83+kneel*14+fall*4
  const ky=55-up*.64-.7*rise*rise+11*kneel
@@ -1600,7 +1603,7 @@ if(!hero){
  if(worker)ax+=side*2
  if(carry){
   fx=x+(bruiser?6:7)+swing*1.2
-  fy=ay+(athlete?9:7.6)+rise*.9
+  fy=ay+(athlete?9:7.6)+rise*.9+(resting?1.4+.9*Math.cos(angle):0)
   if(jab){fx+=9*jab;fy-=9*jab}
 
  }else if(!near){
@@ -1826,7 +1829,7 @@ path(gold,'M-5 16 L2 21 L9 16 L3 23 L1 23 Z M-2 36 L5 36 L5 39 L-2 39 Z')
 
 }
 headLayer=true
-ox=x+2;oy=y
+ox=x+2+(resting?.55*Math.sin(angle-.8):0);oy=y
 if(bruiser){
 path('a85638','M-10 4 L9 4 L10 10 L12 12 L9 13 L8 17 L-4 18 L-10 10 Z',1.3)
 path('211421','M-6 10 L1 14 L9 13 L9 17 L5 19 L-2 18 Z')
@@ -4080,7 +4083,7 @@ function pickHair(id){
 const tintBuffer=document.createElement('canvas')
 tintBuffer.width=224;tintBuffer.height=152
 const tintCtx=tintBuffer.getContext('2d',{willReadFrequently:true})
-let lastTint,lastCell
+let lastTint,lastCell,lastIdle
 // Shade the recolored art once per sprite change, including the fall and injection poses.
 function shadeEnemy(d){
  const stride=160*4
@@ -4209,18 +4212,18 @@ function polishFrame(image){
   d[i+3]=(a-81)*2.8
  }
 }
-function enemyFrame(n,palette){
+function enemyFrame(n,palette,idle=null){
  const base=n
  if(n>=380&&palette.staff)n+=36*palette.staff
- if(n===lastCell&&palette===lastTint)return tintBuffer
+ if(n===lastCell&&palette===lastTint&&idle===lastIdle)return tintBuffer
  tintCtx.clearRect(0,0,224,152)
  const walker=cast.findIndex(actor=>base>=actor.walk&&base<actor.walk+12)
  const drawn=cast.findIndex(actor=>actor.jab&&base>=actor.walk&&base<actor.jab+6)
  if(drawn>=0){
   const pose=base-cast[drawn].walk
-  grips[base]=walkPose(tintCtx,drawn,pose<12?pose:0,0,palette,pose)
+  grips[base]=walkPose(tintCtx,drawn,pose<12?pose:0,0,palette,pose,0,idle)
  }else if(walker>=0){
-  grips[base]=walkPose(tintCtx,walker,base-cast[walker].walk,0,palette)
+  grips[base]=walkPose(tintCtx,walker,base-cast[walker].walk,0,palette,0,0,idle)
  }else tintCtx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
  let image=tintCtx.getImageData(0,0,160,152),d=image.data
  // Blend the antialiased boundaries with the same coverage as the source art.
@@ -4247,7 +4250,7 @@ function enemyFrame(n,palette){
  polishFrame(image)
  tintCtx.putImageData(image,0,0)
  if(!palette.chair)costume(tintCtx,base,palette.staff)
- lastCell=n;lastTint=palette
+ lastCell=n;lastTint=palette;lastIdle=idle
  return tintBuffer
 }
 let enemy=rollEnemy(),previous=enemy,koTime=0
@@ -4281,7 +4284,7 @@ function motionLines(a,col){
   ribbon(col,1.3,a+13+u*20,y,a+25+u*43,y-2)
  }
 }
-function drawHunter(step){
+function drawHunter(step,idle=null){
  const waiting=tactic==='fake'&&tell>0&&tell<=feintWarning
  if(waiting){
   const a=x,y=231+Math.sin(time*18)*1.4
@@ -4294,7 +4297,7 @@ function drawHunter(step){
   c.rotate(.15*Math.sin(tell*5.3))
   c.translate(-x,-321)
  }
- sprite(cast[enemy].walk+step,x,321,true,1,hair)
+ sprite(cast[enemy].walk+step,x,321,true,1,hair,idle)
  const y=281-1.5*Math.sin(step*Math.PI/6)**2
  if(tactic==='armor'){
   c.save();c.translate(x,y)
@@ -6341,6 +6344,7 @@ if(state==='dead'){
 }else if(state==='ready'){
  boss=null
  firstVialPending=firstRedPending=true
+ foeStride=0
  if(unstable)shiftPower()
  exitTime=0
  noiseBurst(1150,4200,.52,.066)
@@ -6624,9 +6628,9 @@ for(let a of parts){
 if(a.y>323){a.y=323;a.vy=0;a.vx=0}}
 parts=parts.filter(a=>a.life>0)
 }
-function sprite(n,a,y,flip=false,scale=1,palette=previousHair){
+function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null){
 c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
-const img=flip?enemyFrame(n,palette):outfit(n,'')
+const img=flip?enemyFrame(n,palette,idle):outfit(n,'')
 c.imageSmoothingEnabled=true;fighterRim(img,-40,-72)
 c.drawImage(img,-40,-72,112,76);lightFighter(img,-40,-72);c.restore()}
 function shadow(a){
@@ -7201,7 +7205,11 @@ const leaving=exitTime!==null&&exitTime<exitDuration&&!score&&!inside
 if(!fin)shadow(x)
 if(!leaving)shadow(px)
 if(jabTarget)staggeredEnemy()
-else if(!fin&&!pickup&&!guardHit)drawHunter(walkStep(foeStride))
+else if(!fin&&!pickup&&!guardHit){
+ const waiting=state==='ready'||(state==='paused'&&beforePause==='ready')||(training()&&x<=105)
+ if(waiting)drawHunter(0,Math.floor(time*24)*Math.PI/30)
+ else drawHunter(walkStep(foeStride))
+}
 if(boxing)punchFlight(swingTime)
 drawSpeedLines()
 if(leaving){
