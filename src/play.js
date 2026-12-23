@@ -119,13 +119,15 @@ bruteLayer.canvas.width=400;bruteLayer.canvas.height=352
 rim.canvas.width=404;rim.canvas.height=356
 const neonEdge=rim.createLinearGradient(12,14,152,116)
 neonEdge.addColorStop(0,'#ff6095');neonEdge.addColorStop(.5,'#ffe3ab');neonEdge.addColorStop(1,'#52cafa')
+const labEdge=rim.createLinearGradient(65,0,65,148)
+labEdge.addColorStop(0,'#edffff');labEdge.addColorStop(.58,'#91eaff');labEdge.addColorStop(1,'#77afda')
 function fighterRim(img,left,top){
  const w=img.width+4,h=img.height+4
  rim.clearRect(0,0,w,h)
  rim.drawImage(img,0,2);rim.drawImage(img,4,2)
  rim.drawImage(img,2,0);rim.drawImage(img,2,4)
  rim.globalCompositeOperation='source-in'
- rim.fillStyle=inside?'#fff5dcbd':neonEdge;rim.fillRect(0,0,w,h)
+ rim.fillStyle=!inside?neonEdge:executiveFloor?'#fff5dcbd':labEdge;rim.fillRect(0,0,w,h)
  rim.globalCompositeOperation='source-over'
  c.drawImage(rim.canvas,0,0,w,h,left-1,top-1,w/2,h/2)
 }
@@ -2131,7 +2133,7 @@ function costume(g,n,staff){
  if(id<0||id>=8)return
  const step=n-cast[id].walk
  g.save();g.translate(140,-6-3*Math.sin(step*Math.PI/6)**2);g.scale(-1,1)
- if(id!==0&&id!==3&&id!==7){
+ if(id!==0&&id!==3){
   g.translate(55,30);g.scale(.86,1.015);g.translate(-55,-35)
  }
  g.lineJoin='round';g.lineCap='round'
@@ -2203,13 +2205,10 @@ function costume(g,n,staff){
   stroke('#ffffffcc',2,36,73,49,74)
   band(53,79,cyan)
  }else{
-  if(!staff||staff===2){glass(33,45);glass(51,45)}
+  if(!staff||staff===2){glass(38,41);glass(54,41)}
   else sheen(38,26,46,18,60,24)
   stroke('#3d6782',1.4,61,59,57,65,60,68,54,77)
-  stroke('#516e8f',1.4,69,85,68,101)
-  g.fillStyle='#173656';g.fillRect(57,92,11,9)
-  g.fillStyle='#81edfd';g.fillRect(58,93,9,2);g.fillRect(59,96,3,4)
-  stroke(white,1,63,97,66,97)
+  stroke('#516e8f',1.4,69,85,68,97)
  }
  g.restore()
 }
@@ -2335,9 +2334,9 @@ function drawHunter(step){
  }else if(tactic==='elite'){
   const b=y-14
   aura(x-9,b,10,'#ff2626')
-  ribbon(ink,6,x-17,b,x-7,b+1,x,b-2)
-  ribbon('#f2132a',3,x-17,b,x-7,b+1,x,b-2)
-  ribbon('#ffedad',1,x-16,b,x-10,b+.5)
+  ribbon(ink,5,x-13,b,x-6,b+1,x,b-2)
+  ribbon('#f2132a',2.6,x-13,b,x-6,b+1,x,b-2)
+  ribbon('#ffedad',1,x-12,b,x-8,b+.5)
  }
  injector(x,step)
  c.restore()
@@ -4234,6 +4233,9 @@ function shadow(a){
  if(!inside){
   streetGlow(a-12,324,38,5,'#160d2c',.67)
   streetGlow(a,321,35,6,'#08051b',.92)
+ }else if(!executiveFloor){
+  streetGlow(a,321,34,6,'#071c38',.95)
+  streetGlow(a,323,22,3,'#19395e',.78)
  }else for(let j=-3;j<=3;j++)rect(a-22+j*j,321+j,44-j*j*2,1,'#34576f88')
 }
 function bolt(a,y,col){for(let j=0;j<6;j++){rect(a-j*.7,y+j,6,1,col);rect(a+2-j*.9,y+j+5,5,1,col)}}

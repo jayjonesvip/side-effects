@@ -7,10 +7,12 @@ const hero=id<0,suit=id===0||id>=4,bruiser=id===1,punk=id===2,woman=id===3
 const prisoner=id===4,elder=id===5,athlete=id===6,scientist=id===7,staff=palette?.staff||0
 const angle=step*Math.PI/6,rise=Math.sin(angle),swing=Math.cos(angle),hip=40
 const cheer=id===8,worker=id===9,team='c42550',trim='ffd34e',vest='ff721e'
-const streetCast=hero||(!scientist&&id!==0&&id!==3)
+const fitted=hero||(id!==0&&id!==3)
+const elite=scientist&&palette?.has(0xf4f7ff)
+const badge=elite?'ff5c6f':['39daff','48ebae','ffb637','ba96ff'][staff]
 let headLayer=false
 // Keep shoes planted as the torso rises. Hair and face share a chin pivot.
-const bodyY=v=>streetCast?70+(v-70)*1.106:v
+const bodyY=v=>fitted?70+(v-70)*1.106:v
 const kneel=pose>=12&&pose<21?(pose-11)/9:0,fall=pose>=21&&pose<29?(pose-20)/8:0
 const jab=pose>=30?(pose-30)/5:0,headOnly=pose===29
 const y=9-(cheer?2.3:1.5)*rise*rise+(punk?3:elder?4:woman||bruiser?1:0)+18*kneel
@@ -21,8 +23,8 @@ function color(hex){
 }
 function path(fill,d,w=0){
  const p=new Path2D(d)
- if(streetCast&&headLayer)g.setTransform(1.6,0,0,1.6,ox*2,2*bodyY(oy+18)-28.8)
- else g.setTransform(2,0,0,streetCast?2.212:2,ox*2,bodyY(oy)*2)
+ if(fitted&&headLayer)g.setTransform(1.6,0,0,1.6,ox*2,2*bodyY(oy+18)-28.8)
+ else g.setTransform(2,0,0,fitted?2.212:2,ox*2,bodyY(oy)*2)
  g.fillStyle=color(fill);g.fill(p)
  if(w){g.lineWidth=w;g.strokeStyle='#100f24';g.stroke(p)}
 }
@@ -54,12 +56,18 @@ for(let k of [0,1]){
 rod(k?col:ink,hip+side*3,y+36,knee,ky,k?9:11)
 rod(k?col:ink,knee,ky,foot,67-up,k?7:9)}
 rod(hero?'7297b8':prisoner?'ffad49':athlete?'da4382':bruiser?blue:side===1?navy:blue,knee-2,ky,foot-2,65-up,1.6)
-if(streetCast&&!cheer){
+if(fitted&&!cheer){
  rod(hero?'19283c':ink,knee-2,ky-1,knee+3,ky+1,1.6)
  rod(hero?'7798b0':prisoner?'ffb86a':'67466b',knee-2,ky+1,knee+2,ky+2,.8)
  rod(hero?'5f7791':prisoner?'d84423':'4c4867',hip+side*3-2,y+37,knee-2,ky-3,.7)
 }
 ox=foot;oy=67-up
+if(scientist){
+ path('18223a','M-5 -6 L2 -6 L5 -2 Q11 -1 10 4 L-5 4 Z',1.25)
+ path('3c5677','M-4 -4 L2 -4 L4 -1 L-4 1 Z')
+ rod('b7dceb',-4,2,9,2,1.5);rod(badge,-3,-3,0,-3,1.2)
+ return
+}
 if(cheer){
  rod(light,0,0,(knee-foot)*.8,(ky-oy)*.8,6.7)
  for(const f of [.52,.71])rod(team,(knee-foot)*f-3,(ky-oy)*f,(knee-foot)*f+3,(ky-oy)*f,1.3)
@@ -138,6 +146,17 @@ if(!hero){
  let bx=(fx-ex)/lower,by=(fy-ey)/lower
  function cuff(f,w,color,r){let q=fx-f*bx,z=fy-f*by;rod(color,q-w*by,z+w*bx,q+w*by,z-w*bx,r)}
  if(id===0){cuff(4.7,2.35,light,1.9);cuff(5.7,2,gold,.9)}
+ if(scientist){
+  cuff(5,2.45,ink,3.2);cuff(5.6,2.4,badge,1.4)
+  rod(ink,ax-2,ay+2,ax+2,ay+2,3.2)
+  rod(badge,ax-1.5,ay+2,ax+1.5,ay+2,1.4)
+  if(elite)rod(badge,ax-2,ay+5,ax+2,ay+5,1.2)
+  ox=fx;oy=fy
+  path('194479','M-4 -2 Q-3 -5 1 -4 L4 -3 Q6 1 3 4 L-2 4 L-4 2 Z',1.15)
+  path('57cbec','M-3 -2 L0 -4 L4 -2 L3 0 L0 2 L-3 0 Z')
+  rod('b9f8ff',0,-3,2,-2,1)
+  return
+ }
  if(cheer){cuff(5,2.5,team,3);cuff(5,2.6,trim,.9);rod(team,ax-2,ay,ax,ay+2,2)}
  if(worker){
   cuff(5,2.6,ink,3);cuff(5.5,2.5,vest,1.5)
@@ -231,12 +250,22 @@ path('353847','M'+(h-5)+' 33 L'+(h-1)+' 29 L'+(h+6)+' 29 L'+(h+8)+' 33 Z')
  path('e4ab5a','M-15 36 H-7 V38 H-15 Z M7 36 H12 V38 H7 Z')
  path(metal,'M0 34 H5 V38 H0 Z M-13 28 H-9 V35 H-13 Z M-16 26 H-6 V30 H-16 Z',.75)
 }else if(scientist){
-path('f4f7ff','M-11 18 L-4 14 L8 15 L12 22 L10 32 L13 44 L2 44 L0 39 L-2 44 L-16 44 L-10 32 Z',1.3)
+ const tail=-17+2*swing,hem=43+rise*1.5
+ path('f4f7ff',`M-11 18 L-4 14 L8 15 L12 22 L10 32 L13 44 L2 44 L0 39 L-2 44 L${tail} ${hem} L-10 32 Z`,1.3)
 path('277d89','M-4 16 L7 15 L4 29 Z')
 path('a0c5dc','M-7 16 L-3 16 L4 30 L-7 22 L-4 21 Z M7 16 L10 20 L5 29 Z')
 path(ink,'M6 25 L10 25 L10 31 L6 31 Z')
 path('fb4665','M7 22 L8 22 L8 27 L7 27 Z')
-path('a5cfdf','M-14 42 L1 40 L-2 44 L-15 44 Z')
+path('a0c5dc',`M${tail+1} ${hem-1} L-4 36 L-7 41 L-1 40 L-3 43 Z`)
+path('a0c5dc','M8 33 L10 42 L6 39 Z M-10 33 L0 31 L-6 35 Z')
+rod('536d88',2,29,1,42,.8)
+rod(badge,3,42,11,42,1.4)
+rod(ink,5,32,10,32,1)
+for(let j=0;j<3;j++)rod('45617b',3,31+j*3,3.5,31+j*3,1)
+ox+=swing
+path('182336','M-8 31 H-2 V39 H-8 Z',.7)
+path(badge,'M-7 32 H-3 V34 H-7 Z')
+path('d9faff','M-7 35 H-5 V38 H-7 Z M-4 35 H-3 V37 H-4 Z')
 }else if(prisoner){
 path('ff721b','M-11 19 L-6 15 L9 16 L10 36 L-11 37 Z')
 path(light,'M-4 16 L7 16 L3 23 Z')
@@ -402,7 +431,7 @@ path(skin,'M-4 10 Q-8 7 -7 12 L-4 14 Z',.7)
 if(woman)path(gold,'M-7 12 L-4 12 L-5 17 L-7 16 Z',.5)
 
 headLayer=false
-if(streetCast&&!headOnly){
+if(fitted&&!headOnly){
  ox=x;oy=y
  path('100f24','M-8 16 L-4 17 L3 19 L9 17 L6 20 L-3 19 Z')
  if(hero){

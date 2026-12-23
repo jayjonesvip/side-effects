@@ -9,6 +9,7 @@ function asset(path, mime) {
 
 const template = read('game.html')
   .replace('// STREET_SOURCE', () => read('street.js'))
+  .replace('// LAB_SOURCE', () => read('lab.js'))
   .replace('BLACK_OPS_LICENSE', () => read('../assets/OFL.txt'))
   .replace('BLACK_OPS_FONT', asset('assets/BlackOpsOne.ttf', 'font/ttf'))
   .replace('SPRITES', asset('src/sprites.webp', 'image/webp'))

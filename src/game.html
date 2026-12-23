@@ -789,65 +789,9 @@ function headquarters(t){
   label('DOWNTOWN CLEVELAND',120,387,8,cyan)
  }
 }
-function labBay(a,i){
- const steel='#4a7282',deep='#1b344d',lit='#d9ffff'
- rect(a,134,182,155,'#bfd6df')
- rect(a,136,181,149,'#deeef1')
- rect(a,142,180,6,'#a6c2cf')
- rect(a,149,181,2,lit)
- for(let j=0;j<4;j++){
-  let u=a+j*46
-  rect(u,151,1,135,'#90afbf');rect(u+1,151,1,135,white)
-  rect(u+4,155,2,2,'#85a1b3')
- }
- rect(a,235,182,11,'#5393ae');rect(a,247,182,2,'#84baca')
- rect(a,263,182,6,steel);rect(a,264,182,2,lit)
- // Observation glass and refrigerated specimen columns.
- let w=a+6
- rect(w,169,89,78,steel);rect(w+2,171,85,74,deep)
- rect(w+4,174,81,67,'#23506b')
- for(let j=0;j<3;j++){
-  let u=w+8+j*26
-  if(j===1&&i%2===0){
-   rect(u,179,21,49,'#102940')
-   for(let k=0;k<10;k++)rect(u+2,181+k*4,5+(k*13)%14,1,k%4?cyan:red)
-   continue
-  }
-  let fluid=(i+j)%3?'#58ffdf':'#ff7194'
-  rect(u+1,175,3,61,deep);rect(u+14,175,2,61,deep)
-  rect(u,182,20,48,'#112b49');rect(u+2,186,16,40,'#427792')
-  rect(u+4,188,12,36,'#182f53')
-  rect(u+3,188,2,36,lit);rect(u+15,188,1,36,cyan)
-  rect(u+2,185,16,2,fluid);rect(u+2,225,16,2,fluid)
-  let y=207+Math.sin(time*2+j)*2
-  rect(u+7,y-7,6,14,lit);rect(u+8,y-4,4,10,fluid);rect(u+7,y-8,6,3,steel)
-  for(let b=0;b<4;b++)rect(u+6+b*2,222-(time*9+b*13)%32,1,1,lit)
- }
- rect(w+4,230,81,10,'#376988');rect(w+4,230,81,2,lit)
- shape('#e2ffff29',w+5,174,w+42,174,w+9,240,w+5,240)
- shape('#e2ffff22',w+49,174,w+57,174,w+24,240,w+16,240)
- rect(w+43,171,3,72,steel);rect(w-2,245,93,3,'#f0fdff')
- rect(w,157,65,10,deep)
- hudLabel(i%2?'COLD STORAGE':'SERUM-9 LAB',w+33,165,7,lit,61)
- // Sliding isolation doors with illuminated badge readers.
- let d=a+105
- rect(d,164,66,126,steel);rect(d+2,166,62,124,deep)
- rect(d+4,168,58,16,'#153951')
- hudLabel('LAB '+String((i+101)%100).padStart(2,'0'),d+33,180,10,lit,49)
- for(let j=0;j<2;j++){
-  let u=d+4+j*30
-  rect(u,185,28,103,'#91b6c9');rect(u+2,187,24,98,'#c8e2e9')
-  rect(u+4,193,20,30,steel);rect(u+5,194,18,27,'#21445f')
-  rect(u+6,197,16,3,'#77eeff');rect(u+6,210,16,1,'#5498b4')
-  rect(u,235,28,11,'#5393ae');rect(u+1,274,26,10,'#759bb0')
- }
- rect(d+21,161,24,3,i%2?'#ff5262':'#4dffcc')
- rect(d-6,227,8,16,deep);rect(d-5,229,6,3,cyan)
- insignia(d+33,155,.48,'#276280')
- rect(a,287,182,5,deep);rect(a,288,182,1,'#9ddcea')
-}
+// LAB_SOURCE
 function corridor(){
- wash(0,136,'#1c354c','#577b90','#afcddb')
+ wash(0,136,'#0d192e','#365673','#92b4c7')
  for(let y of [44,93,120,133]){rect(0,y,240,2,'#35536b');rect(0,y+2,240,1,'#aacee3')}
  tiles(92,.82,(u,i)=>{
   let a=u+46
@@ -857,19 +801,35 @@ function corridor(){
    if(mid< -60||mid>300)continue
    let r=h===34?43:34
    shape('#27475f',mid-r,y,mid+r,y,mid+r-6,y+h,mid-r+6,y+h)
+   rect(mid-r+5,y+1,r*2-10,2,'#0f233c')
    c.save();c.shadowColor='#91faff';c.shadowBlur=18
+   if(i%3===1&&Math.sin(time*3.6+i)>.97)c.globalAlpha=.72
    for(let j=0;j<3;j++)rect(mid-r+8,y+4+j*(h-6)/3,2*r-16,Math.max(2,(h-9)/3),'#efffff')
    c.restore()
+   if(y===100){
+    rect(mid-20,120,40,8,'#263e58')
+    for(let k=-17;k<19;k+=3)rect(mid+k,121,1,6,'#6689a3')
+   }
   }
  })
  tiles(182,.78,labBay)
- wash(292,188,'#7193aa','#d4edf7','#94bbc9','#456079','#1e324b')
+ wash(292,188,'#325575','#97c2d5','#82a6c2','#304561','#15243d')
  // Reflect the actual moving walls and fluorescent fixtures in the tile.
- c.save();c.translate(0,292);c.scale(1,-.59);c.globalAlpha=.23
+ c.save();c.translate(0,292);c.scale(1,-.59);c.globalAlpha=.35
  c.drawImage(canvas,0,0,480,584,0,-292,240,292);c.restore()
  for(let y of [299,311,333,373,444]){
   rect(0,y,240,1,'#42617d55');rect(0,y+1,240,1,'#ffffff77')
  }
  tiles(53,.78,u=>line(u,292,u+(u-120)*1.8,480,'#466b8355'))
+ tiles(182,.78,(u,i)=>{
+  const col=labRooms[(i%6+6)%6][1]
+  streetGlow(u+54,322,49,32,col,.23)
+  for(let j=0;j<7;j++){
+   const x=u+113+j*9
+   shape('#192e48ad',x,294,x+4,294,x+7,298,x+3,298)
+  }
+  rect(u+6,296,88,1,col)
+  rect(u+5,335,92,1,'#d4fbff77')
+ })
  wash(344,136,'#16315400','#102638b5','#091729ef')
 }
