@@ -5,7 +5,10 @@ function createScore(ctx){
  const cues={}
  let playing=null,paused=null
  // Split the original continuous mix on the downbeats, after MP3 priming.
- const ready=ctx.decodeAudioData(Uint8Array.from(atob('RUST_BELT_AUDIO'),ch=>ch.charCodeAt(0)).buffer).then(track=>{
+ const ready=fetch('RUST_BELT_AUDIO').then(response=>{
+  if(!response.ok)throw Error('Music HTTP '+response.status)
+  return response.arrayBuffer()
+ }).then(bytes=>ctx.decodeAudioData(bytes)).then(track=>{
   const rate=track.sampleRate,pcm=track.getChannelData(0)
   const onset=pcm.findIndex(v=>Math.abs(v)>.012)/rate
   function cut(start,duration){

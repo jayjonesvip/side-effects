@@ -2979,11 +2979,11 @@ function labStaff(){
  }
  return palette
 }
-function beginMeridian(){
- boss=null;arrival=.001;x=260;enemy=7;hair=labStaff()
+function beginMeridian(retry=false){
+ boss=null;arrival=retry?0:.001;x=260;enemy=7;hair=labStaff()
  score=0;best=0
  try{best=Math.min(officeThreshold,Number(localStorage.labTechBest)||0)}catch{}
- sound(75,155,.8,'triangle')
+ if(!retry)sound(75,155,.8,'triangle')
 }
 function enterHQ(dt){
  const prior=arrival
@@ -3017,6 +3017,7 @@ function injector(a,step,pose=-1,fill=1){
  c.restore()
 }
 function beginDefeat(){
+ if(held)showMiss('TOO LATE')
  jabTime=jabTarget=0
  state='defeat';koTime=0;held=false;charge=0;fx=0;missTimer=0
  power='';uses=0
@@ -3342,6 +3343,8 @@ function fatalCues(t){
  }
 }
 function advanceDefeat(dt){
+ // Keep the boss choreography intact. The shorter street KO plays in 1.26s.
+ if(!boss)dt*=1.6
  let t=koTime;koTime+=dt
  if(boss)return fatalCues(t)
  if(t<.19&&koTime>=.19){sound(1180,160,.22,'sawtooth');noiseBurst(2600,640,.41,.32)}
@@ -3443,6 +3446,11 @@ function defeatScene(){
 
 let state='ready',score=0,x=194,charge=0,held=false,power='',uses=0,fx=0,kind='',victim=0,parts=[],cool=0,drop='',pickup=0,best=0,freeze=0
 let showTutorial=true,trial=1
+function training(){return showTutorial&&!rampage&&!inside&&!score&&!boss}
+let missText='',missLeft=0
+function showMiss(reason){
+ missText=reason;missLeft=.8
+}
 try{trial=Number(localStorage.meridianTrial)||1}catch{}
 const fileButton=document.querySelector('#file'),caseFile=document.querySelector('#caseFile')
 const chairLook=look(0,3,0)
@@ -3648,40 +3656,49 @@ function retryStage(){
  held=false;boss=null;toastStart=-10;firstVialPending=true
  parts=[];streaks=[];pools=[];power=kind=drop=queuedVial=''
  lastStaff=-1
+ state='run'
  if(inside){
-  state='run';exitTime=null
   if(executiveFloor)enterExecutiveFloor()
-  else beginMeridian()
+  else beginMeridian(true)
   document.querySelector('#pause').hidden=false
  }else{
-  state='ready';x=194;enemy=rollEnemy();hair=pickHair(enemy)
+  enemy=rollEnemy();hair=pickHair(enemy)
  }
 }
 function enableAudio(){
  try{ac??=new AudioContext();ac.resume();ambience??=createAmbience(ac);music??=createScore(ac)}catch{}
 }
 function start(){
+if(!loading.hidden)return
+// Consume the skip press. Its matching release must never throw a jab.
+if(state==='defeat'){finishDefeat();return}
+if(state==='reviving'){advanceRevival(1.32);return}
 if(['office','executive','decision','ending'].includes(state))return
-if(state==='paused'||arrival||powerFile.open||caseFile.open||state==='defeat'||state==='reviving'||held||cool>0)return
+if(state==='paused'||arrival||powerFile.open||caseFile.open||held||cool>0)return
 if(boss&&state!=='dead'&&(boss.phase==='ash'||boss.phase==='intro'&&boss.age<2.55))return
 const firstPress=state==='ready'
 enableAudio()
 if(state==='dead'){
+ missLeft=0
  if(boss&&!rampage)retryBoss()
  else retryStage()
- if(inside||boss){
-  syncAmbience();btn.setAttribute('aria-label','Attack (hold to charge)')
-  return
+ // Resume at the encounter, without repeating entrances or transformations.
+ exitTime=null
+ if(boss){
+  x=boss.chair?168:175
+  if(boss.chair&&pickup){pickup=0;power=drop;uses=rarity[drop]+1;toastStart=time}
+  bossPhase('walk')
+ }else{
+  x=executiveFloor?172:inside?199:146
  }
-}
-if(state==='ready'){
+}else if(state==='ready'){
  boss=null
  firstVialPending=true
  exitTime=0
  noiseBurst(1150,4200,.52,.066)
 }
-state='run';syncAmbience();btn.setAttribute('aria-label','Attack (hold to charge)')
-if(firstPress)return
+state='run';syncAmbience()
+if(firstPress&&!training())return
 held=true;charge=0;sound(140,420,.34,'triangle')}
 function release(){
 if(!held)return
@@ -3689,12 +3706,17 @@ if(boss&&boss.phase!=='walk'){held=false;charge=0;return}
 if(fin>0||pickup>0||guardHit){held=false;charge=0;return}
 held=false
 let full=charge>=1;charge=0
-if(!full){quickPunch();return}
-if(showTutorial){showTutorial=false;try{localStorage.rushAttackLearned='1'}catch{}}
+if(!full){
+ if(x>126||training())showMiss('NOT CHARGED')
+ // A tap to open the doors shouldn't lock the player out of their first hold.
+ if(training()&&exitTime<exitDuration)return
+ quickPunch();return
+}
 cool=.22;fx=.24;kind='miss';missedPower=''
 if(!power||x>range())sound(280,45,.15,'sawtooth')
 music?.duck()
 if(x>range()){
+ showMiss('TOO EARLY')
  if(!power){missTimer=.5;fx=0;noiseBurst(620,3500,.24,.18)}
  else if(power==='SPEED'||power==='ACID'||power==='BREATH'||power==='MICRO'||power==='CLAW'){
   missedPower=power
@@ -3704,6 +3726,8 @@ if(x>range()){
  return
 }
 missTimer=0
+missLeft=0
+if(training()){showTutorial=false;try{localStorage.rushAttackLearned='1'}catch{}}
 if(boss){hitBoss();return}
 if(tactic==='elite'||(tactic==='armor'&&!power)){breakGuard();return}
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
@@ -3740,6 +3764,7 @@ if(state==='paused')state=beforePause
 else{beforePause=state;state='paused';held=false;charge=0}
 syncAmbience()}
 let btn=document.querySelector('#attack')
+const cue=document.querySelector('#cue')
 let vialTint=0
 function drawChargeMeters(){
  const mix=(blue,red)=>Math.round(blue+(red-blue)*vialTint)
@@ -3763,7 +3788,7 @@ function drawChargeMeters(){
 btn.onpointerdown=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);start()}
 btn.onpointerup=release;btn.onpointercancel=()=>{held=false;charge=0}
 document.querySelector('#pause').onclick=pause
-onkeydown=e=>{if(e.repeat||powerFile.open||caseFile.open||issue.open||state==='executive')return;if(e.code==='Space'){e.preventDefault();start()}if(e.code==='KeyP'||e.code==='Escape')pause()}
+onkeydown=e=>{if(!loading.hidden||e.repeat||powerFile.open||caseFile.open||issue.open||state==='executive')return;if(e.code==='Space'){e.preventDefault();start()}if(e.code==='KeyP'||e.code==='Escape')pause()}
 onkeyup=e=>{if(e.code==='Space')release()}
 onblur=()=>{if(state==='run')pause()}
 oncontextmenu=e=>e.preventDefault()
@@ -3827,6 +3852,7 @@ function drawSpeedLines(){
 function update(dt){
  vialTint=Math.max(0,Math.min(1,vialTint+(power?dt:-dt)/.18))
 if(state==='paused')return
+missLeft=Math.max(0,missLeft-dt)
 if(state==='defeat'){advanceDefeat(dt);return}
 if(state==='reviving'){advanceRevival(dt);return}
 if(freeze>0){freeze-=dt;return}
@@ -3869,7 +3895,12 @@ if(kind==='CLAW'&&last>.99&&fin<=.99){fin=.979;freeze=.048}
 if(jabTime)advanceJab(dt)
 if(goonDown&&fin<=0&&fx<=0){nextGoon();return}
 let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?(executiveFloor?goonPace():35*speed()):0
-if(held&&charge<1){charge=Math.min(1,charge+dt/.38);if(charge===1)sound(650,980,.12)}
+if(held&&charge<1){
+ // Pace the tutorial meter with the approach so RELEASE always connects.
+ const limit=training()?Math.min(1,Math.max(0,(194-x)/(194-126))):1
+ charge=Math.min(limit,charge+dt/.38)
+ if(charge===1)sound(650,980,.12)
+}
 if(pickup>0){
 let last=pickup;pickup=Math.max(0,pickup-dt)
 if(last>1.5&&pickup<=1.5)sound(470,1350,.37,'sine')
@@ -3891,7 +3922,7 @@ if(state==='run'&&(rampage?score%16===15:score===stageGoal())&&fin<=0&&pickup<=0
  meetBoss()
  return
 }
-if(moving){
+if(moving&&!(training()&&x<=105)){
 // Follow ground travel at walking speed, limiting cadence as encounters accelerate.
 const prevFoot=Math.floor(heroStride/6)
 heroStride=(heroStride+dt*Math.min(15,v*.61*6/14))%12
@@ -4380,8 +4411,13 @@ btn.classList.toggle('pressed',held)
 btn.classList.toggle('vial',!!power)
 btn.classList.toggle('last',!!power&&uses===1)
 btn.classList.toggle('charged',held&&charge>=1)
+const hint=training()&&(state==='ready'||state==='run')?(charge>=1?'RELEASE':'HOLD'):''
+if(cue.textContent!==hint)cue.textContent=hint
+const skipping=state==='defeat'||state==='reviving'
+const action=hint||(skipping?'Skip animation':state==='dead'?'Retry':state==='ready'?'Press to start':'Attack (hold to charge)')
+if(btn.getAttribute('aria-label')!==action)btn.setAttribute('aria-label',action)
 if(state==='paused'){oddsPanel();return}
-if(hasRevival&&state==='run')revivalHud()
+if(hasRevival&&state==='run'&&!missLeft)revivalHud()
 if(state==='dead'&&rampage){
  rect(0,0,240,480,'#10091666');rect(14,58,212,130,ink);rect(14,58,212,3,red)
  hudLabel('RAMPAGE OVER',120,89,21,red,192)
@@ -4409,7 +4445,7 @@ label('Memory suppression failed.',120,207,10)
 label('“Candice. Tommy. Becca.”',120,221,10)
 rect(23,232,194,22,'#292440')
 hudLabel(executiveFloor?'RETRY EXECUTIVE FLOOR  •  0/'+goonCount:inside?'RETRY MERIDIAN  •  0/'+officeThreshold:'HOLD BUTTON TO RETRY',120,247,11,gold,184)}
-if(state==='ready'){
+if(state==='ready'&&!training()){
  c.save()
  c.shadowColor='#008bff'
  c.shadowBlur=12+6*Math.sin(time*3)
@@ -4417,9 +4453,16 @@ if(state==='ready'){
  c.shadowColor='#41eaff';c.shadowBlur=4
  hudLabel('PRESS TO START',120,366,17,'#efffff',195)
  c.restore()
-}else if(showTutorial&&state==='run'&&!hasRevival){
- rect(16,350,208,17,ink)
- label('Press and hold, then release to attack',120,362,10)
+}else if(skipping){
+ rect(66,366,108,17,ink)
+ hudLabel('PRESS TO SKIP',120,378,10,gold,99)
+}
+if(missLeft>0&&(state==='run'||state==='defeat')){
+ c.save();c.globalAlpha=Math.min(1,missLeft*5)
+ const y=337+Math.round(4*Math.max(0,missLeft*8-5.4))
+ rect(62,y,116,21,ink)
+ hudLabel(missText,120,y+15,13,gold,108)
+ c.restore()
 }
 drawChargeMeters()
 }
@@ -4430,7 +4473,16 @@ if(mode==='offer'){
  showOffer()
 }
 // COLLECTION_SOURCE
-sheet.onload=()=>typeReady.then(()=>{prepareCollection();requestAnimationFrame(frame)})
+Promise.all([loadSprites(),typeReady]).then(()=>{
+ prepareCollection();draw()
+ bar.value=100;loading.hidden=true
+ document.querySelector('main').inert=false
+ requestAnimationFrame(frame)
+}).catch(error=>{
+ console.error(error)
+ loading.querySelector('label').textContent='COULD NOT LOAD GAME'
+ loading.querySelector('a').hidden=false
+})
 </script></body></html>
 
 
