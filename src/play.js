@@ -1861,7 +1861,7 @@ function oddsPanel(){
   label('Retry here with zero Lab Tech KOs.',120,194,10)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),87,'ENEMY','CHANCE',false)
-  label('Rushers: hold on ! and release on NOW.',120,188,9,gold)
+  label('Strike when the button glows white.',120,188,9,gold)
   label('Vests block one punch. Powers bypass them.',120,201,9)
   label('Beat '+hqThreshold+' hunters to face Blue Monster.',120,214,9,white)
  }
@@ -1889,7 +1889,7 @@ function quickPunch(){
  missTimer=fx=0
  noiseBurst(900,3800,.09,.14)
  // Even with a vial equipped, a partial charge is a physical punch.
- jabTarget=x<=jabReach()?x:0
+ jabTarget=x<=punchReach?x:0
  jabTime=0.001
 }
 function advanceJab(dt){
@@ -1941,7 +1941,7 @@ function drawJab(){
  }
  c.restore()
 }
-let queuedVial='',missTimer=0,rushTravel=0
+let queuedVial='',missTimer=0
 function stepPunch(last){
  let before=strikeTime-last,t=strikeTime-fin
  if(before<.14&&t>=.14)noiseBurst(700,5900,.16,.29)
@@ -1968,10 +1968,6 @@ function punchFlight(t){
  let d=t-contact,k=Math.max(0,d),idx=previous
  let n=d<0?cast[idx].walk:cast[idx].fall+Math.min(7,Math.floor(k*23))
  let u=victim+315*k+116*k*k,h=285-419*k+1190*k*k
- if(d<0&&rushTravel){
-  u+=rushTravel*(1-t/contact)
-  motionLines(u,'#ffe38e')
- }
  let rot=4.3*k
  if(k>.395){let bounce=k-.395;h=305-89*bounce+760*bounce*bounce;rot=1.63-.12*Math.sin(bounce*28)}
  c.save()
@@ -2249,9 +2245,7 @@ let enemy=rollEnemy(),previous=enemy,koTime=0
 let hair=pickHair(enemy),previousHair=hair
 // Only one special behavior per Story opponent. Score counts completed KOs.
 let tactic='',tell=0,guardHit=null
-const rushWarning=.70,feintWarning=.59
-function rushing(){return tactic==='rush'&&tell>rushWarning}
-function jabReach(){return rushing()?132:126}
+const punchReach=126,feintWarning=.59
 function planOpponent(){
  tactic='';tell=0
  if(rampage||executiveFloor||score>=stageGoal())return
@@ -2261,26 +2255,16 @@ function planOpponent(){
    tactic='elite'
    for(const [base,color] of [[0xf4f7ff,0x242339],[0xf4f9ff,0x202137],[0xb3ccdc,0x48506a],[0xa0c5dc,0x555f7d],[0xa5cfdf,0x393951],[0x277d89,0xbf1b39]])hair.set(base,color)
   }else if(roll<.30)tactic='fake'
- }else if(score>=15){
-  const roll=Math.random()
-  if(roll<.18)tactic='rush'
-  else if(score>=35&&roll<.38)tactic='armor'
- }
+ }else if(score>=35&&Math.random()<.20)tactic='armor'
 }
 function advanceHunter(dt,v){
- if(tactic!=='rush'&&tactic!=='fake'){x-=dt*v;return}
- const rush=tactic==='rush',start=rush?179:147,wait=rush?rushWarning:feintWarning
- if(!tell&&x>start){x-=dt*v;return}
- if(!tell)sound(rush?220:610,rush?570:320,.15,'triangle')
+ if(tactic!=='fake'||(!tell&&x>147)){x-=dt*v;return}
+ if(!tell)sound(610,320,.15,'triangle')
  tell+=dt
- if(tell<=wait){
-  x=start+(rush?4:22)*easeExit(tell/(rush?.25:.37))
-  foeStride=rush?2:7.5-Math.min(tell,.37)*9
- }else{
-  const pace=rush?Math.min(112,v*1.4):v
-  x-=dt*pace
-  if(rush)foeStride=(foeStride+dt*5)%12
- }
+ if(tell<=feintWarning){
+  x=147+22*easeExit(tell/.37)
+  foeStride=7.5-Math.min(tell,.37)*9
+ }else x-=dt*v
 }
 function motionLines(a,col){
  for(let j=0;j<9;j++){
@@ -2289,25 +2273,16 @@ function motionLines(a,col){
  }
 }
 function drawHunter(step){
- const rush=tactic==='rush',feint=tactic==='fake'
- const waiting=tell>0&&tell<=(rush?rushWarning:feintWarning)
+ const waiting=tactic==='fake'&&tell>0&&tell<=feintWarning
  if(waiting){
-  const a=x-(rush?17:0),y=231+Math.sin(time*18)*1.4
-  for(const size of [10,8])ribbon(size===10?ink:rush?gold:cyan,0,a-size,y,a,y-size,a+size,y,a,y+size)
+  const a=x,y=231+Math.sin(time*18)*1.4
+  for(const size of [10,8])ribbon(size===10?ink:cyan,0,a-size,y,a,y-size,a+size,y,a,y+size)
   hudLabel('!',a,y+4,11,ink,8)
- }else if(rushing()){
-  motionLines(x,'#ffe38e')
-  if(releaseReady()){
-   const green='#80ffad'
-   rect(x-22,213,44,18,ink)
-   hudLabel('NOW',x,226,12,green,39)
-   shape(green,x-5,231,x+5,231,x,236)
-  }
  }
  c.save()
- if(tell){
+ if(waiting){
   c.translate(x,321)
-  c.rotate(rush?(waiting?-.29*easeExit(tell/.3):-.16):feint&&waiting?.15*Math.sin(tell*5.3):0)
+  c.rotate(.15*Math.sin(tell*5.3))
   c.translate(-x,-321)
  }
  sprite(cast[enemy].walk+step,x,321,true,1,hair)
@@ -3740,8 +3715,7 @@ function range(key=power){
  if(elemental(key)||key==='LASER'||key==='SPIKE'||key==='METAL'||key==='SWARM'||key==='VOID'||key==='VENOM'||key==='SHADOW')return 240 // right edge of the playfield
  if(key==='SPEED'||key==='ACID'||key==='BREATH'||key==='MICRO')return 168
  if(key==='CLAW')return 196
- // A committed rusher will run into the windup of a charged punch.
- return rushing()?183:126
+ return punchReach
 }
 let exitTime=0
 const exitDuration=1.38
@@ -3849,7 +3823,7 @@ if(!attackAvailable()){held=false;charge=0;return}
 held=false
 let full=charge>=1;charge=0
 if(!full){
- if(x>jabReach()||training())showMiss('NOT CHARGED')
+ if(x>punchReach||training())showMiss('NOT CHARGED')
  // A tap to open the doors shouldn't lock the player out of their first hold.
  if(training()&&exitTime<exitDuration)return
  quickPunch();return
@@ -3878,9 +3852,6 @@ if(kind==='VENOM')poisonEnemy()
 ambience?.duck()
 recordBest()
 if(kind==='punch'){
- // Carry the sprint through to contact instead of stretching Jack's reach.
- rushTravel=rushing()?Math.max(0,victim-126):0
- victim-=rushTravel
  fin=strikeTime;fx=0;freeze=0;queuedVial=executiveFloor?'':rollVial()
  sound(85,240,.18,'triangle')
 }else{
