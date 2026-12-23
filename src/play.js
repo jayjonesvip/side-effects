@@ -1,11 +1,11 @@
 const rakePoses=[[-3,4,-3,-15,38,-9,32,-0.3],[-4,5,-4,-17,37,-14,28,-0.65],[-6,6,-5,-19,35,-17,22,-1],[-6,7,-5,-20,31,-15,16,-1.17],[-3,6,-4,-17,27,-8,12,-1.06],[0,4,-2,-11,22,1,9,-0.76],[3,1,0,1,17,16,9,-0.52],[6,0,3,14,15,28,12,-0.28],[9,1,5,22,22,37,21,-0.06],[11,3,6,25,32,40,34,0.25],[12,5,7,22,41,37,46,0.55],[12,7,7,16,46,27,55,0.88],[11,8,7,9,49,15,60,1.11],[10,8,6,2,48,6,59,1.17],[9,7,5,-4,47,1,56,1.01],[8,6,4,-8,45,-3,53,0.78],[6,5,3,-10,44,-1,48,0.5],[4,4,2,-11,43,0,43,0.32],[2,3,1,-11,42,0,38,0.15],[1,1,0,-10,41,0,33,-0.1]]
-const powers=['ICE','FIRE','BOLT','SPEED','LASER','SPIKE','ACID','CLAW','METAL','BREATH','MICRO','SWARM','VOID']
+const powers=['ICE','FIRE','BOLT','SPEED','LASER','SPIKE','ACID','CLAW','METAL','BREATH','MICRO','SWARM','VOID','VENOM']
 const names={
  punch:'SERUM FIST',SPEED:'IMPACT DASH',FIRE:'FIRE BURST',ICE:'FREEZE RUSH',
- LASER:'SEARING SIGHT',SPIKE:'TIMBER SPIKE',ACID:'ACID HEAVE',BREATH:'STORM EXHALE',MICRO:'MICROWAVE BREATH',SWARM:'BUG SWARM',VOID:'BLACK HOLE',
+ LASER:'SEARING SIGHT',SPIKE:'TIMBER SPIKE',ACID:'ACID HEAVE',BREATH:'STORM EXHALE',MICRO:'MICROWAVE BREATH',SWARM:'BUG SWARM',VOID:'BLACK HOLE',VENOM:'VENOM STRIKE',
  BOLT:'SHOCK FINGERS',METAL:'STEEL SPIKES',CLAW:'RAZOR SWIPE'
 }
-const colors={VOID:'#ba85ff',SWARM:'#ffce36',MICRO:'#ff538d',METAL:'#b8ddff',BREATH:'#64ffe2',CLAW:'#ff932d',ACID:'#9aff12',SPIKE:'#ffbc62',ICE:'#77deff',FIRE:'#ff812d',BOLT:'#c098ff',LASER:'#ff5270',SPEED:cyan}
+const colors={VENOM:'#ffee31',VOID:'#ba85ff',SWARM:'#ffce36',MICRO:'#ff538d',METAL:'#b8ddff',BREATH:'#64ffe2',CLAW:'#ff932d',ACID:'#9aff12',SPIKE:'#ffbc62',ICE:'#77deff',FIRE:'#ff812d',BOLT:'#c098ff',LASER:'#ff5270',SPEED:cyan}
 const outfits=new Map()
 const hoodieTones=new Map([
  [0x181a25,0],[0x161824,0],[0x171924,0],[0x252733,1],
@@ -89,7 +89,7 @@ function outfit(n,p){
  else ctx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
  let frame=ctx.getImageData(0,0,224,152),d=frame.data
  let eyeX=0,eyeY=0
- let tones={VOID:[0x090715,0x281950,0x8d44e6,0xdcbaff],SWARM:[0x0b0916,0x342633,0xe9a51b,0xffe672],MICRO:[0x29132e,0x721b48,0xff4376,0xffc558],METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
+ let tones={VENOM:[0x071b21,0x195444,0x92ce35,0xffee31],VOID:[0x090715,0x281950,0x8d44e6,0xdcbaff],SWARM:[0x0b0916,0x342633,0xe9a51b,0xffe672],MICRO:[0x29132e,0x721b48,0xff4376,0xffc558],METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
  for(let i=0;i<d.length;i+=4){
  if(!d[i+3])continue
  let r=d[i],g=d[i+1],b=d[i+2]
@@ -167,7 +167,7 @@ function serumFist(x,y,strength){
  }
  c.restore()
 }
-function heroForm(n,x,activePower=power){
+function heroForm(n,x,activePower=power,spit=0){
  let change=pickup>0&&pickup<=1.15
  let bend=change?Math.min(1,(1.15-pickup)/.26,Math.max(0,(pickup-.24)/.34)):0
  if(change)n=bend>0?39+Math.ceil(8*bend):12
@@ -217,6 +217,7 @@ function heroForm(n,x,activePower=power){
   for(let j=-1;j<=1;j++)ribbon('#284867',1.6,wrist-1,y+j*3,wrist+5,y+j*3)
   if(held)aura(wrist+5,y,5+charge*11,cyan)
  }
+ if(p==='VENOM')cobra(hx,hy,spit)
  if(p==='VOID'&&!change&&n<143){
   c.save()
   c.shadowColor='#aa55ff';c.shadowBlur=5
@@ -515,6 +516,21 @@ function renderPower(key){
    hit(t+.15,.86)
   }
   hit(.88,.85)
+ }else if(key==='VENOM'){
+  air(0,.49,4900,8700,.55,.06,-.5,-.3,2)
+  for(const t of [.115,.147]){
+   air(t,.22,1550,5900,.76,.015,-.48,.52)
+   voice(t,.15,660,135,.14,.004,-.45,.5,0,1.2)
+  }
+  air(.27,.28,3100,320,.83,.005,.4)
+  for(let j=0;j<19;j++){
+   const t=.31+j*.027,f=125+j*19+rand()*70
+   voice(t,.082,f,f*2.35,.092,.01,.34,.38,0,.42)
+  }
+  voice(.44,.4,96,370,.16,.09,.32,.36,0,1.7)
+  hit(.85,1.25)
+  air(.85,.42,7200,465,.91,.001,.4)
+  for(let i=0;i<20;i++)voice(.89+rand()*.35,.062,680+rand()*340,125,.077,.001,rand()-.45)
  }else if(key==='VOID'){
   // Jaw clicks, a rising suction sound, then a low gulp and a closing snap.
   for(const t of [.04,.114]){
@@ -1081,17 +1097,21 @@ function stake(x,y,scale=1){
 const bloodTones=['#620c24','#9e0621','#c80b24','#e91b2c','#ff3938']
 function bloodBurst(move,x){
  // Angles follow the strike. Stagger emission so the spray follows through.
- function spray(count,delay,ox,y,angle,spread,speed,duration){
+ function spray(count,delay,ox,y,angle,spread,speed,duration,venom=false){
   for(let i=0;i<count;i++){
    const a=angle+(Math.random()-.5)*spread,v=speed*(.26+.74*Math.random())
    const vy=v*Math.sin(a),floor=319+Math.random()*9
    const land=(Math.sqrt(vy*vy+620*2*(floor-y))-vy)/620
    const wait=delay+duration*Math.random()
    parts.push({spray:true,x:x+ox,y,vx:v*Math.cos(a),vy,floor,land,age:-wait,
-    s:i%8===0?2.4: .5+Math.random()*1.1,color:bloodTones[i%5],life:wait+land+1.6})
+    s:i%8===0?2.4: .5+Math.random()*1.1,venom,color:venom?['#fff85f','#ffca09','#ffed13'][i%3]:bloodTones[i%5],life:wait+land+1.6})
   }
  }
- if(move==='SWARM'){
+ if(move==='VENOM'){
+  spray(20,.27,-9,267,-1.45,3,94,.11,true)
+  spray(57,.85,0,284,-1.56,5.8,230,.035)
+  spray(68,.85,0,273,-1.56,5.4,197,.06,true)
+ }else if(move==='SWARM'){
   for(let i=0;i<6;i++)spray(12,.26+i*.065,0,262+i*9,-1.6,4.1,95,.08)
  }else if(move==='METAL'){
   for(let j=0;j<3;j++){
@@ -1122,9 +1142,9 @@ function drawBlood(a){
  const y=a.y+a.vy*t+310*t*t
  if(a.age>=a.land){
   const d=a.age-a.land,s=a.s*Math.min(1,a.life*2)
-  blob(x,a.floor,s*(1.5+Math.min(.9,d*9)),s*.64,'#790d26')
+  blob(x,a.floor,s*(1.5+Math.min(.9,d*9)),s*.64,a.venom?'#de9e05':'#790d26')
   if(s>1.4){
-   blob(x-1,a.floor-.4,s,.45,'#d92031')
+   blob(x-1,a.floor-.4,s,.45,a.venom?'#fff462':'#d92031')
    if(d<.2)for(const side of [-1,1])disc(x+side*d*41,a.floor-230*d*(.2-d),1,a.color)
   }
   return
@@ -1133,7 +1153,7 @@ function drawBlood(a){
  ribbon(a.color,a.s*1.55,x-a.vx*tail,y-(a.vy+620*t)*tail+310*tail*tail,x,y)
  if(a.s>1.3){
   blob(x,y,a.s,a.s,a.color)
-  rect(x-1,y-1,1,.75,'#ff8580')
+  rect(x-1,y-1,1,.75,a.venom?'#fffde0':'#ff8580')
  }
 }
 function spikeHeight(idx){return idx===2?270:idx===5?271:idx===3?268:267}
@@ -1218,6 +1238,132 @@ function crumble(t){
  }
  piece(0,-31,0,-5,.03,1.5,()=>ribbon(white,3,-3,-12,1,3,0,11))
  piece(-3,-55,10,-13,.077,1.32,()=>{c.translate(3,55);skull()})
+}
+function cobra(hx,hy,open){
+ c.save();c.translate(hx,hy)
+ function patch(color,d,width=0){
+  const path=new Path2D(d)
+  if(width){c.lineJoin='round';c.strokeStyle=ink;c.lineWidth=width;c.stroke(path)}
+  c.fillStyle=color;c.fill(path)
+ }
+ // The hood stays planted at the collar as the snout lunges.
+ c.save();c.scale(1+open*.13,1)
+ patch('#24613b','M-3 21 Q-23 12 -20 -1 Q-16 -15 0 -9 Q13 -4 10 16 L6 22Z',3)
+ patch('#8cbf30','M-17 9 Q-24 -7 -7 -9 L-1 -7 Q-18 -6 -17 9')
+ patch('#0d2423','M-15 -2 Q-6 -8 -4 4 L-3 16 Q-15 12 -15 -2')
+ blob(-10,3,4,5,'#ffdc24');blob(-9,3,2.3,3.6,ink)
+ patch('#ffcf48','M-5 5 L9 4 L6 21 L-1 20Z',2)
+ for(let i=0;i<4;i++)ribbon('#925725',1,-4+i,9+i*3,7,10+i*3)
+ c.restore()
+ c.translate(open*6,-open*3)
+ patch('#31132b','M-4 3 L16 4 L14 13 L0 13Z',2)
+ c.save();c.translate(0,6);c.rotate(.55*open)
+ patch('#ebbd43','M-4 -2 Q1 7 16 1 Q15 8 2 7 L-4 4Z',2)
+ if(!open){
+  const reach=Math.max(0,Math.sin(time*8))*9
+  if(reach>1){
+   const tip=15+reach,y=3+Math.sin(time*28)*2
+   ribbon('#fa3961',1.4,13,2,tip,y,tip+4,y-2)
+   ribbon('#fa3961',1,tip,y,tip+4,y+2)
+  }
+ }
+ c.restore()
+ for(const x of [8,15]){
+  const tip=10+open*6
+  ribbon(ink,0,x-3,5,x+3,5,x,tip+1)
+  ribbon(white,0,x-2,6,x+2,6,x,tip)
+ }
+ patch('#75b832','M-7 4 Q-10 -7 3 -7 Q9 -7 12 -3 L18 0 Q21 2 17 6 L5 6 L-3 9Z',2.4)
+ patch('#bfea55','M-6 -1 Q-3 -9 8 -5 L15 0 L7 -2Z')
+ patch('#123327','M-7 1 L6 4 L2 7 L-5 6Z')
+ patch(ink,'M-4 -4 L9 0 Q4 8 -1 3Z')
+ c.shadowColor='#ffcc00';c.shadowBlur=5
+ patch('#fff22d','M0 -1 L7 1 Q2 6 0 -1')
+ c.shadowBlur=0;ribbon(ink,1,3,0,3.5,3)
+ blob(15,2,1.2,.8,ink)
+ c.restore()
+}
+const poisoned=document.createElement('canvas')
+poisoned.width=224;poisoned.height=152
+function poisonEnemy(){
+ const g=poisoned.getContext('2d')
+ g.clearRect(0,0,224,152)
+ g.drawImage(enemyFrame(cast[previous].walk,previousHair),0,0)
+ const frame=g.getImageData(0,0,224,152),d=frame.data
+ for(let i=0;i<d.length;i+=4){
+  const l=.36*d[i]+.54*d[i+1]+.1*d[i+2]
+  d[i]=l*1.46;d[i+1]=l*1.32;d[i+2]=12+l*.08
+ }
+ g.putImageData(frame,0,0)
+}
+function venomShoes(a,id,palette){
+ shadow(a)
+ const img=enemyFrame(cast[id].walk,palette)
+ for(const side of [-1,1]){
+  c.save();c.translate(a+side*9,side===1?321:319);c.scale(-.86,1)
+  c.drawImage(img,44,130,80,17,-19,-7,40,8.5)
+  blob(-1,-7,5,1.6,ink);blob(-1,-7,3.3,.7,'#974124')
+  c.restore()
+ }
+}
+function venomVictim(t,a){
+ if(t>=.85){
+  venomShoes(a,previous,previousHair)
+  impactWave(a,280,'#ffdf25',t-.85,43)
+  return
+ }
+ shadow(a)
+ const toxin=voidEase((t-.26)/.37),grab=voidEase((t-.29)/.15)
+ const swell=voidEase((t-.44)/.41)*(1+.055*Math.sin(57*t))
+ c.save();c.translate(a+toxin*1.1*Math.sin(t*85),321)
+ c.scale(1+.6*swell,1+.11*swell)
+ c.save();c.scale(-1,1)
+ c.drawImage(enemyFrame(cast[previous].walk,previousHair),-40,-72,112,76)
+ c.globalAlpha=toxin;c.drawImage(poisoned,-40,-72,112,76)
+ c.restore()
+ if(grab){
+  for(const side of [-1,1]){
+   const x=side*10,y=-27-grab*5
+   limb(side*6,-37,x,y,5,'#473226')
+   limb(x,y,-6+side*3,-32-grab*11,4.6,'#cb9828')
+   blob(-6+side*3,-32-grab*11,3.8,3.2,'#ffe246')
+  }
+  c.save();c.beginPath();c.rect(-22,-55,45,40*toxin);c.clip()
+  for(const s of [-1,1]){
+   ribbon('#211425',1.15,-6,-52,-6+s*6,-48,-6+s*5,-44,s*5,-38,s*3,-34,s*6,-25)
+   ribbon(ink,.8,s*5,-38,s*8,-35,s*9,-30)
+   ribbon(ink,.8,-6+s*6,-48,-6+s*8,-51)
+  }
+  c.restore()
+  const r=grab*(1.7+2*swell)
+  for(const side of [-1,1]){
+   const x=-9+side*3.6
+   blob(x,-54,r+.6,r+.6,ink);blob(x,-54,r,r,white);blob(x-1,-54,1.1,1.1,'#8d1222')
+  }
+ }
+ c.restore()
+}
+function venomStrike(t,target,kill){
+ const open=voidEase(t/.12)*(1-voidEase((t-.38)/.17))
+ heroForm(12,50,'VENOM',open)
+ if(kill)venomVictim(t,target)
+ if(t<.12||t>.54)return
+ const head=Math.min(1,(t-.12)/.15),tail=Math.max(0,(t-.38)/.16)
+ const hitY=kill?267:boss.chair||boss.rock?225:270
+ for(const side of [-1,1]){
+  const sx=67.5+open*6+side*3.5,sy=268+3*open
+  c.save();c.beginPath()
+  for(let j=0;j<=36;j++){
+   const u=tail+(head-tail)*j/36
+   const y=sy+(hitY-sy)*u+Math.sin(Math.PI*u)*(-8+side*5)+Math.sin(20*u-t*58)*.85+side*2*u
+   c.lineTo(sx+(target-9-sx)*u,y)
+  }
+  c.lineCap='round';c.shadowColor='#ffad00';c.shadowBlur=5
+  for(const [w,col] of [[3.6,'#e28c00'],[2.6,'#ffeb00'],[.9,'#ffffb2']]){
+   c.strokeStyle=col;c.lineWidth=w;c.stroke()
+  }
+  c.restore()
+ }
 }
 function voidEase(u){
  u=Math.min(1,Math.max(0,u))
@@ -1521,8 +1667,8 @@ function remnants(){
 }
 
 const rewards=[
- ['SPEED',1,15],['FIRE',1,15],['ICE',2,9],['LASER',2,9],
- ['SPIKE',3,8],['ACID',3,8],['BREATH',3,7],['MICRO',4,6],['BOLT',4,6],['METAL',4,5],['CLAW',5,4],['SWARM',5,4],['VOID',5,4]
+ ['SPEED',1,13],['FIRE',1,13],['ICE',2,8],['LASER',2,8],
+ ['SPIKE',3,8],['ACID',3,7],['BREATH',3,7],['VENOM',3,7],['MICRO',4,6],['BOLT',4,6],['METAL',4,5],['CLAW',5,4],['SWARM',5,4],['VOID',5,4]
 ]
 const rarity=Object.fromEntries(rewards.map(([key,rank])=>[key,rank]))
 const firstVialChance=.50,vialChance=.33
@@ -1569,9 +1715,9 @@ function oddsPanel(){
   label('Retry here with zero Lab Tech KOs.',120,194,10)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),87,'ENEMY','CHANCE',false)
-  label('Beat '+hqThreshold+' hunters to face Blue Monster.',120,240,9,white)
+  label('Beat '+hqThreshold+' hunters to face Blue Monster.',120,222,9,white)
  }
- table(rewards,251,'POWER','PER VIAL',true)
+ table(rewards,240,'POWER','PER VIAL',true)
  hudLabel(names.punch,22,423,10,serumBlue,79,'left')
  label('KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance'),218,423,9,white,'right')
  label('1 star = 2 attacks  •  +1 per extra star',120,434,9,white)
@@ -2498,6 +2644,8 @@ function bossAttack(t,move){
   serumFist(px+crossKnuckles[n][0],249+crossKnuckles[n][1],1)
  }else if(move==='METAL'){
   heroForm(0,50,move);volley(t,victim)
+ }else if(move==='VENOM'){
+  venomStrike(t,x,false)
  }else if(move==='VOID'){
   blackHole(t*1.88,x,false)
  }else if(move==='SWARM'){
@@ -3146,7 +3294,7 @@ function speed(){
  return 1+score*.05
 }
 function range(){
- if(elemental(power)||power==='LASER'||power==='SPIKE'||power==='METAL'||power==='SWARM'||power==='VOID')return 240 // right edge of the playfield
+ if(elemental(power)||power==='LASER'||power==='SPIKE'||power==='METAL'||power==='SWARM'||power==='VOID'||power==='VENOM')return 240 // right edge of the playfield
  if(power==='SPEED'||power==='ACID'||power==='BREATH'||power==='MICRO')return 168
  return power==='CLAW'?196:126
 }
@@ -3230,6 +3378,7 @@ missTimer=0
 if(boss){hitBoss();return}
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
 if(kind==='MICRO')brownEnemy()
+if(kind==='VENOM')poisonEnemy()
 ambience?.duck()
 recordBest()
 if(kind==='punch'){
@@ -3239,7 +3388,7 @@ if(kind==='punch'){
 freeze=.07
 powerSound(kind)
 bloodBurst(kind,victim)
-if(kind==='CLAW'||kind==='ACID'||kind==='SPIKE'||kind==='METAL'||kind==='BREATH'||kind==='MICRO'||kind==='SWARM'||kind==='VOID'||elemental(kind)){
+if(kind==='CLAW'||kind==='ACID'||kind==='SPIKE'||kind==='METAL'||kind==='BREATH'||kind==='MICRO'||kind==='SWARM'||kind==='VOID'||kind==='VENOM'||elemental(kind)){
  fin=1.25;freeze=0
 }else{
 let gore=!!power
@@ -3381,6 +3530,7 @@ if(fin>0){
 let last=fin;fin=Math.max(0,fin-dt)
 if(kind==='punch')stepPunch(last)
 if(kind==='ACID'&&!fin)pools.push({x:victim+scroll,born:time-1.25})
+if(kind==='VENOM'&&!fin)pools.push({x:victim+scroll,born:time,id:previous,palette:previousHair})
 if(kind==='CLAW'&&last>.99&&fin<=.99){fin=.979;freeze=.048}
 
 }
@@ -3724,7 +3874,10 @@ if(tiger){
 }
 if(boxing||whiff)px=punchPosition(swingTime,boxing)
 pools=pools.filter(pool=>time-pool.born<3.8)
-for(let pool of pools)acidPool(pool.x-scroll,time-pool.born)
+for(let pool of pools){
+ if(pool.id!==undefined)venomShoes(pool.x-scroll,pool.id,pool.palette)
+ else acidPool(pool.x-scroll,time-pool.born)
+}
 let down=state==='defeat'||state==='dead'
 if(down)defeatScene()
 else if(boss)drawBossFight(step)
@@ -3756,6 +3909,7 @@ else if(boxing||whiff){
  const [dx,dy]=crossKnuckles[pose]
  serumFist(px+dx,249+dy,1)
 }
+else if(fin&&kind==='VENOM')venomStrike(phase,victim,true)
 else if(fin&&kind==='VOID')blackHole(phase,victim,true)
 else if(fin&&(kind==='BREATH'||kind==='MICRO'||kind==='SWARM'))heroForm(vomitPose(phase),px)
 else if(fin&&(kind==='SPIKE'||kind==='METAL'))heroForm(0,px)
@@ -3767,8 +3921,8 @@ else if(fin&&kind==='METAL')metalImpact(phase)
 else if(fin&&kind==='BREATH')breathImpact(phase)
 else if(fin&&kind==='MICRO')microwaveImpact(phase)
 else if(fin&&kind==='SWARM')swarmImpact(phase)
-else if(fin>0&&kind!=='VOID'){if(kind==='CLAW')clawAttack();else if(kind==='ACID')acidAttack();else if(kind==='SPIKE')spikeImpact();else{elementAttack();remnants()}}
-if(fin&&!boxing&&kind!=='SWARM'&&kind!=='VOID'){
+else if(fin>0&&kind!=='VOID'&&kind!=='VENOM'){if(kind==='CLAW')clawAttack();else if(kind==='ACID')acidAttack();else if(kind==='SPIKE')spikeImpact();else{elementAttack();remnants()}}
+if(fin&&!boxing&&kind!=='SWARM'&&kind!=='VOID'&&kind!=='VENOM'){
  const impact=kind==='BOLT'?.08:kind==='METAL'?.21:kind==='ACID'?.27:.24
  impactWave(victim,280,colors[kind],phase-impact,kind==='METAL'?19:31)
  if(kind==='ICE')impactWave(victim,281,cyan,phase-.83,48)
