@@ -1,20 +1,28 @@
 // Continuous walk poses from the original AniCraft character paths. One cycle = 12 phase units.
-function walkPose(g,id,step,flex=0,palette=null){
+function walkPose(g,id,step,flex=0,palette=null,pose=0){
 const ink='100f24',navy='262842',blue='49547b',gold='ffbd16',light='fff7dd',red='f22f42',wine='931838',skin='ffbc84',tan='bc5a41',metal='b4cde0',cyan='50faff'
 
 let ox=0,oy=0,grip
 const hero=id<0,suit=id===0||id>=4,bruiser=id===1,punk=id===2,woman=id===3
 const prisoner=id===4,elder=id===5,athlete=id===6,scientist=id===7,staff=palette?.staff||0
 const angle=step*Math.PI/6,rise=Math.sin(angle),swing=Math.cos(angle),hip=40
-const y=9-1.5*rise*rise+(punk?3:elder?4:woman||bruiser?1:0)
-const x=hip+(hero||punk||elder?4:bruiser?2:1)
+const cheer=id===8,worker=id===9,team='c42550',trim='ffd34e',vest='ff721e'
+const streetCast=hero||(!scientist&&id!==0&&id!==3)
+let headLayer=false
+// Keep shoes planted as the torso rises. Hair and face share a chin pivot.
+const bodyY=v=>streetCast?70+(v-70)*1.106:v
+const kneel=pose>=12&&pose<21?(pose-11)/9:0,fall=pose>=21&&pose<29?(pose-20)/8:0
+const jab=pose>=30?(pose-30)/5:0,headOnly=pose===29
+const y=9-(cheer?2.3:1.5)*rise*rise+(punk?3:elder?4:woman||bruiser?1:0)+18*kneel
+const x=hip+(hero||punk||elder?4:bruiser?2:1)+jab*6+kneel*5
 function color(hex){
  const tint=palette?.get(parseInt(hex,16))
  return '#'+(tint===undefined?hex:tint.toString(16).padStart(6,'0'))
 }
 function path(fill,d,w=0){
  const p=new Path2D(d)
- g.setTransform(2,0,0,2,ox*2,oy*2)
+ if(streetCast&&headLayer)g.setTransform(1.6,0,0,1.6,ox*2,2*bodyY(oy+18)-28.8)
+ else g.setTransform(2,0,0,streetCast?2.212:2,ox*2,bodyY(oy)*2)
  g.fillStyle=color(fill);g.fill(p)
  if(w){g.lineWidth=w;g.strokeStyle='#100f24';g.stroke(p)}
 }
@@ -34,17 +42,37 @@ function leg(side){
  const cycle=(step/6+(side<0?1:0))%2
  const u=Math.max(0,cycle-1)
  const lift=Math.sin(u*Math.PI)
- const foot=hip+(cycle<=1?7-14*cycle:-7+14*u*u*(3-2*u))
- const up=4.5*lift*lift
- const knee=hip+(foot-hip)*.52+2.6+up*.83
- const ky=55-up*.64-.7*rise*rise
+ const foot=hip+(cycle<=1?7-14*cycle:-7+14*u*u*(3-2*u))-kneel*10
+ const up=4.5*lift*lift+fall*(side===1?10:3)
+ const knee=hip+(foot-hip)*.52+2.6+up*.83+kneel*14+fall*4
+ const ky=55-up*.64-.7*rise*rise+11*kneel
 ox=0;oy=0
 let col=hero?(side===1?'234363':'386594'):prisoner?(side===1?'bb3b17':'ff7016'):athlete?'241635':woman?(side===1?'301932':'593364'):side===1?'191932':suit?'242438':navy
+if(cheer)col=side===1?'503758':'755276'
+if(worker)col=side===1?'192b45':'244263'
 for(let k of [0,1]){
 rod(k?col:ink,hip+side*3,y+36,knee,ky,k?9:11)
 rod(k?col:ink,knee,ky,foot,67-up,k?7:9)}
 rod(hero?'7297b8':prisoner?'ffad49':athlete?'da4382':bruiser?blue:side===1?navy:blue,knee-2,ky,foot-2,65-up,1.6)
+if(streetCast&&!cheer){
+ rod(hero?'19283c':ink,knee-2,ky-1,knee+3,ky+1,1.6)
+ rod(hero?'7798b0':prisoner?'ffb86a':'67466b',knee-2,ky+1,knee+2,ky+2,.8)
+ rod(hero?'5f7791':prisoner?'d84423':'4c4867',hip+side*3-2,y+37,knee-2,ky-3,.7)
+}
 ox=foot;oy=67-up
+if(cheer){
+ rod(light,0,0,(knee-foot)*.8,(ky-oy)*.8,6.7)
+ for(const f of [.52,.71])rod(team,(knee-foot)*f-3,(ky-oy)*f,(knee-foot)*f+3,(ky-oy)*f,1.3)
+ path(light,'M-5 -4 L2 -4 Q4 -1 9 0 L10 4 L-5 4 Z',1.3)
+ path(team,'M-4 -3 L-1 0 L6 -1 L0 2 L-4 1 Z M-5 3 L10 2 L10 4 L-5 4 Z')
+ return
+}
+if(worker){
+ path('98502a','M-6 -8 L4 -8 L5 -3 Q12 -2 11 4 L-6 4 Z',1.4)
+ path('e8a549','M-5 -7 L4 -7 L4 -5 L-5 -5 Z M2 -2 Q11 -3 10 1 L4 0 Z')
+ rod(ink,-5,3,10,3,2.5);rod(light,0,-4,3,-4,1)
+ return
+}
 if(hero){rod('7297b8',-2,-7,2,-6,1);rod('162e53',-3,-5,3,-5,1.8)}
 path(hero?'212435':bruiser?blue:ink,'M-5 -4 L2 -4 Q4 -1 9 0 L10 4 L-5 4 Z',1.3)
 path(hero?light:bruiser?gold:blue,'M-5 2 L9 1 L10 3 L-5 4 Z')
@@ -77,13 +105,16 @@ if(!hero){
 
  let upper=bruiser?11.8:10.1,lower=bruiser?11.4:10.6
  ax=x+side*(bruiser?8.4:5.6);ay=y+21.2
+ if(worker)ax+=side*2
  if(carry){
   fx=x+(bruiser?6:7)+swing*1.2
   fy=ay+(athlete?9:7.6)+rise*.9
+  if(jab){fx+=9*jab;fy-=9*jab}
 
  }else if(!near){
   ex=ax+2-swing*3;ey=ay+9;fx=ex+5;fy=ey+5
  }
+ if(fall){fx+=(ax+side*14-fx)*fall;fy+=(ay-10-fy)*fall}
  let dx=fx-ax,dy=fy-ay,d=Math.hypot(dx,dy)||1
  let len=Math.min(upper+lower-.24,Math.max(7.8,d))
  dx/=d;dy/=d;fx=ax+len*dx;fy=ay+len*dy
@@ -91,11 +122,13 @@ if(!hero){
  let out=Math.sqrt(Math.max(0,upper*upper-along*along))
  let sign=carry?1:((ex-ax)*(-dy)+(ey-ay)*dx>0?1:-1)
  ex=ax+along*dx-sign*dy*out;ey=ay+along*dy+sign*dx*out
- if(carry)grip=[fx-40,fy-72]
+ if(carry)grip=[fx-40,bodyY(fy)-72]
  ox=oy=0
  let base=scientist?'f4f9ff':prisoner?'ff771a':elder?'357374':athlete||punk?skin:woman?'663963':bruiser?'a95737':navy
  let lightSide=scientist?'b3ccdc':prisoner?'ffb645':elder?'61a9a1':athlete||punk?'ffe0aa':woman?'a96291':bruiser?'dd8355':blue
  let shoulder=bruiser?5.8:athlete||woman?3.55:4.15,elbow=shoulder*.75,wrist=bruiser?3.35:2.55
+ if(cheer){base='fff2dc';lightSide='ffffff';shoulder=3.7}
+ if(worker){base='284765';lightSide='5384ad';shoulder=5}
  for(let pad of [1.15,0]){
   sleeve(pad?ink:base,ax,ay,ex,ey,shoulder+pad,elbow+pad)
   sleeve(pad?ink:base,ex,ey,fx,fy,elbow+.18+pad,wrist+pad)
@@ -105,6 +138,17 @@ if(!hero){
  let bx=(fx-ex)/lower,by=(fy-ey)/lower
  function cuff(f,w,color,r){let q=fx-f*bx,z=fy-f*by;rod(color,q-w*by,z+w*bx,q+w*by,z-w*bx,r)}
  if(id===0){cuff(4.7,2.35,light,1.9);cuff(5.7,2,gold,.9)}
+ if(cheer){cuff(5,2.5,team,3);cuff(5,2.6,trim,.9);rod(team,ax-2,ay,ax,ay+2,2)}
+ if(worker){
+  cuff(5,2.6,ink,3);cuff(5.5,2.5,vest,1.5)
+  rod(vest,ax-3,ay+4,ax+2,ay+4,3)
+  rod(light,ax-3,ay+4,ax+2,ay+4,1)
+  if(near){
+   ox=x-41;oy=y-9
+   path(vest,'M28 30 Q28 22 35 23 L40 35 L36 40 L34 30 Z',.85)
+   path('f4ff64','M31 25 L34 24 L39 36 L37 39 Z')
+  }
+ }
  if(bruiser||punk||athlete){cuff(5,2.4,ink,2.9);cuff(5.6,2.6,bruiser?gold:athlete?'ff3e88':metal,1)}
  if(punk){
   ox=ax;oy=ay
@@ -136,15 +180,26 @@ path('ffdbad','M-3 -2 L-1 -4 L4 -3 L0 -2 Z')
 path('713f42','M-1 1 L5 0 L4 2 L0 2 Z M2 -3 L3 -3 L2 -1 Z')
 }
 
-leg(1);leg(-1);arm(1)
+if(!headOnly){leg(1);leg(-1);arm(1)}
+headLayer=true
+if(cheer){
+ ox=x;oy=y
+ for(const side of [1,-1]){
+  ox=x+(side===1?1:-8);oy=y+side*swing+(side===1?8:0)
+  path('b9712f','M-1 1 Q-10 -9 -15 1 Q-16 10 -21 11 Q-11 15 -9 5 Q-7 2 1 6 Z',1.2)
+  path('ffd977','M-14 3 Q-13 -5 -4 0 Q-12 -1 -12 6 L-17 10 Z')
+ }
+}
 if(athlete){ox=x;oy=y;path('42223a','M-10 2 Q-22 -8 -23 6 Q-24 18 -31 19 Q-14 23 -14 8 L-7 7 Z',1.2);path('935046','M-19 3 Q-22 18 -28 18 L-21 16 Z')}
 if(woman){ox=x;oy=y;path('1e37b5','M-8 4 L4 4 L7 22 L-14 22 L-10 15 Z',1.2)}
+headLayer=false
 ox=x;oy=y
 if(hero){
 path('171924','M-2 13 Q-12 8 -17 16 Q-20 21 -14 26 L-4 24 L5 17 Z',1.5)
 path('454958','M-16 17 Q-13 10 -6 14 L-12 15 L-17 21 Z')
 path('080b15','M-16 20 L-8 15 L2 18 L-10 24 Z')}
 let h=hip-x
+if(!headOnly){
 path(hero?'181a25':bruiser?ink:'17172b',`M-5 14 Q-14 17 -11 25 L${h-11} 38 L${h+10} 39 L11 23 Q11 16 5 15 Z`,1.6)
 if(hero){
 path('252733','M-9 17 L6 16 L10 22 L9 28 L'+(h+8)+' 35 L'+(h-8)+' 35 L-8 23 Z')
@@ -152,7 +207,29 @@ path('0f111a','M-10 16 L2 20 L8 17 L5 23 L-1 24 Z')
 path('414451','M-9 16 L0 20 L-2 22 Z')
 path('11131f','M'+(h-10)+' 34 L'+(h+9)+' 34 L'+(h+9)+' 38 L'+(h-10)+' 38 Z')
 path('353847','M'+(h-5)+' 33 L'+(h-1)+' 29 L'+(h+6)+' 29 L'+(h+8)+' 33 Z')
-rod('9699a1',0,21,-1+rise,29,.85);rod('b4b6b9',6,20,5+rise,27,.85)
+}else if(cheer){
+ path(team,'M-11 19 L-5 15 L6 15 L11 18 L9 31 L-10 31 Z',1)
+ path(light,'M-8 17 L2 23 L10 17 L10 21 L2 27 L-9 21 Z M-11 29 L9 29 L9 32 L-11 32 Z')
+ path(trim,'M-6 16 L3 20 L8 16 L3 23 Z M6 24 L9 22 L9 26 L6 27 Z')
+ ox=hip;oy=y+rise*.65
+ path(team,'M-11 32 L9 32 L15 44 Q0 47 -17 44 Z',1.2)
+ for(let i=-2;i<=2;i++){
+  ox=hip+i*5
+  path('ff6684','M0 33 L2 43 L-2 43 Z')
+  path(ink,'M0 34 L-2 44 L-3 44 Z')
+ }
+ ox=hip
+ path(light,'M-15 41 Q0 44 13 41 L14 43 Q0 46 -16 43 Z')
+}else if(worker){
+ path('284765','M-11 17 L9 17 L11 36 L-13 36 Z')
+ path(vest,'M-12 16 L-6 14 L2 31 L6 15 L12 17 L14 36 L-14 36 Z',1.3)
+ path('efef51','M-10 16 L-7 16 L-4 34 L-8 34 Z M7 16 L10 17 L11 34 L8 34 Z M-13 28 H13 V32 H-13 Z')
+ path(light,'M-13 29 H13 V31 H-13 Z M-9 17 L-8 17 L-6 28 L-7 28 Z M8 17 L9 17 L10 28 L9 28 Z')
+ ox=hip
+ rod(ink,-13,36,11,36,5)
+ path('b16c31','M-16 35 H-6 V44 H-15 Z M7 35 H13 V41 H7 Z',1)
+ path('e4ab5a','M-15 36 H-7 V38 H-15 Z M7 36 H12 V38 H7 Z')
+ path(metal,'M0 34 H5 V38 H0 Z M-13 28 H-9 V35 H-13 Z M-16 26 H-6 V30 H-16 Z',.75)
 }else if(scientist){
 path('f4f7ff','M-11 18 L-4 14 L8 15 L12 22 L10 32 L13 44 L2 44 L0 39 L-2 44 L-16 44 L-10 32 Z',1.3)
 path('277d89','M-4 16 L7 15 L4 29 Z')
@@ -202,6 +279,8 @@ path(blue,'M-12 15 L-6 14 L-5 26 L-11 21 L-9 20 Z M9 16 L14 18 L10 25 Z')
 path(gold,'M-5 16 L2 21 L9 16 L3 23 L1 23 Z M-2 36 L5 36 L5 39 L-2 39 Z')
 }
 
+}
+headLayer=true
 ox=x+2;oy=y
 if(bruiser){
 path('a85638','M-10 4 L9 4 L10 10 L12 12 L9 13 L8 17 L-4 18 L-10 10 Z',1.3)
@@ -272,6 +351,22 @@ path('fff6eb','M-5 11 L3 13 L10 11 Q13 21 5 33 L3 29 L-1 32 L-6 19 Z',1.1)
 path('b3c8dc','M-4 15 L3 25 L3 29 L-3 23 Z M6 17 L9 15 L6 27 Z')
 path(ink,'M0 7 L11 6 L10 10 L4 11 Z M1 14 L8 14 L5 16 Z')
 path('fff6eb','M0 4 L10 5 L9 7 L1 6 Z')
+}else if(cheer){
+ path('b9712f','M-12 12 Q-17 -3 -3 -4 Q10 -6 12 5 L5 2 L-3 11 L-6 16 Z',1.3)
+ path('ffd977','M-11 7 Q-11 -4 6 -2 Q-6 0 -9 9 Z M-5 5 L4 0 L0 5 Z')
+ path(team,'M-11 0 L-19 -6 L-20 2 L-13 3 L-8 8 L-6 0 Z',1)
+ rod(trim,-13,1,-12,2,3)
+ path(ink,'M-1 6 L10 8 L7 11 L3 11 L0 9 L-3 8 Z')
+ path(light,'M2 8 L7 9 L5 11 Z')
+ path('cb174f','M2 14 L10 13 L7 16 Z');rod(trim,-6,13,-6,15,2)
+}else if(worker){
+ path('482835','M-11 3 L-4 4 L-2 13 L3 16 L7 16 L10 13 L10 18 L4 21 L-5 17 L-10 11 Z')
+ path('482835','M0 15 Q3 11 9 13 L10 15 L5 14 Z')
+ path(ink,'M-8 7 H11 L10 11 L3 12 L0 9 L-8 9 Z')
+ path('70dbff','M2 8 H10 L7 10 H4 Z');rod(light,5,8,7,8,1)
+ path('ffbc18','M-14 5 Q-14 -7 -2 -7 Q10 -7 12 4 L17 5 L16 7 L-15 6 Z',1.5)
+ path('eb6914','M-14 3 L12 3 L16 6 L-14 5 Z M-7 -5 L-4 -6 L-4 2 L-7 2 Z')
+ path('fff8a0','M-3 -6 Q7 -6 10 2 L5 2 L3 -3 L-3 -4 Z M-13 3 H12 V4 H-13 Z')
 }else if(athlete){
 path('42223a','M-12 8 Q-14 -5 5 -3 L11 1 L10 6 L6 3 L-4 10 L-6 15 Z',1)
 path('ed337a','M-11 1 L-9 -2 L-6 -2 L-9 5 Z')
@@ -306,5 +401,27 @@ path(skin,'M-4 10 Q-8 7 -7 12 L-4 14 Z',.7)
 }
 if(woman)path(gold,'M-7 12 L-4 12 L-5 17 L-7 16 Z',.5)
 
-arm(-1);g.restore();return grip
+headLayer=false
+if(streetCast&&!headOnly){
+ ox=x;oy=y
+ path('100f24','M-8 16 L-4 17 L3 19 L9 17 L6 20 L-3 19 Z')
+ if(hero){
+  path('565368','M-15 16 L-9 13 L-3 16 L-9 15 Z M5 27 L10 23 L7 30 Z M-5 36 L3 33 L7 34 Z')
+  rod('9692ac',1,21,1,36,.6)
+  rod('ffe6b7',5,19,6+swing,28,1)
+  rod('e8d0ff',-2,19,-1+rise,27,.8)
+ }else if(punk||bruiser){
+  rod('9b89a1',-4,18,2,24,1);rod('ccc4c4',2,24,7,19,1)
+  rod('fff69a',2,24,2,26,1.7)
+ }else if(athlete||cheer){
+  rod(light,7,19,9,20,.8);rod(light,6,20,8,21,.8)
+ }else if(prisoner){
+  path('a63318','M-7 24 L3 27 L-4 26 Z M-4 32 L9 30 L4 32 Z')
+  rod('ffbc7a',3,22,3,31,.8)
+ }else if(elder){
+  rod('7ac6b4',-9,25,-10,32,1);rod('daa963',4,29,4,31,1.5)
+ }
+}
+if(!headOnly)arm(-1)
+g.restore();return grip
 }

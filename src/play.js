@@ -117,13 +117,15 @@ const rim=document.createElement('canvas').getContext('2d')
 const bruteLayer=document.createElement('canvas').getContext('2d')
 bruteLayer.canvas.width=400;bruteLayer.canvas.height=352
 rim.canvas.width=404;rim.canvas.height=356
+const neonEdge=rim.createLinearGradient(12,14,152,116)
+neonEdge.addColorStop(0,'#ff6095');neonEdge.addColorStop(.5,'#ffe3ab');neonEdge.addColorStop(1,'#52cafa')
 function fighterRim(img,left,top){
  const w=img.width+4,h=img.height+4
  rim.clearRect(0,0,w,h)
  rim.drawImage(img,0,2);rim.drawImage(img,4,2)
  rim.drawImage(img,2,0);rim.drawImage(img,2,4)
  rim.globalCompositeOperation='source-in'
- rim.fillStyle='#fff5dcbd';rim.fillRect(0,0,w,h)
+ rim.fillStyle=inside?'#fff5dcbd':neonEdge;rim.fillRect(0,0,w,h)
  rim.globalCompositeOperation='source-over'
  c.drawImage(rim.canvas,0,0,w,h,left-1,top-1,w/2,h/2)
 }
@@ -223,10 +225,11 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0){
   const swing=Math.cos(n*Math.PI/6),f=flex?(1+Math.floor((frame-170)/12))/3:0
   const front=3+6*swing
   const far=flex?21-swing*1.25:15-6*swing
-  if(far-front>7||flex)serumFist(far,hy+(flex?24+Math.sin(n*Math.PI/6):27),.72)
-  serumFist(front+(11-front)*f,hy+27-6*f,1)
+  const hands=hy-(n<12?3.5:0)
+  if(far-front>7||flex)serumFist(far,hands+(flex?24+Math.sin(n*Math.PI/6):27),.72)
+  serumFist(front+(11-front)*f,hands+27-6*f,1)
  }
- if(flex)glowingArm(frame,hy,colors[p]||serumBlue)
+ if(flex)glowingArm(frame,hy-4,colors[p]||serumBlue)
  if(p==='METAL'&&!change){
   const firing=fin>0||boss?.phase==='strike'||guardHit
   const wrist=firing?30:flex?12:5+6*Math.cos(n*Math.PI/6)
@@ -1837,7 +1840,7 @@ function oddsPanel(){
  function table(items,y,title,odds,perk){
   label(title,22,y,9,cyan,'left');label('RARITY',151,y,9,cyan);label(odds,202,y,9,cyan)
   items.forEach(([key,rank,weight],i)=>{
-   const gap=perk?12:17,v=y+gap+i*gap
+   const gap=perk?12:13,v=y+gap+i*gap
    if(i%2===0)rect(15,v-11,210,gap-1,'#27233e')
    label(perk?names[key]:key,22,v,9,perk?colors[key]:white,'left')
    label('★ '+rank+' / 5',151,v,9,tierColors[rank])
@@ -1865,7 +1868,7 @@ function oddsPanel(){
   label('Defeat '+officeThreshold+' Lab Techs to face Rock Man.',120,177,10)
   label('Retry here with zero Lab Tech KOs.',120,194,10)
  }else{
-  table([...foes].sort((a,b)=>a[1]-b[1]),87,'ENEMY','CHANCE',false)
+  table([...foes].sort((a,b)=>a[1]-b[1]),81,'ENEMY','CHANCE',false)
   label('Strike when the button glows white.',120,188,9,gold)
   label('Vests block one punch. Powers bypass them.',120,201,9)
   label('Beat '+hqThreshold+' hunters to face Blue Monster.',120,214,9,white)
@@ -2036,10 +2039,13 @@ const cast=[
  {walk:290,fall:311,kneel:302,head:319}
 ]
 cast.push({walk:380,kneel:392,fall:401,head:409})
+// Virtual frame ranges for hunters whose entire pose set is drawn from paths.
+for(const walk of [600,640])cast.push({walk,kneel:walk+12,fall:walk+21,head:walk+29,jab:walk+30})
+const injectionFrame=id=>cast[id].jab??(id===7?410:320+id*6)
 // The last field is the sprite ID, independent of the street roster's order.
 const foes=[
- ['BRUISER',3,15,1],['PUNK',2,23,2],['PRISONER',1,38,4],
- ['ELDER',4,9,5],['ATHLETE',3,15,6]
+ ['BRUISER',3,12,1],['PUNK',2,16,2],['PRISONER',1,27,4],
+ ['ELDER',4,7,5],['ATHLETE',3,12,6],['CHEERLEADER',2,16,8],['CONSTRUCTION',3,10,9]
 ]
 function rollEnemy(){
  let r=Math.random()*100
@@ -2058,7 +2064,9 @@ const hairColors=[
  ['382231','86452c','252034','ac6b37','5c4251'],
  ['b3c8dc fff6eb','9ba2bc d8e1f0','b8a081 f7e1b2','716e85 c2bcd1','a2989e ffe1d2'],
  ['42223a 935046','a7401d f38043','ba8038 ffe491','3b245f a26ce1','221831 594569'],
- ['d7ebf8 7292bc','8b969e 414856','ffe3a1 b77334','b991dd 674a83','ad5636 62312f']
+ ['d7ebf8 7292bc','8b969e 414856','ffe3a1 b77334','b991dd 674a83','ad5636 62312f'],
+ ['b9712f ffd977','431f35 a34f5f','22182f 685783','b03522 ff8244','7440a3 e098f7'],
+ ['482835','a24b2d','221c2a','595264','926337']
 ].map(row=>{
  const keys=row[0].split(' ').map(v=>parseInt(v,16))
  return row.map(entry=>new Map(entry.split(' ').map((v,i)=>[keys[i],parseInt(v,16)])))
@@ -2077,7 +2085,9 @@ const wardrobe={
  2:['211f32','49547b','e83194 ed2d87','262842','191932'],
  3:['633761 663963','a96291 b46794','ed5192 f24575','593364','301932'],
  5:['357374 2b6665','61a9a1','ffbd16','242438','191932'],
- 6:['ed337a ff3e88 ff4a94 da4382','ff8caa','','241635','30182e']
+ 6:['ed337a ff3e88 ff4a94 da4382','ff8caa','','241635','30182e'],
+ 8:['c42550','ff6684','ffd34e','',''],
+ 9:['284765','5384ad','','244263','192b45']
 }
 function look(id,hairIndex,outfitIndex){
  const palette=new Map(hairColors[id][hairIndex])
@@ -2118,9 +2128,12 @@ function shadeEnemy(d){
 // Local coordinates follow the head and torso through the twelve walk poses.
 function costume(g,n,staff){
  const id=cast.findIndex(actor=>n>=actor.walk&&n<actor.walk+12)
- if(id<0)return
+ if(id<0||id>=8)return
  const step=n-cast[id].walk
  g.save();g.translate(140,-6-3*Math.sin(step*Math.PI/6)**2);g.scale(-1,1)
+ if(id!==0&&id!==3&&id!==7){
+  g.translate(55,30);g.scale(.86,1.015);g.translate(-55,-35)
+ }
  g.lineJoin='round';g.lineCap='round'
  const dark='#100e24',steel='#9dbee2',light='#fff9dc'
  function stroke(col,w,...pts){
@@ -2229,14 +2242,18 @@ function enemyFrame(n,palette){
  if(n===lastCell&&palette===lastTint)return tintBuffer
  tintCtx.clearRect(0,0,224,152)
  const walker=cast.findIndex(actor=>base>=actor.walk&&base<actor.walk+12)
- if(walker>=0){
+ const drawn=cast.findIndex(actor=>actor.jab&&base>=actor.walk&&base<actor.jab+6)
+ if(drawn>=0){
+  const pose=base-cast[drawn].walk
+  grips[base]=walkPose(tintCtx,drawn,pose<12?pose:0,0,palette,pose)
+ }else if(walker>=0){
   grips[base]=walkPose(tintCtx,walker,base-cast[walker].walk,0,palette)
  }else tintCtx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
  let image=tintCtx.getImageData(0,0,160,152),d=image.data
  // Blend the antialiased boundaries with the same coverage as the source art.
  const src=new Uint8ClampedArray(d)
  const rgb=j=>(src[j]<<16)|(src[j+1]<<8)|src[j+2]
- if(walker<0)for(let j=0;j<d.length;j+=4){
+ if(walker<0&&drawn<0)for(let j=0;j<d.length;j+=4){
   if(!d[j+3])continue
   let original=rgb(j),color=palette.get(original)
   if(color!==undefined){d[j]=color>>16;d[j+1]=(color>>8)&255;d[j+2]=color&255;continue}
@@ -3104,7 +3121,7 @@ const grips=GRIP_DATA
 function injector(a,step,pose=-1,fill=1){
  const u=Math.max(0,pose)/5
  c.save()
- let frame=pose<0?cast[enemy].walk+step:(enemy===7?410:320+enemy*6)+pose
+ let frame=pose<0?cast[enemy].walk+step:injectionFrame(enemy)+pose
  let [gx,gy]=grips[frame]
  c.translate(a-gx,321+gy)
  c.rotate(.84*(1-u))
@@ -3530,7 +3547,7 @@ function defeatScene(){
  let px=50-17*sway+5*Math.sin(sway*11)-5*clamp((t-.22)/.18)+9*f
  let py=321-20*Math.pow(f,5)-bounce*3+4*clamp((t-1.68)/.14)
  shadow(a)
- sprite((enemy===7?410:320+enemy*6)+jab,a,321,true,1,hair)
+ sprite(injectionFrame(enemy)+jab,a,321,true,1,hair)
  shadow(px+32*f)
  c.save();c.translate(px,py);c.rotate(angle-.18*Math.sin(sway*11)*(1-f))
  if(t>.18&&t<1.57){c.shadowColor=boss?.glow||'#95fe28';c.shadowBlur=12+Math.sin(t*23)*6}
@@ -4213,7 +4230,12 @@ c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
 const img=flip?enemyFrame(n,palette):outfit(n,'')
 c.imageSmoothingEnabled=true;fighterRim(img,-40,-72)
 c.drawImage(img,-40,-72,112,76);c.restore()}
-function shadow(a){for(let j=-3;j<=3;j++)rect(a-22+j*j,321+j,44-j*j*2,1,inside?'#34576f88':'#473049')}
+function shadow(a){
+ if(!inside){
+  streetGlow(a-12,324,38,5,'#160d2c',.67)
+  streetGlow(a,321,35,6,'#08051b',.92)
+ }else for(let j=-3;j<=3;j++)rect(a-22+j*j,321+j,44-j*j*2,1,'#34576f88')
+}
 function bolt(a,y,col){for(let j=0;j<6;j++){rect(a-j*.7,y+j,6,1,col);rect(a+2-j*.9,y+j+5,5,1,col)}}
 function revivalIcon(x,y,size){
  c.save();c.translate(x,y);c.scale(size,size)
