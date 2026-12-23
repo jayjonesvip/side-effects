@@ -2611,6 +2611,7 @@ function bossLight(g,x,y,r,high,mid,low){
 }
 function bruteBody(g,stride,recoil,growth=1){
  const navy='#09215c',blue='#1568d8',lit='#48caff',edge='#acfaff',denim='#393257'
+ const damage=boss.maxHp-boss.hp,pulse=.5+.5*Math.sin(time*6)
  function paint(fill,path,w=0){
   const p=new Path2D(path)
   if(w){g.lineWidth=w;g.strokeStyle=ink;g.stroke(p)}
@@ -2625,42 +2626,70 @@ function bruteBody(g,stride,recoil,growth=1){
   g.rotate(-dx*.022)
   paint(side<0?'#251e43':denim,'M-8 -29 L9 -29 8 -19 4 -15 6 -6 -6 -4 -9 -15 -12 -18Z',3)
   paint('#6e6688','M-9 -22L4 -18 -8 -18 -5 -15 -7 -9Z')
+  paint('#19162e','M-8 -17L3 -15 -4 -13 3 -12 -5 -9Z')
+  paint('#eb742c','M3 -20L6 -21 4 -14 6 -8 3 -10 1 -15Z')
   paint(navy,'M-6 -9L-2 -7 1 -11 6 -8 7 -2 -11 -2Z',2)
   g.rotate(dx*.022)
   paint(blue,'M5 -6Q7 -4 7 -1H-13Q-12 -10 5 -6Z',2.6)
-  paint(edge,'M-13 -2L-12 -5 -10 -3 -8 -5 -7 -2Z')
+  paint(navy,'M-10 -3L-5 -5 -2 -3 6 -4 6 -1H-11Z')
+  paint(lit,'M-9 -6L-2 -8 3 -6 -3 -6 -5 -4Z')
+  paint(edge,'M-10 -5L-15 0 -10 -1 -6 -4 -8 0 -4 -1 -2 -4 -3 -1 1 -1Z',.9)
   g.restore()
  }
  g.translate(0,-24);g.rotate(.37*recoil);g.translate(0,24+1.6*swing*swing)
  paint(denim,'M-13 -35L12 -35 14 -22 9 -20 -1 -22 -12 -19Z',3)
  paint('#171631','M-13 -31L12 -32 13 -27 -13 -26Z')
  paint('#b0b4cd','M-9 -31H-3V-27H-9Z')
+ // The prison uniform tears away at the belt.
+ paint('#d5421c','M-13 -32L-7 -30 -1 -32 11 -35 14 -24 9 -27 8 -21 3 -27 -1 -24 -4 -29 -12 -28Z',1.4)
+ paint('#ff9e39','M-10 -31L-4 -29 6 -33 10 -29 6 -30 1 -28 -3 -28Z')
+ paint('#eee1c2','M-10 -30H-5V-27H-10Z')
  // Far arm, massive trapezius, bare chest and segmented abdomen.
  g.save();g.translate(-swing*5,0)
  paint(navy,'M-11 -49Q-27 -49 -27 -34L-34 -22 -32 -14 -24 -13 -21 -20 -12 -30Z',3)
  paint(blue,'M-25 -33L-30 -21 -23 -24 -19 -35Z')
+ paint(lit,'M-25 -34L-29 -24 -27 -25 -22 -32ZM-33 -21L-29 -23 -25 -20Z')
+ paint('#103d9e','M-34 -20L-30 -18 -25 -19 -24 -15 -31 -14Z')
+ paint('#42b4fe','M-32 -20L-31 -16 -33 -17ZM-29 -19L-28 -16 -30 -16Z')
  paint(edge,'M-34 -19L-34 -12 -31 -16 -30 -11 -28 -16Z')
  g.restore()
  paint(blue,'M-19 -49Q-17 -64 1 -64Q19 -65 20 -50L11 -32 -8 -30Q-16 -34 -19 -49Z',3)
  paint(navy,'M-15 -40L-5 -42 3 -55 12 -47 11 -31 -9 -30Z')
  paint(lit,'M-14 -45L-2 -44 -7 -40 -14 -41ZM-12 -39L-6 -39 -8 -36 -12 -36ZM-10 -35L-6 -35 -6 -32 -9 -32Z')
+ paint(blue,'M-5 -40L1 -43 -1 -37 -5 -36ZM-5 -35L0 -36 -2 -32 -6 -32Z')
+ paint(edge,'M-3 -59L8 -61 15 -55 3 -58ZM-12 -39L-8 -39 -11 -38Z')
  function spike(x,y,angle,h){
   g.save();g.translate(x,y);g.rotate(angle);g.scale(growth,growth)
-  paint('#429eff','M-4 1Q-2 -5 1 -'+h+'L4 1Q0 3 -4 1Z',2.6)
-  paint(edge,'M-4 1L1 -'+h+' 0 -1Z');g.restore()
+  paint(navy,'M-5 1Q-2 -5 1 -'+h+'L5 1Q0 5 -5 1Z',2.4)
+  paint(lit,'M-4 0L1 -'+h+' 3 -1 0 2Z')
+  paint('#217ae6','M0 2L1 -'+h+' 4 0Z')
+  paint(white,'M-4 0L1 -'+h+' -2 -1Z')
+  g.globalAlpha=.4+.6*pulse
+  paint(edge,'M-4 0L0 1 4 -1 1 3Z');g.restore()
  }
  spike(-6,-60,-.3,9);spike(2,-62,.26,10);spike(10,-60,.69,13);spike(16,-54,1.07,12)
  // Heavy brow, underbite and luminous eyes.
  g.save();g.translate(-18,-51+recoil*3);g.rotate(.35*recoil)
  paint(bossLight(g,-5,-9,19,lit,blue,navy),'M-11 -4Q-8 -13 4 -11Q15 -9 9 4Q6 14 -7 12Q-14 11 -10 3L-14 1Z',3)
- paint(lit,'M-12 -3L-6 -9 4 -9 6 -7 -4 -7 -7 -4Z')
+ paint(navy,'M-11 -4L-6 -12 0 -9 9 -14 8 -7 13 -7 8 0Z',1.5)
+ paint(lit,'M-13 -4L-6 -11 -2 -8 8 -13 4 -7 9 -7 4 -4 -6 -2Z')
+ paint(edge,'M-11 -5L-6 -11 -4 -8 -6 -9ZM-3 -7L8 -13 2 -8Z')
+ paint(blue,'M-9 -6L-5 -5 -1 -6 -6 -3Z')
  paint(navy,'M-2 0L10 -4 7 5 1 10 -7 11 -10 7 0 6Z')
  paint(ink,'M-12 -4L-6 -2 4 -5 0 1 -7 1 -8 3 -12 0Z')
- paint('#ffde52','M-10 -2L-7 -1 -10 0ZM-6 -1L1 -3 -2 0Z')
+ g.save();g.shadowColor='#ff9300';g.shadowBlur=3+3*pulse
+ paint('#ffbc13','M-11 -3L-7 -1 -10 1ZM-6 -1L2 -4 -2 1Z')
+ paint(white,'M-5 -1L0 -3 -2 0Z');g.restore()
+ paint('#237fdc','M-9 0L-12 3 -6 3 -5 2Z')
+ paint(ink,'M-11 2L-9 2 -9 3ZM-8 2L-6 2 -8 3Z')
  paint(ink,'M-11 5L-4 3 3 4 -1 8 -10 8Z')
- paint(white,'M-10 7Q-12 5 -11 2L-8 6 -6 5 -5 7 -3 5 -2 6 2 2Q2 6 0 7Z')
+ paint('#da3659','M-10 7L-6 5 0 6 -2 8Z')
+ paint(white,'M-11 8Q-14 6 -13 1L-9 6 -7 5 -6 7 -4 5 -3 6 2 1Q2 7 -1 8Z',.75)
+ paint('#8ebdef','M-13 2L-10 7 -12 6ZM1 3L0 7 -2 7Z')
  paint(edge,'M1 1L7 -2 3 2ZM3 3L8 1 4 4Z')
- paint(lit,'M-10 9L-2 9 -7 11Z');g.restore()
+ paint(lit,'M-11 9L-2 9 -7 11Z')
+ if(damage>1)paint('#ff9b77','M4 -9L1 -5 3 -6 0 0 6 -7 4 -6Z')
+ g.restore()
  // Near shoulder swings against the leading leg.
  if(finishing()){g.restore();return}
  g.translate(9,-46);g.rotate(.26*swing-.16*recoil)
@@ -2670,9 +2699,20 @@ function bruteBody(g,stride,recoil,growth=1){
  spike(8,-6,.98,10);spike(9,1,1.39,9);spike(7,13,1.19,7)
  paint(edge,'M-8 -6Q-4 -13 3 -10Q-3 -10 -8 -6ZM-3 -3L4 -6 1 -3ZM-6 16Q0 10 5 11L1 12Z')
  paint('#1743a1','M-5 0Q1 -4 6 -2Q2 2 -5 0Z')
+ paint('#2376de','M0 5Q8 -1 10 2L7 7 1 9 5 5ZM-6 18L3 13 -2 20 -8 21Z')
+ paint('#58edff','M-5 7L-1 3 4 3 0 4ZM-4 16L1 13 -3 18 -7 20Z')
+ if(damage){
+  paint('#620f42','M-8 -6L2 0 -2 -1 0 2 -6 -2 -4 -2ZM-7 0L-1 4 -4 4Z')
+  paint('#ff5472','M-8 -6L-3 -2 -5 -2ZM-6 -1L-3 2 -5 1Z')
+ }
  paint(blue,'M-12 21L-3 23 0 28 -4 33 -13 32 -16 26Z',2.8)
  paint(lit,'M-13 25L-10 23 -4 25 -6 27Z')
- paint(edge,'M-14 28L-14 34 -11 30 -10 35 -8 30 -6 34 -5 29Z')
+ paint(navy,'M-15 26L-11 28 -9 26 -7 28 -4 26 0 28 -4 33 -13 32Z')
+ for(let i=0;i<3;i++){
+  g.save();g.translate(-13+i*4,28+(i===1?1:0))
+  paint(lit,'M-2 -1L0 -2 2 0 0 2 -2 1Z')
+  paint(edge,'M-2 1Q-3 5 -1 7L1 1Z',.9);g.restore()
+ }
  g.restore()
 }
 function gorillaBody(g,stride,recoil){
@@ -2756,36 +2796,6 @@ function gorillaBody(g,stride,recoil){
  }
  g.restore()
 }
-function chairmanIntro(t){
- const grow=easeExit((t-1.42)/1.02)
- c.save();c.translate(x,321)
- if(t<1.62){
-  sprite(15+(boss.enter?entranceStep():0),0,0,true,1,chairLook)
-  const lift=easeExit((t-.36)/.68),hx=-14-5*lift,hy=-34-19*lift
-  c.save();c.translate(hx,hy-4);c.rotate(-.3-1.67*lift)
-  serumGlass(0,0,'#ff2496',.62);c.restore()
-  const elbow=-32-11*lift
-  ribbon(ink,10,4,-44,1,elbow,hx,hy)
-  ribbon('#433d59',7,4,-44,1,elbow,hx,hy)
-  ribbon('#93809b',1,6,-45,3,elbow-2,hx,hy-2)
-  blob(hx+4,hy+2*lift,3,4,'#ffca61')
-  blob(hx,hy,5,4,ink);blob(hx,hy,4,3,'#ef9b72')
-  ribbon('#ffd4a5',1,hx-3,hy-1,hx+2,hy-2)
- }else{
-  c.scale(.48+.52*grow,.45+.55*grow)
-  paintBrute(0,0)
- }
- c.restore()
- if(t>1.1&&t<2.74){
-  c.save();c.globalAlpha=Math.min(1,(t-1.1)*3,(2.74-t)*2)
-  aura(x,267-grow*36,50+grow*30,'#ff1988')
-  for(let i=0;i<28;i++){
-   const a=i*2.4,r=16+(i%5+5)*grow*7,u=x+r*Math.cos(a),v=265-grow*27+r*Math.sin(a)
-   shape(i%3?ink:white,u,v,u+9*Math.cos(a),v+12*Math.sin(a),u+5,v-4)
-  }
-  c.restore()
- }
-}
 function lizardBody(g,stride,recoil,growth=1){
  const fire='#ff7317',rust='#bb3514',shade='#732033',sun='#ffbc37',bone='#fff2bc'
  const swing=Math.sin(stride),bob=2*swing*swing
@@ -2861,10 +2871,11 @@ function lizardBody(g,stride,recoil,growth=1){
  paint(bone,'M-17 5L-24 8 -19 8 -24 12 -18 11 -21 16 -14 12Z',1.3)
  g.restore()
 }
-function rockBody(g,stride,recoil){
+function rockBody(g,stride,recoil,growth=1){
  const swing=Math.sin(stride),pulse=.5+.5*Math.sin(time*5)
- const stone=['#484259','#756e82','#a09aab','#d2c5cd']
- const shade=['#2c2944','#504965','#736d88','#a09aae']
+ const damage=boss.maxHp-boss.hp
+ const stone=['#342943','#695878','#a298b8','#eee0de']
+ const shade=['#241c3d','#493c62','#786993','#b5a3c5']
  function poly(fill,pts,outline=0){
   g.beginPath();g.moveTo(pts[0],pts[1])
   for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1])
@@ -2873,12 +2884,20 @@ function rockBody(g,stride,recoil){
  }
  function slab(x,y,w,h,tilt=0,p=stone){
   g.save();g.translate(x,y);g.rotate(tilt)
-  const outline=[-w,-h*.45,-w*.56,-h,w*.5,-h,w,-h*.25,w*.74,h*.68,-w*.1,h,-w*.88,h*.55]
+  const cut=.14*Math.sin(x*4+y+w)
+  const outline=[-w,-h*.45,-w*.56,-h,w*.5,-h,w,h*(cut-.25),w*.74,h*.68,w*(cut-.1),h,-w*.88,h*.55]
   poly(bossLight(g,-w*.5,-h*.6,w*1.7,p[2],p[1],p[0]),outline)
   poly(p[0],[w*.5,-h,w,-h*.25,w*.74,h*.68,-w*.1,h,-w*.88,h*.55,w*.29,h*.11])
   poly(p[2],[-w,-h*.45,-w*.56,-h,w*.5,-h,w*.16,-h*.55,-w*.6,-h*.18,-w*.88,h*.55])
   poly(p[3],[-w,-h*.45,-w*.56,-h,w*.25,-h,-w*.43,-h*.82])
   if(w>10){
+   poly(p[1],[w*.3,h*.08,w*.85,-h*.26,w*.48,h*.53,-w*.12,h*.78])
+   poly(p[0],[-w*.87,h*.36,-w*.4,h*.23,-w*.2,h*.65,-w*.8,h*.52])
+   poly(p[2],[w*.04,h*.51,w*.42,h*.24,w*.23,h*.46])
+   for(let i=0;i<4;i++){
+    const dx=w*(.5*Math.sin(x+i*29)-.1),dy=h*(.5*Math.sin(y+i*17)-.1)
+    poly(i%2?p[3]:p[0],[dx-1,dy,dx+1,dy-1,dx,dy+1])
+   }
    poly(p[0],[-w*.36,-h*.8,-w*.12,-h*.45,-w*.27,-h*.33,w*.12,h*.28,-w*.12,-h*.3,0,-h*.41])
    poly(p[3],[-w*.7,-h*.24,-w*.41,-h*.36,-w*.56,-h*.11])
    poly(p[1],[w*.55,h*.51,w*.75,h*.04,w*.76,h*.36])
@@ -2887,12 +2906,22 @@ function rockBody(g,stride,recoil){
   poly('transparent',outline,1.8)
   g.restore()
  }
+ function crystal(x,y,size,angle){
+  g.save();g.translate(x,y);g.rotate(angle);g.scale(size*growth,size*growth)
+  poly('#532482',[-5,0,-4,-10,0,-16,5,-9,4,-1,0,3],1.8)
+  poly('#c454ff',[-4,-10,0,-16,1,-8,0,2,-3,0])
+  poly('#ffcbff',[-4,-10,0,-16,-2,-9,-2,-2])
+  poly('#8427e5',[1,-8,4,-9,3,-2,0,2])
+  poly('#ffdfff',[-4,-10,1,-8,4,-9,1,-7])
+  g.restore()
+ }
  function vein(pts){
   g.beginPath();g.moveTo(pts[0],pts[1])
   for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1])
   g.save();g.lineJoin='round';g.lineCap='round'
-  g.shadowColor='#d037ff';g.shadowBlur=5+pulse*5
-  g.strokeStyle='#a12aea';g.lineWidth=3;g.stroke()
+  g.strokeStyle='#301238';g.lineWidth=4;g.stroke()
+  g.shadowColor='#d037ff';g.shadowBlur=5+pulse*5+damage
+  g.strokeStyle='#a12aea';g.lineWidth=2.9;g.stroke()
   g.strokeStyle='#ffc8ff';g.lineWidth=.8+pulse*.6;g.stroke()
   g.restore()
  }
@@ -2905,9 +2934,24 @@ function rockBody(g,stride,recoil){
   slab(-14,62,16,12,.1,p)
   for(let j=0;j<4;j++)slab(-26+7*j,65+(j===0?-3:0),4,7,.15,p)
   slab(-26,55,6,7,.4,p)
+  crystal(side*10,-10,.9,side*.6)
+  crystal(side*15,-6,.74,side*1.1)
+  crystal(side*3,-13,1.05,side*.22)
   slab(0,0,19,18,.1,p);slab(5,-8,13,10,.32,p)
+  poly('#322340',[-15,0,-6,-6,-1,-4,9,-6,4,0,-6,4])
+  poly('#ba76f4',[-10,0,-5,-4,2,-4,-6,1])
+  poly('#efe6ff',[-2,-14,9,-15,15,-9,8,-12])
   vein([-9,-7,-3,-2,-7,4,-4,10])
   vein([-15,36,-10,44,-14,49,-10,54])
+  if(damage>=1)vein([-3,-2,4,2,10,1,15,6])
+  if(damage>=2)vein([-10,44,-5,42,0,45,3,42])
+  if(damage>=3)vein([-14,49,-21,52,-19,56,-23,60])
+  // Frayed lab coat cuff, with a strip of the original staff badge.
+  if(!far){
+   poly('#827a9c',[-17,22,-12,19,-3,22,9,18,6,30,3,27,-1,33,-6,28,-13,32],1.6)
+   poly('#e1edff',[-17,22,-13,20,-3,23,8,19,4,25,-1,24,-7,27,-13,24,-14,29])
+   poly('#1192b7',[-11,23,-4,24,0,23,-2,26,-10,25])
+  }
   g.restore()
  }
  g.save();g.lineJoin='round'
@@ -2918,6 +2962,7 @@ function rockBody(g,stride,recoil){
   slab(foot,-21-rise,12,16,-.09,p)
   slab(foot-5,-33-rise,11,9,.1,p)
   slab(foot-5,-8-rise,17,8,0,p)
+  for(let j=0;j<3;j++)slab(foot-17+7*j,-4-rise,4,4,-.1,p)
   vein([foot+3,-27-rise,foot-1,-21-rise,foot+4,-13-rise])
  }
  g.translate(0,-54);g.rotate(.18*recoil);g.translate(0,54+3*swing*swing)
@@ -2927,25 +2972,44 @@ function rockBody(g,stride,recoil){
  for(let j=0;j<2;j++)for(let side of [-1,1])slab(-6+side*9,-78+j*12,9,7,-side*.16)
  slab(-18,-98,16,15,.16);slab(8,-99,19,16,-.16)
  slab(3,-117,22,10,.12,shade)
+ crystal(6,-121,.84,.46)
+ crystal(14,-117,.72,.84)
  vein([-28,-105,-21,-98,-22,-93,-12,-89,-6,-80,-10,-73,-5,-65])
  vein([6,-108,1,-99,7,-94,3,-85])
- poly(ink,[-12,-102,-5,-106,2,-99,-6,-85,-13,-94])
- g.save();g.shadowColor='#ed41ff';g.shadowBlur=9+pulse*6
- poly('#b339f7',[-10,-100,-5,-103,0,-99,-6,-88])
- poly('#ffe4ff',[-9,-99,-5,-102,-4,-97,-6,-91])
+ if(damage>1)vein([-10,-73,-15,-68,-13,-61,-18,-57])
+ poly(ink,[-15,-102,-5,-109,4,-100,1,-91,-6,-84,-14,-94])
+ g.save();g.translate(-5,-97);g.scale(1+.08*pulse,1+.08*pulse)
+ g.shadowColor='#ed41ff';g.shadowBlur=9+pulse*6
+ poly('#b339f7',[-8,-4,0,-9,7,-3,-1,10])
+ poly('#7114a7',[0,-9,7,-3,1,-2,-1,10])
+ poly('#ffe4ff',[-7,-4,0,-9,-3,-3,-1,8])
+ poly(white,[-7,-4,0,-2,6,-3,0,0])
  g.restore()
  // The jaw juts forward below the split brow.
  g.save();g.translate(-11,-125);g.rotate(.18*recoil)
  slab(0,0,17,18,.02);slab(-3,-12,13,6,-.06)
+ poly('#433759',[-18,-9,-7,-6,12,-12,15,-7,-8,-1,-19,-5],1.5)
+ poly('#ebe0ed',[-18,-9,-7,-6,12,-12,7,-9,-7,-4])
  poly(ink,[-17,-6,-9,-3,12,-7,9,6,-6,12,-17,7])
  g.shadowColor='#d42aff';g.shadowBlur=9
  poly('#ffafff',[-16,-3,-11,-1,-12,2,-16,1])
  poly('#fff2ff',[-7,0,7,-4,1,2,-5,3])
  g.shadowBlur=0
  slab(-5,12,13,7,-.08)
- poly(ink,[-15,9,-10,6,1,6,5,9,-7,8])
- poly('#bc74ff',[-12,8,-10,7,-8,9,-5,7,-2,9,1,7,3,8,-2,11,-7,10])
+ poly('#3b2b4b',[-10,1,-6,3,-4,7,-12,7],1.3)
+ poly('#b5a1c9',[-10,1,-8,3,-11,6])
+ poly(ink,[-17,9,-10,6,2,6,6,4,3,11,-7,14,-15,12])
+ poly('#e583ff',[-15,10,-10,8,2,8,-1,11,-8,12])
+ for(let j=0;j<4;j++){
+  const x=-14+j*4
+  poly('#f7e0fc',[x,8,x+3,7,x+2,10])
+  poly('#ad99be',[x+1,12,x+3,9,x+4,12])
+ }
+ poly('#483452',[3,2,15,-5,12,6,3,12,8,4])
+ poly('#c2aedb',[6,1,14,-4,10,1])
+ poly('#ecd6f9',[-15,13,-7,15,1,13,-6,17])
  vein([-3,-16,-7,-11,-4,-8,-7,-5])
+ if(damage>2)vein([-7,-11,0,-13,5,-10,9,-12])
  g.restore()
  arm(1)
  g.restore()
@@ -2991,20 +3055,26 @@ function ashCloud(t){
  c.restore()
 }
 function bossIntro(t){
- if(boss.chair)return chairmanIntro(t)
- const {rock,glow,goon}=boss,fluid=goon?'#ff6500':rock?'#a300ff':'#006fff'
+ const {rock,glow,goon,chair}=boss,fluid=chair?'#ff1988':goon?'#ff6500':rock?'#a300ff':'#006fff'
  const lift=easeExit((t-.86)/.52),dose=easeExit((t-1.38)/.47)
  const burst=easeExit((t-1.87)/.65)
  c.save()
  if(t<2.24){
-  const step=boss.enter?entranceStep():t<.86?walkStep(t*12/.86):0
+  const step=boss.enter?entranceStep():!chair&&t<.86?walkStep(t*12/.86):0
   c.translate(x+Math.sin(t*80)*dose*1.2,321)
   c.scale(1+burst*.29,1-burst*.16)
   const frame=cast[boss.human].walk+step
   sprite(frame,0,0,true,1,boss.look)
-  const [gx,gy]=grips[frame]
-  const hx=-gx-11*lift,hy=gy-11*lift
-  if(lift>0){
+  // The Chairman's tailored sleeve is drawn separately, including during his walk.
+  const [gx,gy]=chair?[13,-37+Math.sin(step*Math.PI/6)]:grips[frame]
+  const hx=-gx-(chair?7:11)*lift,hy=gy-(chair?6:11)*lift
+  if(chair){
+   const elbow=-32-8*lift
+   ribbon(ink,10,4,-44,1,elbow,hx,hy+4)
+   ribbon('#433d59',7,4,-44,1,elbow,hx,hy+4)
+   ribbon('#93809b',1,6,-45,3,elbow-2,hx,hy+2)
+   blob(hx+6,hy+4+lift,3,4,'#ffca61')
+  }else if(lift>0){
    ribbon(ink,10,5,-45,4,-31,hx,hy)
    ribbon(rock?'#f4f9ff':goon?'#30334f':'#ff771a',7,5,-45,4,-31,hx,hy)
    ribbon(rock||goon?'#707fa2':'#ffb645',1,6,-33,hx,hy-2)
@@ -3022,13 +3092,16 @@ function bossIntro(t){
  }
  if(t>=2.24){
   const rise=easeExit((t-2.24)/.61)
-  c.translate(x,321);c.scale(rock?.56+.44*rise:.72+.28*burst,rock?.4+.6*rise:.76+.24*burst)
+  c.translate(x,321)
+  if(chair)c.scale(.48+.52*rise,.45+.55*rise)
+  else c.scale(rock?.56+.44*rise:.72+.28*burst,rock?.4+.6*rise:.76+.24*burst)
   paintBrute(0,0,burst)
  }
  c.restore()
  if(t>1.4&&t<2.85){
   c.save();c.globalAlpha=Math.min(1,dose,(2.85-t)*2.5)
-  aura(x-4,278,48,fluid)
+  const surge=chair?easeExit((t-2.24)/.61):0
+  aura(x-4,278-36*surge,48+32*surge,fluid)
   for(let i=0;i<12;i++){
    let a=i*2.4,r=14+burst*27
    ribbon(i%2?glow:white,1.2,x+Math.cos(a)*r*.45,280+Math.sin(a)*r*.45,x+Math.cos(a+.19)*r*.77,280+Math.sin(a+.19)*r*.77,x+Math.cos(a)*r,280+Math.sin(a)*r)
@@ -3037,12 +3110,28 @@ function bossIntro(t){
   if(d>0)for(let i=0;i<26;i++){
    const dx=Math.cos(i*2.4),dy=Math.sin(i*2.4)
    let u=x+dx*(12+d*97),v=278+dy*(12+d*85)+90*d*d
-   shape(rock?'#ecfaff':i%3?'#16152f':'#657099',u,v,u+dx*9,v+dy*7,u+4,v-4)
+   const scrap=rock?'#ecfaff':goon||chair?(i%3?'#16152f':'#657099'):(i%3?'#ff7522':'#ffcb71')
+   shape(scrap,u,v,u+dx*9,v+dy*7,u+4,v-4)
+   if(!goon&&i%2){
+    const tipX=u+dx*12,tipY=v+dy*12
+    shape(chair?fluid:rock?'#8427e5':'#145bcc',u-dy*3,v+dx*3,tipX,tipY,u+dy*3,v-dx*3)
+    shape(glow,u,v,tipX,tipY,u+dy*3,v-dx*3)
+   }
+  }
+  c.restore()
+ }
+ if(!goon&&t>2.55&&t<3.14){
+  const age=(t-2.55)/.59
+  c.save();c.globalAlpha=(1-age)**2
+  streetGlow(x,320,33+age*65,9,glow,.8)
+  for(const side of [-1,1])for(let j=0;j<8;j++){
+   const a=x+side*(10+age*(30+j*6)),y=320-4*age*(1-age)*(6+grit[j]*17)
+   shape(j%2?glow:white,a,y,a+side*5,y+2,a+side*2,y-2)
   }
   c.restore()
  }
  if(t>.91&&t<2.28){
-  rect(54,188,132,19,ink);hudLabel(goon?'ORANGE SERUM':'EXPERIMENTAL SERUM',120,201,10,glow,121)
+  rect(54,188,132,19,ink);hudLabel(chair?'PINK SERUM':goon?'ORANGE SERUM':'EXPERIMENTAL SERUM',120,201,10,glow,121)
  }
 }
 function drawStaggerAttack(t,move){
@@ -3785,7 +3874,7 @@ function decide(accept){
 function startChairman(){
  if(unstable&&!power)shiftPower()
  state='run';x=chairmanStart;victim=127
- boss={chair:true,phase:'intro',age:0,hp:5,maxHp:5,stride:0,name:'The Chairman',glow:'#ff9cca',body:gorillaBody,debris:[],entry:{power,uses,scroll}}
+ boss={chair:true,human:0,look:chairLook,phase:'intro',age:0,hp:5,maxHp:5,stride:0,name:'The Chairman',glow:'#ff9cca',body:gorillaBody,debris:[],entry:{power,uses,scroll}}
  if(outcome>=2&&!unstable)pickup=1.75
  enterBoss()
 }

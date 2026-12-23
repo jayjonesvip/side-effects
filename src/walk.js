@@ -486,7 +486,7 @@ if(fitted&&!headOnly){
   rod('7ac6b4',-9,25,-10,32,1);rod('daa963',4,29,4,31,1.5)
  }
 }
-// The Chairman's near arm is animated with the pink vial.
+// The Chairman's near arm is animated with the pink syringe.
 if(!headOnly&&!chair)arm(-1)
 g.restore();return grip
 }
