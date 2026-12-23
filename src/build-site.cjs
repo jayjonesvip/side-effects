@@ -1,4 +1,6 @@
 const fs=require('fs')
+fs.mkdirSync('meridian',{recursive:true})
+fs.copyFileSync(__dirname+'/meridian.html','meridian/index.html')
 const powerKeys=require('./reward-tiers.json').flatMap(([,keys])=>keys)
 const styleVersion=require('node:crypto').createHash('sha256').update(fs.readFileSync('site.css')).digest('hex').slice(0,10)
 const base=process.argv[2]?new URL(process.argv[2].replace(/\/?$/,'/')):null
@@ -8,7 +10,7 @@ const playLabel='<svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15
 const cta='<a class="button" href="play.html">'+playLabel+'</a>'
 const brand='<a class="brand" href="index.html" aria-label="Side Effects home"><img src="assets/vial.svg" alt="">SIDE <span>EFFECTS</span></a>'
 const art='<img class="keyart" src="assets/side-effects.webp" alt="Jack Mercer throws an electrified punch as Meridian agents close in against the Cleveland skyline." fetchpriority="high" width="1774" height="887">'
-const game={ '@context':'https://schema.org','@type':'VideoGame',name:'Side Effects',inLanguage:'en',genre:['Beat ’em up','Arcade'],gamePlatform:'Web browser',playMode:'https://schema.org/SinglePlayer',operatingSystem:'Any',applicationCategory:'GameApplication',isAccessibleForFree:true,description:'Fight through Cleveland as Jack Mercer. Time your punches, collect fifteen different powers and reach Meridian HQ after 50 bounty hunters and Blue Monster.',image:url('assets/share.jpg'),url:url('play.html')}
+const game={ '@context':'https://schema.org','@type':'VideoGame',name:'Side Effects',inLanguage:'en',genre:['Beat ’em up','Arcade'],gamePlatform:'Web browser',playMode:'https://schema.org/SinglePlayer',operatingSystem:'Any',applicationCategory:'GameApplication',isAccessibleForFree:true,description:'Fight through Cleveland as Jack Mercer. Time your punches, collect fifteen different powers and reach Meridian HQ after 50 bounty hunters and Boneback.',image:url('assets/share.jpg'),url:url('play.html')}
 function page(story,content){
  const title=story?'Friday Night | Side Effects Comic #1':'Side Effects | Free One-Button Beat ’Em Up Game'
  const desc=story?'Read Jack Mercer’s origin story in six comic pages. Discover the truth about Serum-9, then join Jack on the streets of Cleveland in Side Effects.':'Play Side Effects, a free one-button beat ’em up set in Cleveland. Charge punches, unleash fifteen superpowers and fight your way to Meridian HQ in your browser.'
@@ -45,7 +47,7 @@ ${base?'<meta property="og:url" content="'+url(story?file:'')+'">':''}
 <header><div class="wrap">${brand}
 <nav aria-label="Main"><a href="${story?'index.html':''}#how-to-play">How to play</a><a data-comic href="story.html"${story?' aria-current="page"':''}>Backstory</a>${cta}</nav></div></header>
 <main>${content}</main>
-<footer><div class="wrap"><span>Side Effects · Contains graphic arcade violence</span><a href="${story?'index.html':'story.html'}">${story?'Back to home':'Read the comic'} →</a></div></footer>
+<footer><div class="wrap"><span>Side Effects · Contains graphic arcade violence</span><a href="meridian/index.html">Meridian Therapeutics</a><a href="${story?'index.html':'story.html'}">${story?'Back to home':'Read the comic'} →</a></div></footer>
 <script>
 function showProgress(){
  const powers=${JSON.stringify(powerKeys)}
@@ -91,7 +93,7 @@ ${art}
 <p class="mode-note"><span>Story mode</span><span data-record></span></p>
 <p class="locked">Finish the story to unlock Rampage.</p>
 <a class="button unstable" data-unstable hidden href="play.html?mode=unstable">Unstable<small>15 powers. Zero control.</small></a>
-<div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" data-unlock hidden href="play.html?mode=offer">Meet the CEO</a></div>
+<div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" data-unlock hidden href="play.html?mode=offer">Meet Voss</a></div>
 <a class="powers-link" href="play.html?collection=1"><i class="slashes"></i> Power collection <span>↗</span></a>
 <p class="remaining" data-remaining hidden></p>
 </div>
@@ -101,40 +103,42 @@ ${art}
 <ol class="steps">
 <li><img width="480" height="270" src="assets/charge.png" alt="Jack charges a punch."><h3><span>01</span>Time your punch</h3><p>Hold the attack button or space bar to charge. Blue means Serum Fist. Red means a vial power is active. Release when the button glows white and your enemy is in range.</p></li>
 <li><img width="480" height="270" src="assets/bolt.png" alt="Jack uses Shock Fingers to send lightning across the sidewalk."><h3><span>02</span>Take the serum</h3><p>A knockout with Serum Fist can knock loose a red vial. Jack takes it automatically and gains one of fifteen random powers. Common powers give you 2 attacks, Uncommon 3, and Rare or higher 4.</p></li>
-<li><img width="480" height="270" src="assets/lab.png" alt="A Lab Tech confronts Jack inside Meridian’s lab."><h3><span>03</span>Reach Meridian HQ</h3><p>Fight through 50 Bounty Hunters and Blue Monster to enter Meridian. Defeat 25 Lab Techs and Rock Man, then take down 15 Executive Goons to reach the CEO.</p></li>
+<li><img width="480" height="270" src="assets/lab.png" alt="A Lab Tech confronts Jack inside Meridian’s lab."><h3><span>03</span>Reach Meridian HQ</h3><p>Fight through 50 Bounty Hunters and Boneback to enter Meridian. Defeat 25 Lab Techs and Bedrock, then take down 15 members of Executive Security to reach Chairman Conrad Voss.</p></li>
 </ol></section>`)
 const pages=[
  ['Friday night','01',1536,'Jack reads a text over a pizza box as Candice and the kids drive home. A carjacker blasts ice across the road.',
  'Cleveland, Ohio. Friday night. Jack has just picked up dinner after second shift at the docks. Candice texts him, “Movie’s over. Save me a corner piece.”|At a red light a man grabs the handle of her car. “Out of the car!” Candice tells Tommy and Becca, “Heads down. Hang on.” She keeps driving.|“What the—” Ice bursts from the man’s hands. The car skids off the road. The pizza was still warm when the hospital called.'],
  ['The call','02',1536,'Jack hugs his children at the hospital, then sits beside Candice.',
  'Twelve minutes later. Jack bursts through the emergency doors. “Candice Mercer! Where’s my wife?”|“Dad!” Tommy and Becca had broken bones. They’d heal. A doctor tells Jack, “Candice is in a coma. The next few hours are critical.”|Jack takes his wife’s hand. “I saved you the corner piece.”'],
- ['Batch 01','03',1536,'In the cool morning light of a hospital hallway, Jack receives an envelope exposing Meridian’s street trial.',
- 'The next morning, someone hands Jack an envelope. “You didn’t get this from me.”|Meridian. Serum-9, batch 01. Street trial. Three subjects. Meridian gave the first batch to three street thugs. None of them knew what it would do.|The report is stamped “Trial approved to continue.” Jack clenches his fist. “Continue?”'],
- ['Lot 01','04',1340,'Jack traces a shipment at the docks, finds a red vial at the crash site and watches the handoff on security footage. Three faces are circled in red.',
- 'Jack had spent twenty years on the docks. Give him a lot number, he could trace any shipment.|Right where they hit Candice’s car. Jack picks up a red vial from the broken glass.|The lot number in Meridian’s file led him to the security footage. Jack holds a shipping manifest marked “Meridian. Lot 01.” On the monitor, the scientist hands out red vials to the three thugs at the docks.|By Friday, he had names. A photograph shows three Meridian executives, each face circled in red.'],
- ['The first dose','05-dose',1536,'Jack drinks the red serum, drops to his knees and rises with blue lightning arcing from his hands against the Cleveland sunset.',
+ ['Project Continuum','03',1536,'In the cool morning light of a hospital hallway, Jack receives an envelope exposing Meridian Therapeutics’ street trial of Serum-9.',
+ 'The next morning, someone hands Jack an envelope. “You didn’t get this from me.”|Meridian Therapeutics. Project Continuum. Serum-9, Batch 01. Tissue regeneration. Street trial. Three subjects. Dr. Elias Rusk gave the first batch to three street thugs. None of them knew what it would do.|The report is stamped “Trial approved to continue.” Jack clenches his fist. “Continue?”'],
+ ['Lot 01','04',1435,'Jack traces a shipment at the docks, finds a red vial at the crash site and watches the handoff on security footage. He opens Meridian’s leadership page on his laptop.',
+ 'Jack had spent twenty years on the docks. Give him a lot number, he could trace any shipment.|Right where they hit Candice’s car. Jack picks up a red vial from the broken glass.|The lot number in Meridian’s file led him to the security footage. Jack holds a shipping manifest marked “Meridian. Lot 01.” On the monitor, Dr. Elias Rusk hands out red vials to the three thugs at the docks.|By Friday, he had names. Jack opens the Meridian Therapeutics leadership page. Three portraits appear on his laptop. Conrad Voss, Dr. Elias Rusk and Dr. Graham Holt.'],
+ ['The first dose','05-dose',1536,'Jack drinks S9 Catalyst from the red vial, drops to his knees and rises with blue lightning arcing from his hands against the Cleveland sunset.',
  'And one vial. Jack tips the red serum into his mouth.|KZZZT! Jack falls to his knees. The lights blow out. The empty vial lies on the floor beside him.|Jack rises on the docks. Blue lightning crackles between his fingers as the sun sets behind him.'],
  ['The bounty','06-promise',1946,'Meridian puts a price on Jack’s head. Jack promises Candice he’ll make Meridian pay and leaves the hospital knowing who signed the trial and which floor to find them on.',
  'Meridian got the word out first. A billboard over the laundromat shows Jack’s face. “Meridian. $1,000,000. Jack Mercer • Alive.”|One green injection. A million bucks.|Jack holds Candice’s hand in the hospital. “The kids are safe, Candice. I swear I’ll make Meridian pay.”|Jack steps out of the emergency department. Beyond the laundromat, Meridian HQ rises over downtown Cleveland. Jack knew who signed the trial. He even knew their floor.']
 ]
 const endings=[
- ['The price of peace','Jack trades his phone for cash and the cure. His family reunites as Meridian announces more trials.',
- '“Ten million dollars. One cure. My silence.” Jack hands the CEO his phone.|“I kept my end of the deal.” Jack gives Candice the pink serum. She wakes and hugs Tommy and Becca. “Did you save me a slice?”|On TV, the headline reads “Meridian expands human trials.”'],
- ['Never trust a suit','Jack takes the CEO’s keys and finds a refrigerator full of antidotes. Candice wakes in the hospital.',
+ ['The price of peace','Jack trades his phone for cash and the gold antidote, S9 Reversal. His family reunites as Meridian announces more trials.',
+ '“Voss put the pink vial away. The real cure was gold.” Jack hands Conrad Voss his phone. A gold vial lies beside the cash.|“I kept my end of the deal.” Jack gives Candice the gold antidote. She wakes and hugs Tommy and Becca. “Did you save me a slice?”|On TV, Conrad Voss of Meridian Therapeutics appears. The headline reads “Meridian expands human trials.”'],
+ ['Never trust a suit','Jack takes Voss’s keys and finds a refrigerator full of S9 Reversal. Candice wakes in the hospital.',
  'He took the footage. Jack took his keys.|He had a cure for every last one of them. Rows of golden vials fill the refrigerator.|Jack presses Candice’s hand to his face. She opens her eyes. “Did you win?” Jack answers, “You’re here.”'],
- ['No side effects','Jack sends newsrooms the footage of the scientist handing out red vials. The FBI raids Meridian. The Mercers share pizza.',
- 'The antidote was right there. Jack opens the CEO’s private safe.|By dawn, every newsroom had the footage. Jack’s phone shows the security recording from the docks. The scientist with slicked-back dark hair and dark-rimmed glasses hands red vials to the three thugs. “Upload complete.”|FBI agents rush into Meridian HQ.|Jack shares pizza with Candice and the kids in her hospital room. “Saved you the corner piece.”'],
- ['Patient zero','A Meridian tech injects pink serum into Candice’s IV. She wakes with glowing pink eyes. Jack floats in a tank marked Patient Zero.',
- 'The last dose was never meant to wear off. Jack collapses in the CEO’s office.|“Jack Mercer. Compatibility 100%. Trial complete.”|A Meridian tech injects the serum from a pink vial into Candice’s IV.|Candice opens her eyes. They glow pink. “Where’s Jack?”|Beneath Meridian, scientists watch Jack float in a tank marked “Patient Zero.”']
+ ['No side effects','Jack sends newsrooms the footage of Dr. Elias Rusk handing out red vials. The FBI raids Meridian. The Mercers share pizza.',
+ 'The antidote was right there. Jack opens Voss’s private safe and finds gold vials of S9 Reversal.|By dawn, every newsroom had the footage. Jack’s phone shows the security recording from the docks. The scientist with slicked-back dark hair and dark-rimmed glasses hands red vials to the three thugs. “Upload complete.”|FBI agents rush into Meridian HQ.|Jack shares pizza with Candice and the kids in her hospital room. “Saved you the corner piece.”'],
+ ['The Constant','A Meridian tech injects pink S9 Apex into Candice’s IV. She wakes with glowing pink eyes. Jack floats in a tank marked Subject 04 — The Constant.',
+ 'The last dose was never meant to wear off. Jack collapses in Voss’s office.|“Project Continuum. Jack Mercer. Compatibility 100%. Mutation 0%. Trial complete.”|A Meridian tech injects the serum from a pink vial into Candice’s IV.|Candice opens her eyes. They glow pink. “Where’s Jack?”|Beneath Meridian, scientists watch Jack float in a tank marked “Subject 04 — The Constant.”']
 ]
 const transcript=lines=>`<details><summary>Read transcript</summary>${lines.split('|').map(line=>'<p>'+line+'</p>').join('')}</details>`
 const comic=pages.map(([title,file,height,alt,lines],i)=>`
 <section class="sheet" id="page-${i+1}" aria-labelledby="chapter-${i+1}">
  <h2 id="chapter-${i+1}"><span>0${i+1}</span> ${title}</h2>
  <figure>
-  <img width="1024" height="${height}" src="assets/comic-${file}.webp" alt="${alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>
+  <img width="${i===3?1096:1024}" height="${height}" src="assets/comic-${file}.webp" alt="${alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>
+${i===3?'<a class="laptop-link" href="meridian/index.html#leadership" aria-label="Open Meridian’s leadership page"></a>':''}
 ${i===pages.length-1?'<a class="final-panel" href="play.html#hospital" aria-label="Play Side Effects"><span class="button">'+playLabel+'</span></a>':''}
  </figure>
+${i===3?'<a class="meridian-link" href="meridian/index.html#leadership">Visit Meridian Therapeutics →</a>':''}
  ${transcript(lines)}
 </section>`).join('')
 page(true,`<article class="reader">
@@ -147,9 +151,9 @@ ${comic}
 <section class="finales" id="endings" data-unlock hidden>
 <p class="eyebrow"><i class="slashes"></i><span id="found"></span></p>
 <h2 class="section-title">The offer</h2>
-<p>Ten million dollars and a cure for Candice. All Meridian wants is the evidence.</p>
-<a class="button" href="play.html?mode=offer">Meet the CEO</a>
-${endings.map(([title,alt,lines],i)=>`<section class="sheet" data-ending hidden><h2><span>0${i+1}</span> ${title}</h2><img width="1024" height="${i===3?1880:1536}" loading="lazy" alt="${alt}">${transcript(lines)}</section>`).join('')}
+<p>Ten million dollars and a cure for Candice. Conrad Voss wants the footage. What else is he after?</p>
+<a class="button" href="play.html?mode=offer">Meet Voss</a>
+${endings.map(([title,alt,lines],i)=>`<section class="sheet" data-ending hidden><h2><span>0${i+1}</span> ${title}</h2><img width="${i===3?925:1024}" height="${i===3?1700:1536}" loading="lazy" alt="${alt}">${transcript(lines)}</section>`).join('')}
 <a class="button rampage" href="play.html?mode=rampage">Play Rampage</a>
 </section>
 </article>

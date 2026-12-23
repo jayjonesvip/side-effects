@@ -217,13 +217,20 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 <small>CLEVELAND, OH &nbsp; / &nbsp; FRIDAY NIGHT</small>
 <h2 id="subject">JACK MERCER</h2>
 <button class="action" id="openPowers">POWER COLLECTION</button>
-<p>Jack was finishing second shift at the docks. Candice was driving Tommy and Becca home from a movie. Jack picked up a pizza.</p>
+<p>Last Friday, Jack finished second shift at the Cleveland docks and picked up a pizza. Candice was driving Tommy and Becca home from a movie.</p>
 <p>They never made it home.</p>
 <p>Three men tried to carjack Candice. She kept driving. One of them shot ice across the street and sent her car off the road.</p>
-<p>Meridian had tested its first batch of Serum-9 on those thugs. They had no idea what powers they had.</p>
 <p>Tommy and Becca have broken bones. They’ll heal. Candice is in a coma, clinging to life.</p>
-<blockquote><small>MERIDIAN &nbsp; / &nbsp; BATCH 01</small><br>Trial approved to continue.</blockquote>
-<p>Jack crushed the report in his fist. By Friday, he had names. He took a red vial himself. Now he’s walking to Meridian HQ.</p>
+<p>The next morning, somebody slipped Jack a file. Meridian Therapeutics had spent nine formulations trying to regrow damaged tissue. Serum-9 worked. The powers were a side effect.</p>
+<blockquote><small>PROJECT CONTINUUM &nbsp; / &nbsp; BATCH 01</small><br>Trial approved to continue.</blockquote>
+<p>Jack found a red vial at the crash site. Lot 01 led him to dock footage of Dr. Elias Rusk handing the first batch to those three men. The names on Meridian’s leadership page matched the signatures on the report.</p>
+<p>By Friday, Jack knew who to hold responsible. He drank the serum. Now he’s walking to Meridian HQ to see Conrad Voss.</p>
+<details><summary>Meridian field notes</summary>
+<p>Red · S9 Catalyst gives Jack a temporary power. When it fades, his blue Serum Fist remains.</p>
+<p>Green · S9 Suppression knocks him out. Meridian wants him alive.</p>
+<p>Cyan · S9 Revival brings him back once. It costs him his active power.</p>
+<p>Wade Heller signed up for Meridian’s prison release program. They gave him a blue syringe.</p>
+<p>Dr. Graham Holt runs the tissue lab. His own name is on the next consent form.</p></details>
 <small id="collection"></small><div id="shelf"></div>
 <div class="links"><a href="index.html">MAIN MENU</a><a href="story.html">COMIC</a></div>
 <form method="dialog"><button id="closeFile">CLOSE FILE</button></form>
@@ -1065,7 +1072,7 @@ function headquarters(t){
 // Each room owns a window, a numbered airlock and the lights reflected below it.
 const labRooms=[
  ['SERUM-9','#39e7ff'],['RESEARCH','#65ffd1'],['COLD STORAGE','#ffa056'],
- ['DIAGNOSTICS','#6acbff'],['PROJECT 04','#d492ff'],['QUARANTINE','#ff5764']
+ ['DIAGNOSTICS','#6acbff'],['SUBJECT 04','#d492ff'],['QUARANTINE','#ff5764']
 ]
 const labSteel='#345273',labDark='#0a1a31',labIce='#ddfcff'
 function labStatus(x,y,color,w=8){
@@ -3828,19 +3835,19 @@ function oddsPanel(){
   label('Retry this fight at full boss health.',120,175,10)
  }else if(executiveFloor){
   hudLabel('EXECUTIVE FLOOR',120,119,17,gold,190)
-  label('Defeat all '+goonCount+' Executive Goons.',120,147,10)
+  label('Beat all '+goonCount+' security guards.',120,147,10)
   label('Green: 1 charged hit. Orange: 2.',120,167,10)
   label('Green resets the floor. Orange retries the fight.',120,193,9)
  }else if(inside){
   hudLabel('MERIDIAN HQ',120,119,18,cyan,190)
   label('Black coats take two hits. Watch for feints.',120,144,9)
-  label('Defeat '+officeThreshold+' Lab Techs to face Rock Man.',120,177,10)
+  label('Defeat '+officeThreshold+' Lab Techs to face Bedrock.',120,177,10)
   label('Retry here with zero Lab Tech KOs.',120,194,10)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),81,'ENEMY','CHANCE',false)
   label('Strike when the button glows white.',120,188,9,gold)
   label('Vests block one punch. Powers bypass them.',120,201,9)
-  label('Beat '+hqThreshold+' hunters to face Blue Monster.',120,214,9,white)
+  label('Beat '+hqThreshold+' hunters to face Boneback.',120,214,9,white)
  }
  if(unstable){
   hudLabel('UNSTABLE',120,264,24,shiftColor,196)
@@ -3857,7 +3864,7 @@ function oddsPanel(){
  const opening=!rampage&&!inside&&score<2
  const odds=guaranteedRed(score+1)?'Next KO  •  Red vial':'KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance')
  label(opening?(score?'Next KO  •  Revival':'First KO  •  No drop'):odds,218,423,9,white,'right')
- label(opening?'Hunter 2 drops revival serum':rampage?'1 star = 2 attacks  •  +1 per extra star':hasRevival?'Auto-revive • Return with Serum Fist':'20% of drops give revival instead',120,435,9,hasRevival?cyan:white)
+ label(opening?'Hunter 2 drops revival serum':rampage?'2–4 attacks per red vial':hasRevival?'Auto-revive • Return with Serum Fist':'20% of drops give revival instead',120,435,9,hasRevival?cyan:white)
  label('TAP ▶ TO RESUME',120,454,10,cyan)
 }
 function noiseBurst(from,to,d,level){
@@ -4414,7 +4421,7 @@ function nextGoon(){
   foeStride=3;missTimer=0;toastStart=-10
  }
 }
-const stageName=()=>executiveFloor?'EXECUTIVE GOONS':inside?'LAB TECHS':'BOUNTY HUNTERS'
+const stageName=()=>executiveFloor?'EXECUTIVE SECURITY':inside?'LAB TECHS':'BOUNTY HUNTERS'
 const stageGoal=()=>executiveFloor?goonCount:inside?officeThreshold:hqThreshold
 let inside=false,arrival=0,lastStaff=-1
 let boss=null
@@ -4457,7 +4464,7 @@ function meetBoss(savedLook){
  const goon=rampage?wave()%4===3:executiveFloor,rock=inside&&!goon,maxHp=goon?2:rock?4:3
  const human=goon?0:rock?7:4
  boss={phase:'intro',age:0,hp:maxHp,maxHp,rock,goon,human,stride:0,entry:{power,uses,scroll},
-  name:goon?'Executive Goon':rock?'Rock Man':'Blue Monster',glow:goon?'#ffab34':rock?'#e398ff':cyan,
+  name:goon?'Scales':rock?'Bedrock':'Boneback',glow:goon?'#ffab34':rock?'#e398ff':cyan,
   body:goon?lizardBody:rock?rockBody:bruteBody,look:savedLook??(rock?look(7,0,0):pickHair(human))}
  if(!unstable){held=false;charge=0}
  x=260;cool=missTimer=0;parts=[];streaks=[];pools=[];toastStart=-10
@@ -5099,7 +5106,10 @@ function bossIntro(t){
   c.restore()
  }
  if(t>.91&&t<2.28){
-  rect(54,188,132,19,ink);hudLabel(chair?'PINK SERUM':goon?'ORANGE SERUM':'EXPERIMENTAL SERUM',120,201,10,glow,121)
+  const subject=chair?'CONRAD VOSS':goon?'EXECUTIVE SECURITY':rock?'DR. GRAHAM HOLT':'WADE HELLER'
+  rect(54,151,132,34,ink)
+  hudLabel(subject,120,164,10,white,121)
+  hudLabel(chair?'S9 APEX':goon?'S9 REPTILE':rock?'S9 MINERAL':'S9 BRUTE',120,179,10,glow,121)
  }
 }
 function drawStaggerAttack(t,move){
@@ -5711,12 +5721,12 @@ const chairLook=look(0,3,0)
 chairLook.chair=true
 const issue=document.querySelector('#issue'),choice=document.querySelector('#choice')
 const endingPages=["assets/ending-01.webp","assets/ending-02.webp","assets/ending-03.webp","assets/ending-04.webp"]
-const titles=['THE PRICE OF PEACE','NEVER TRUST A SUIT','NO SIDE EFFECTS','PATIENT ZERO']
+const titles=['THE PRICE OF PEACE','NEVER TRUST A SUIT','NO SIDE EFFECTS','THE CONSTANT']
 const summaries=[
- 'Jack trades the evidence for ten million dollars and the cure. Candice wakes up. As the family reunites, the news announces Meridian is expanding human trials.',
- 'The CEO took the footage. Jack took his keys. Jack finds the real antidote in the CEO’s refrigerator. Candice wakes up and asks if he won. He answers, “You’re here.”',
- 'Jack finds the antidote and uploads the footage of the dark-haired scientist handing out red vials. The FBI raids Meridian. Jack shares pizza with Candice and the kids at the hospital.',
- 'The last dose was never meant to wear off. Jack collapses. The screen reports a successful trial. A Meridian tech injects the pink serum into Candice’s IV. She wakes with glowing pink eyes and asks where Jack is. Beneath Meridian, he floats in a containment tank marked Patient Zero.'
+ 'Jack trades the footage for ten million dollars. Voss puts away the pink vial and gives him the gold antidote, S9 Reversal. Candice wakes up. As the family reunites, the news announces Meridian is expanding human trials.',
+ 'Voss took the footage. Jack took his keys. Jack finds a refrigerator full of S9 Reversal, the gold antidote. Candice wakes up and asks if he won. He answers, “You’re here.”',
+ 'Jack finds S9 Reversal in Voss’s safe and uploads the dock footage of Dr. Elias Rusk handing out red vials. The FBI raids Meridian. Jack shares pizza with Candice and the kids at the hospital.',
+ 'The last dose was never meant to wear off. Jack collapses. Project Continuum reports 100% compatibility and zero mutation. A Meridian tech injects pink S9 Apex into Candice’s IV. She wakes with glowing pink eyes and asks where Jack is. Beneath Meridian, he floats in a containment tank marked Subject 04 — The Constant.'
 ]
 let outcome=-1,discovered=0
 try{discovered=Number(localStorage.meridianEndings)&15}catch{}
@@ -5860,16 +5870,20 @@ fileButton.onclick=()=>{
 }
 // One physical sign per story beat. Calculate travel independently of dash scroll.
 const billboards=[
- [0,'SERUM-9','A stronger Cleveland',cyan],
- [7,'WANTED','Mercer has the files',gold],
+ [0,'A BETTER TOMORROW','Starting with you.',cyan],
+ [3,'SECOND CHANCES','We believe in you.',gold],
+ [5,'LIFE WITHOUT LIMITS','Your potential is waiting.',cyan],
+ [7,'WANTED','Mercer has the footage',gold],
+ [10,'BREAKTHROUGHS','Start with a volunteer.',cyan],
  [13,'$1,000,000','Jack Mercer • Alive','#ff7784'],
- [20,'GREEN DOSE','Inject him. Get paid.','#97f863'],
+ [20,'S9 SUPPRESSION','Inject him. Get paid.','#97f863'],
+ [24,'TOMORROW','Starts in Cleveland.',gold],
  [27,'HQ LOCKDOWN','Mercer is closing in',cyan]
 ]
 let routeProgress=0
 function routeSigns(){
  const spacing=rampage?1:hqThreshold/30
- billboards.forEach(([at],i)=>meridianBoard(Math.round(56+(at*spacing-routeProgress)*62),i))
+ billboards.forEach(([at],i)=>meridianBoard(Math.round(56+(at*spacing-routeProgress)*62),i,((billboards[i+1]?.[0]??Infinity)-at)*spacing*62))
 }
 function signPost(x,top,width){
  // Run behind the foreground all the way to the sidewalk, including open blocks.
@@ -5877,10 +5891,10 @@ function signPost(x,top,width){
  rect(x,top,width,height,ink)
  rect(x+1,top,1,height,'#715374')
 }
-function meridianBoard(x,i){
+function meridianBoard(x,i,gap){
  // A rooftop direction sign sits between successive Meridian ads.
  const sign=x+210
- if(i%2===1&&sign<240&&sign> -93){
+ if(i%2===1&&gap>318&&sign<240&&sign> -93){
   for(let u of [9,81])signPost(sign+u,137,3)
   rect(sign-2,110,96,31,ink);rect(sign,112,92,27,white)
   rect(sign+1,113,90,25,'#106251')
@@ -5890,7 +5904,7 @@ function meridianBoard(x,i){
   for(let j=0;j<5;j++)rect(sign+80+j,120+j,2,11-2*j,white)
  }
  if(x>240||x< -128)return
- const stage=i,[,headline,copy,accent]=billboards[i]
+ const [,headline,copy,accent]=billboards[i]
  for(const a of [15,107])signPost(x+a,141,5)
  c.save();c.translate(x,98)
  for(let a of [15,107]){
@@ -5903,14 +5917,14 @@ function meridianBoard(x,i){
  hudLabel('MERIDIAN',78,12,9,ink,88)
  hudLabel(headline,78,28,13,white,88)
  c.font='bold 7px Arial';c.fillStyle=accent;c.fillText(copy,78,39,87)
- if(stage===1||stage===2||stage===4){
+ if(['WANTED','$1,000,000','HQ LOCKDOWN'].includes(headline)){
   c.save();c.beginPath();c.rect(3,3,29,40);c.clip()
   c.drawImage(sheet,2*224+55,2*152,60,82,2,4,32,44);c.restore()
   for(let j=7;j<43;j+=4)rect(3,j,29,1,'#100f2633')
  }else{
   c.save();c.translate(17,23);c.rotate(.31)
   rect(-8,-10,16,24,ink);rect(-6,-9,12,21,'#ade2ec')
-  rect(-5,-5,10,16,stage===3?accent:'#ff2345');rect(-3,-4,2,12,white)
+  rect(-5,-5,10,16,headline==='S9 SUPPRESSION'?accent:'#ff2345');rect(-3,-4,2,12,white)
   rect(-5,-14,10,5,ink);rect(-4,-13,8,2,white)
   rect(-6,-1,12,7,white);hudLabel('9',0,5,7,ink,10)
   c.restore()
@@ -7021,7 +7035,7 @@ function executiveReveal(){
  rect(59,278,122,23,ink);rect(61,280,118,19,'#dca55d')
  rect(62,281,116,1,'#ffecad');rect(62,297,116,2,'#946044')
  shape('#ffeaaa66',87,281,104,281,94,297,77,297)
- hudLabel('MERIDIAN   /   CEO',120,294,12,ink,111)
+ hudLabel('THE CHAIRMAN',120,294,12,ink,111)
  c.restore()
  rect(0,303,240,177,'#100d20')
  rect(0,303,240,2,gold)
@@ -7049,8 +7063,18 @@ function executiveReveal(){
  streetGlow(183,278,35,12,'#ff2284',.45+.12*Math.sin(t*4))
  serumGlass(190,258,'#ff2693',1.42)
  rect(11,82,218,19,'#100d2080')
- hudLabel('THE EXECUTIVE',120,96,19,white,207)
+ hudLabel('CONRAD VOSS',120,96,19,white,207)
  if(choosing){
+  rect(7,6,226,69,'#08091af2')
+  rect(7,6,3,69,gold)
+  hudLabel('VOSS',17,18,9,gold,33,'left')
+  label('“You think I put a million dollars',53,18,9,white,'left')
+  label('on your head because of a video?”',53,29,9,white,'left')
+  hudLabel('JACK',17,43,9,cyan,33,'left')
+  label('“Then why?”',53,43,9,white,'left')
+  hudLabel('VOSS',17,57,9,gold,33,'left')
+  label('“Because you’re the only one',53,57,9,white,'left')
+  label('who changes back.”',53,68,9,white,'left')
   hudLabel('“$10 million and a cure for Candice.',120,325,11,white,218)
   hudLabel('Give me the footage. Let me live.”',120,343,11,white,216)
   if(unstable)hudLabel('UNSTABLE  /  REFUSE AND FIGHT',120,368,11,shiftColor,210)
@@ -7062,7 +7086,7 @@ function executiveReveal(){
  }else{
   const lines=[
    ['“We have a deal.”','Jack hands over his phone.'],
-   ['“There’s just one problem, Jack.”','“I never said it was a cure.”'],
+   ['“There’s just one problem, Jack.”','“This one’s for me.”'],
    ['“You should’ve left my family alone.”',unstable?'Jack clenches his fists.':'Jack reaches for the red vial.'],
    ['“Exactly as predicted.”','JACK MERCER  /  TRIAL COMPLETE']
   ][outcome]
@@ -7082,7 +7106,7 @@ function officeScene(){
  rect(-3,138,138,152,'#14233c')
  rect(0,141,132,2,'#f3ca86')
  insignia(66,156,.72,gold)
- hudLabel('CEO OFFICE',66,181,16,white,116)
+ hudLabel('VOSS • OFFICE',66,181,16,white,116)
  rect(6,187,120,103,'#b4875e')
  rect(9,190,114,100,'#201c34')
  c.save();c.beginPath();c.rect(11,192,110,98);c.clip()
@@ -7265,12 +7289,12 @@ else if(!rampage&&state==='run'&&boss?.chair&&boss.phase==='intro'){
 else if(state==='run'&&executiveFloor&&!score&&(!boss||boss.phase==='intro')){
  rect(16,47,208,35,ink)
  hudLabel('EXECUTIVE FLOOR',120,62,12,gold,190)
- label(goonCount+' goons. Green: 1 hit. Orange: 2.',120,75,9)
+ label(goonCount+' guards. Green 1 hit • Orange 2.',120,75,9)
 }
 else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
  rect(13,46,214,37,ink);rect(13,46,3,37,gold)
  label(inside?'Defeat '+officeThreshold+' Lab Techs.':'Candice is fighting for her life.',120,60,10)
- hudLabel(inside?'REACH THE CEO OFFICE':'GET TO MERIDIAN HQ',120,76,12,gold,196)
+ hudLabel(inside?'REACH VOSS’S OFFICE':'GET TO MERIDIAN HQ',120,76,12,gold,196)
 }
 else if(state==='run'&&pickup<=0){
  const p=fin?kind:visiblePower()||'punch'
@@ -7308,7 +7332,7 @@ for(let [a,w] of [[9,labHud?77:130],[144,54],[205,26]]){rect(a,10,w,25,ink);rect
 const count=score-(boxing&&swingTime<contact?1:0)
 if(boss?.chair){
  hudLabel('FINAL FIGHT',15,26,11,gold,77,'left')
- hudLabel('CEO',134,27,12,'#ff90cc',36,'right')
+ hudLabel('VOSS',134,27,12,'#ff90cc',36,'right')
 }else{
  hudLabel(stageName(),labHud?14:15,26,10,gold,labHud?44:81,'left')
  hudLabel(count+'/'+stageGoal(),labHud?83:135,27,12,white,labHud?23:34,'right')
@@ -7361,7 +7385,7 @@ hudLabel('KNOCKED OUT!',120,115,22,gold,194)
 hudLabel(stageName()+'  '+score+'     BEST  '+best,120,135,11,white,190)
 rect(24,145,192,1,'#52466b')
 hudLabel('JACK MERCER    /    CAPTURE '+String(trial).padStart(3,'0'),120,161,10,cyan,190)
-label('Green serum administered.',120,179,10)
+label('S9 Suppression administered.',120,179,10)
 label('Tissue regeneration complete.',120,193,10)
 label('Memory suppression failed.',120,207,10)
 label('“Candice. Tommy. Becca.”',120,221,10)

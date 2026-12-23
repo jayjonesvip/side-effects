@@ -109,6 +109,9 @@ h3{font-size:clamp(15px,2vw,21px)}
 .sheet h2{font:clamp(18px,3vw,24px) Ops,Impact,sans-serif;letter-spacing:.01em;text-transform:uppercase;padding:22px 12px 12px}
 .sheet h2 span{margin-right:8px}
 .sheet figure{position:relative}
+.laptop-link{position:absolute;inset:69% 3% 2% 26%}
+.laptop-link:is(:hover,:focus-visible){outline:3px solid var(--gold)}
+.meridian-link{display:block;margin:12px 14px 0;color:var(--gold);font-weight:bold}
 .sheet img{display:block;width:100%;height:auto}
 .final-panel{position:absolute;inset:60.8% .6% .4%;display:block}
 .final-panel .button{position:absolute;bottom:5%;right:7%;font-size:clamp(16px,4vw,28px);min-height:clamp(44px,10vw,68px);padding-inline:1.3em;filter:drop-shadow(3px 4px 0 #090813)}

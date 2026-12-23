@@ -1,7 +1,7 @@
 // Each room owns a window, a numbered airlock and the lights reflected below it.
 const labRooms=[
  ['SERUM-9','#39e7ff'],['RESEARCH','#65ffd1'],['COLD STORAGE','#ffa056'],
- ['DIAGNOSTICS','#6acbff'],['PROJECT 04','#d492ff'],['QUARANTINE','#ff5764']
+ ['DIAGNOSTICS','#6acbff'],['SUBJECT 04','#d492ff'],['QUARANTINE','#ff5764']
 ]
 const labSteel='#345273',labDark='#0a1a31',labIce='#ddfcff'
 function labStatus(x,y,color,w=8){
