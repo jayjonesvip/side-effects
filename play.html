@@ -3532,7 +3532,7 @@ function advanceHunter(dt,v){
   x=start+(rush?4:22)*easeExit(tell/(rush?.25:.37))
   foeStride=rush?2:7.5-Math.min(tell,.37)*9
  }else{
-  const pace=rush?Math.min(126,v*1.4):v
+  const pace=rush?Math.min(112,v*1.4):v
   x-=dt*pace
   if(rush)foeStride=(foeStride+dt*5)%12
  }
@@ -5178,7 +5178,8 @@ a.connect(g);g.connect(ac.destination);a.start();a.stop(t+d)}
 function speed(){
  if(rampage)return Math.min(5,2.2+score*.035)
  if(inside)return Math.min(3.85,3.55+score*.01)
- return 1+score*.05
+ // Keep the opening pace, then ease the climb to 2.6x at Meridian.
+ return score<=20?1+score*.05:2+(score-20)*.02
 }
 function range(key=power){
  if(elemental(key)||key==='LASER'||key==='SPIKE'||key==='METAL'||key==='SWARM'||key==='VOID'||key==='VENOM'||key==='SHADOW')return 240 // right edge of the playfield
