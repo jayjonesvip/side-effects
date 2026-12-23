@@ -1819,7 +1819,10 @@ function rollPower(tiers){
 const firstVialChance=.50,vialChance=.33
 const revivalChance=.20
 let hasRevival=false,revivalDrop=false
-let firstVialPending=true
+let firstVialPending=true,firstRedPending=true
+function guaranteedRed(ko){
+ return !rampage&&!inside&&firstRedPending&&ko===5
+}
 function rollVial(){
  // The knockout has already incremented the street counter.
  if(!rampage&&!inside&&score<=2){
@@ -1827,9 +1830,11 @@ function rollVial(){
   firstVialPending=false
   return hasRevival?'':'REVIVAL'
  }
- if(Math.random()>=(firstVialPending?firstVialChance:vialChance))return ''
+ const guaranteed=guaranteedRed(score)
+ if(!guaranteed&&Math.random()>=(firstVialPending?firstVialChance:vialChance))return ''
  firstVialPending=false
- if(!rampage&&!hasRevival&&Math.random()<revivalChance)return 'REVIVAL'
+ if(!guaranteed&&!rampage&&!hasRevival&&Math.random()<revivalChance)return 'REVIVAL'
+ firstRedPending=false
  return rollPower(rewardTiers)
 }
 function oddsPanel(){
@@ -1874,7 +1879,7 @@ function oddsPanel(){
  table(rewards,230,'POWER','PER VIAL',true)
  hudLabel(names.punch,22,423,10,serumBlue,79,'left')
  const opening=!rampage&&!inside&&score<2
- const odds='KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance')
+ const odds=guaranteedRed(score+1)?'Next KO  •  Red vial':'KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance')
  label(opening?(score?'Next KO  •  Revival':'First KO  •  No drop'):odds,218,423,9,white,'right')
  label(opening?'Hunter 2 drops revival serum':rampage?'1 star = 2 attacks  •  +1 per extra star':hasRevival?'Auto-revive • Return with Serum Fist':'20% of drops give revival instead',120,435,9,hasRevival?cyan:white)
  label('TAP ▶ TO RESUME',120,454,10,cyan)
@@ -3604,7 +3609,9 @@ function teachPerk(id){
  if(learnedPerks.has(id)||rampage||chairmanPractice||mode==='offer'||state!=='run')return
  perkCard=id
  if(id==='power'){
-  held=false;charge=missLeft=0
+  // A finger already on the button counts as accepting the new power.
+  missLeft=0
+  if(held)rememberPerk(id)
  }else{
   perkTime=id==='revival'?2:1.6
   rememberPerk(id)
@@ -3773,7 +3780,7 @@ g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.0001,t+d)
 a.connect(g);g.connect(ac.destination);a.start();a.stop(t+d)}
 function speed(){
  if(rampage)return Math.min(5,2.2+score*.035)
- if(inside)return Math.min(3.85,3.55+score*.01)
+ if(inside)return Math.min(3.55,3.25+score*.01)
  // Keep the opening pace, then ease the climb to 2.6x at Meridian.
  return score<=20?1+score*.05:2+(score-20)*.02
 }
@@ -3813,7 +3820,7 @@ function retryStage(){
   try{localStorage.meridianTrial=trial}catch{}
  }
  scroll=routeProgress=score=uses=pickup=missTimer=koTime=fx=fin=freeze=cool=charge=0
- held=false;boss=null;toastStart=-10;firstVialPending=true
+ held=false;boss=null;toastStart=-10;firstVialPending=firstRedPending=true
  parts=[];streaks=[];pools=[];power=kind=drop=queuedVial=''
  lastStaff=-1
  state='run'
@@ -3874,7 +3881,7 @@ if(state==='dead'){
  }
 }else if(state==='ready'){
  boss=null
- firstVialPending=true
+ firstVialPending=firstRedPending=true
  exitTime=0
  noiseBurst(1150,4200,.52,.066)
 }
@@ -3890,6 +3897,7 @@ function releaseReady(){
 function release(){
 if(starting){starting=false;return}
 if(!held)return
+if(perkCard==='power'){perkCard='';toastStart=-10}
 if(!attackAvailable()){held=false;charge=0;return}
 held=false
 let full=charge>=1;charge=0
@@ -4040,8 +4048,11 @@ function update(dt){
  vialTint=Math.max(0,Math.min(1,vialTint+(visiblePower()?dt:-dt)/.18))
 // Preserve the full reaction window even if the start or retry press is long.
 if(state==='paused'||starting)return
-if(perkCard==='power')return
-if(perkCard&&(state!=='run'||(perkTime-=dt)<=0))perkCard=''
+if(perkCard==='power'){
+ if(state!=='run')perkCard=''
+ else if(!held)return
+ else toastStart=time-.6
+}else if(perkCard&&(state!=='run'||(perkTime-=dt)<=0))perkCard=''
 lessonSuccess=Math.max(0,lessonSuccess-dt)
 missLeft=Math.max(0,missLeft-dt)
 if(state==='defeat'){advanceDefeat(dt);return}
@@ -4641,7 +4652,7 @@ document.querySelector('#pause').hidden=state==='dead'
 btn.hidden=state==='paused'
 btn.classList.toggle('pressed',held)
 btn.classList.toggle('vial',!!visiblePower())
-btn.classList.toggle('discover',state==='run'&&perkCard==='power')
+btn.classList.toggle('discover',state==='run'&&perkCard==='power'&&!held)
 btn.classList.toggle('last',!!power&&uses===1)
 const readyToHit=releaseReady()
 btn.classList.toggle('in-range',readyToHit)
