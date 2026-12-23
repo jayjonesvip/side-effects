@@ -16,6 +16,7 @@ const template = read('game.html')
 const game = read('play.js')
   .replace('REWARD_TIERS', () => read('reward-tiers.json').trim())
   .replace('// COLLECTION_SOURCE', () => read('collection.js'))
+  .replace('// ROUTE_SOURCE', () => read('route.js'))
   .replace('// WALK_SOURCE', () => read('walk.js'))
   .replace('ENDING_PAGES', () => JSON.stringify([1,2,3,4].map(i =>
     asset('assets/ending-0' + i + '.webp', 'image/webp'))))

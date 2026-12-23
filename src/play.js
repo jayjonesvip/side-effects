@@ -20,7 +20,7 @@ function battleWear(){
  if(rampage)return Math.min(3,Math.floor(score/15))
  if(executiveFloor||boss?.chair)return 3
  if(inside||arrival)return 2
- return score>=Math.floor(hqThreshold*.6)?1:0
+ return street||score>=10?1:0
 }
 function finishHero(ctx,frame,eyeX,eyeY,p,n,wear){
  // Soften the silhouette once per cached pose. Preserve thin facial ink and shoe seams.
@@ -305,7 +305,7 @@ function serumFist(x,y,strength){
  c.restore()
 }
 function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
- let change=!revivalDrop&&pickup>0&&pickup<=1.15
+ let change=pickup>0&&pickup<=1.15
  let bend=change?Math.min(1,(1.15-pickup)/.26,Math.max(0,(pickup-.24)/.34)):0
  if(change)n=bend>0?39+Math.ceil(8*bend):12
  if(kneel>0){bend=kneel;n=39+Math.ceil(8*bend)}
@@ -1932,23 +1932,17 @@ function rollPower(tiers){
  }
 }
 const firstVialChance=.50,vialChance=.33
-const revivalChance=.20
-let hasRevival=false,revivalDrop=false
+let revivals=0
 let firstVialPending=true,firstRedPending=true
 function guaranteedRed(ko){
- return !rampage&&!inside&&firstRedPending&&ko===5
+ return !rampage&&!inside&&!street&&firstRedPending&&ko===5
 }
 function rollVial(){
  // The knockout has already incremented the street counter.
- if(!rampage&&!inside&&score<=2){
-  if(score<2)return ''
-  firstVialPending=false
-  return hasRevival?'':'REVIVAL'
- }
+ if(!rampage&&!inside&&!street&&score===1)return ''
  const guaranteed=guaranteedRed(score)
  if(!guaranteed&&Math.random()>=(firstVialPending?firstVialChance:vialChance))return ''
  firstVialPending=false
- if(!guaranteed&&!rampage&&!hasRevival&&Math.random()<revivalChance)return 'REVIVAL'
  firstRedPending=false
  return rollPower(rewardTiers)
 }
@@ -1989,7 +1983,7 @@ function oddsPanel(){
   table([...foes].sort((a,b)=>a[1]-b[1]),81,'ENEMY','CHANCE',false)
   label('Strike when the button glows white.',120,188,9,gold)
   label('Vests block one punch. Powers bypass them.',120,201,9)
-  label('Beat '+hqThreshold+' hunters to face Boneback.',120,214,9,white)
+  hudLabel(streets[street].label+'   /   15 KOs   /   '+streets[street].name.toUpperCase(),120,215,10,white,202)
  }
  if(unstable){
   hudLabel('UNSTABLE',120,264,24,shiftColor,196)
@@ -1997,16 +1991,16 @@ function oddsPanel(){
   label('Every 2–4 charged hits, Jack changes.',120,316,10)
   label('Misses don’t count. Keep holding.',120,333,10)
   hudLabel(names[power]||'RANDOM START',120,373,15,colors[power]||cyan,198)
-  label(hasRevival?'Revival serum ready':'Only revival serum drops.',120,415,11,cyan)
+  label(revivals+' revivals left this run',120,415,11,cyan)
   label('TAP ▶ TO RESUME',120,454,10,cyan)
   return
  }
  table(rewards,230,'POWER','PER VIAL',true)
  hudLabel(names.punch,22,423,10,serumBlue,79,'left')
- const opening=!rampage&&!inside&&score<2
+ const opening=!rampage&&!inside&&!street&&!score
  const odds=guaranteedRed(score+1)?'Next KO  •  Red vial':'KO  •  '+Math.round(100*(firstVialPending?firstVialChance:vialChance))+'% '+(firstVialPending?'first vial':'vial chance')
- label(opening?(score?'Next KO  •  Revival':'First KO  •  No drop'):odds,218,423,9,white,'right')
- label(opening?'Hunter 2 drops revival serum':rampage?'2–4 attacks per red vial':hasRevival?'Auto-revive • Return with Serum Fist':'20% of drops give revival instead',120,435,9,hasRevival?cyan:white)
+ label(opening?'First KO  •  No drop':odds,218,423,9,white,'right')
+ label(rampage?'2–4 attacks per red vial':revivals+' revivals left  •  No refills',120,435,9,cyan)
  label('TAP ▶ TO RESUME',120,454,10,cyan)
 }
 function noiseBurst(from,to,d,level){
@@ -2090,9 +2084,7 @@ function stepPunch(last){
  if(before<.32&&t>=.32){noiseBurst(1300,260,.38,.21);sound(370,72,.38,'sine')}
  if(before<.62&&t>=.62){noiseBurst(550,130,.19,.42);sound(112,32,.26,'triangle')}
  if(!fin&&queuedVial){
-  revivalDrop=queuedVial==='REVIVAL'
-  if(revivalDrop)hasRevival=true
-  drop=revivalDrop?'':queuedVial
+  drop=queuedVial
   queuedVial='';pickup=1.75
   sound(880,1320,.18,'sine')
  }
@@ -2406,7 +2398,7 @@ function planOpponent(){
    tactic='elite'
    for(const [base,color] of [[0xf4f7ff,0x242339],[0xf4f9ff,0x202137],[0xb3ccdc,0x48506a],[0xa0c5dc,0x555f7d],[0xa5cfdf,0x393951],[0x277d89,0xbf1b39]])hair.set(base,color)
   }else if(roll<.30)tactic='fake'
- }else if(score>=35&&Math.random()<.20)tactic='armor'
+ }else if(street===2&&score>=5&&Math.random()<.20)tactic='armor'
 }
 function advanceHunter(dt,v){
  if(tactic!=='fake'||(!tell&&x>147)){x-=dt*v;return}
@@ -2548,7 +2540,8 @@ function drawGuardHit(){
   rect(-2,-2,5,4,guardHit.elite?red:'#6d8da6');rect(-2,-2,5,1,white);c.restore()
  }
 }
-const hqThreshold=50,officeThreshold=25,arrivalLength=3.8
+const hqThreshold=15,officeThreshold=25,arrivalLength=3.8
+// ROUTE_SOURCE
 const goonCount=15
 let executiveFloor=false,goonDown=false
 const goonPace=()=>76+27*score/(goonCount-1)
@@ -2580,7 +2573,7 @@ const rampageGoonPace=()=>103+8*Math.floor((wave()-3)/4)
 function recordBest(){
  if(score<=best)return
  best=score
- try{localStorage[rampage?'rampageBest':executiveFloor?'goonBest':inside?'labTechBest':'rushBest']=best}catch{}
+ try{localStorage[rampage?'rampageBest':executiveFloor?'goonBest':inside?'labTechBest':streetKey()]=best}catch{}
 }
 function nextWave(){
  score++;recordBest()
@@ -2603,11 +2596,16 @@ function entranceStep(){
 }
 function meetBoss(savedLook){
  tactic='';tell=0
- const goon=rampage?wave()%4===3:executiveFloor,rock=inside&&!goon,maxHp=goon?2:rock?4:3
- const human=goon?0:rock?7:4
+ const goon=rampage?wave()%4===3:executiveFloor,rock=inside&&!goon
+ const target=!rampage&&!inside?streets[street]:null
+ const human=goon?0:rock?7:4,maxHp=goon?2:rock?4:target?.hp||3
  boss={phase:'intro',age:0,hp:maxHp,maxHp,rock,goon,human,stride:0,entry:{power,uses,scroll},
   name:goon?'Scales':rock?'Bedrock':'Boneback',glow:goon?'#ffab34':rock?'#e398ff':cyan,
   body:goon?lizardBody:rock?rockBody:bruteBody,look:savedLook??(rock?look(7,0,0):pickHair(human))}
+ if(target){
+  Object.assign(boss,target)
+  boss.dialogue=2.65
+ }
  if(!unstable){held=false;charge=0}
  x=260;cool=missTimer=0;parts=[];streaks=[];pools=[];toastStart=-10
  if(rampage&&wave()%4===0)startChairman()
@@ -2618,6 +2616,7 @@ function bossPhase(phase){
  boss.enter=0
  boss.phase=phase;boss.age=0;boss.retryDelay=0
  if(phase==='walk'){
+  boss.dialogue=0
   // Pick a rhythm once per approach. A longer windup signals a faster rush.
   const b=boss,damage=b.maxHp-b.hp
   const rush=Math.random()<.35+.08*damage
@@ -2627,9 +2626,12 @@ function bossPhase(phase){
   if(b.chair)pace=power?110+damage*25:70+damage*7
   else if(b.goon)pace=(rampage?rampageGoonPace():goonPace())+damage*11
   else if(b.rock)pace=62+damage*8
-  else pace=84+damage*16
+  else if(b.cryo)pace=58+damage*9
+  else if(b.inferno)pace=68+damage*9
+  else pace=84+damage*10
   b.pace=pace*(rush?1.09:1)
   if(b.rage){b.windup=.30;b.pace*=1.14}
+  if(b.cryo||b.inferno)b.windup+=.24
   if(rampage&&b.goon)b.pace=Math.min(140,b.pace)
   if(b.chair)b.pace=Math.min(170,b.pace)
  }
@@ -2645,6 +2647,7 @@ function hitBoss(){
 }
 function advanceBoss(dt){
  const b=boss
+ if(b.dialogue>0&&!b.enter){b.dialogue=Math.max(0,b.dialogue-dt);return}
  if(b.enter){
   if(pickup)return
   b.enter=Math.max(0,b.enter-dt)
@@ -2696,6 +2699,7 @@ function advanceBoss(dt){
    }
   }
  }else if(b.phase==='ash'){
+  if(b.cryo&&crossed(.5)){noiseBurst(7400,2200,.62,.37);sound(1680,620,.28,'triangle')}
   if(t>=2.05){
    if(rampage){nextWave();return}
    if(b.chair){finishEnding();return}
@@ -2705,16 +2709,19 @@ function advanceBoss(dt){
     sound(310,620,.38,'sine')
     return
    }
+   if(street<2)return nextStreet()
    beginMeridian()
   }
  }else if(!jabTarget){
   const pace=35+(b.pace-35)*Math.min(1,Math.max(0,(t-b.windup)/.12))
   const prior=b.stride
-  x-=dt*pace;b.stride+=dt*pace*(b.rock?.08:.115);scroll+=dt*13
+  x-=dt*pace;b.stride+=dt*pace*(b.rock?.08:.115)
+  if(inside)scroll+=dt*13
   if(Math.floor(prior/Math.PI)!==Math.floor(b.stride/Math.PI)){
    noiseBurst(260,80,.12,b.rock?.33:.16);sound(77,36,b.rock?.24:.14,'sine')
   }
-  if(x<=(b.chair?chairmanContact:b.rock?98:88))beginDefeat()
+  if(b.inferno&&x<130&&x+dt*pace>=130)noiseBurst(260,1450,.45,.18)
+  if(x<=(b.chair?chairmanContact:b.rock?98:b.inferno?98:88))beginDefeat()
  }
  if(b.chair)for(const p of b.debris){p.x+=dt*p.vx;p.y+=dt*p.vy;p.vy+=dt*500;p.r-=dt*4}
 }
@@ -3143,9 +3150,10 @@ function drawBrute(a,stride,recoil,growth=1){
  c.save();c.translate(a,321);paintBrute(stride,recoil,growth);c.restore()
 }
 function ashCloud(t){
+ if(boss.cryo)return shatterFreddy(t)
  if(!boss.ash){
   const cell=document.createElement('canvas')
-  cell.width=boss.chair?172:boss.goon?168:boss.rock?144:96;cell.height=boss.goon?96:boss.rock||boss.chair?158:80
+  cell.width=boss.inferno?170:boss.chair?172:boss.goon?168:boss.rock?144:96;cell.height=boss.inferno?120:boss.goon?96:boss.rock||boss.chair?158:80
   const g=cell.getContext('2d')
   g.translate(cell.width/2,cell.height-2);boss.body(g,0,0)
   const pixels=g.getImageData(0,0,cell.width,cell.height).data
@@ -3165,14 +3173,14 @@ function ashCloud(t){
    const px=i+k*(24+seed*43)+Math.sin(10*k+j)*k*12
    const py=j-k*(49+seed*51)-k*k*30+Math.cos(i+k*12)*k*8
    c.globalAlpha=Math.min(1,(1.05-k)*2)
-   rect(px,py,k<.5?2:1,2,u<0?boss.glow:seed<.4?'#181528':seed<.88?'#524e69':'#bcbaca')
+   rect(px,py,k<.5?2:1,2,u<0?boss.glow:boss.inferno&&seed<.55?(seed<.28?'#ff5019':gold):seed<.4?'#181528':seed<.88?'#524e69':'#bcbaca')
    c.globalAlpha=1
   }
  }
  c.restore()
 }
 function bossIntro(t){
- const {rock,glow,goon,chair}=boss,fluid=chair?'#ff1988':goon?'#ff6500':rock?'#a300ff':'#006fff'
+ const {rock,glow,goon,chair}=boss,fluid=boss.fluid|| (chair?'#ff1988':goon?'#ff6500':rock?'#a300ff':'#006fff')
  const lift=easeExit((t-.86)/.52),dose=easeExit((t-1.38)/.47)
  const burst=easeExit((t-1.87)/.65)
  c.save()
@@ -3181,9 +3189,10 @@ function bossIntro(t){
   c.translate(x+Math.sin(t*80)*dose*1.2,321)
   c.scale(1+burst*.29,1-burst*.16)
   const frame=cast[boss.human].walk+step
-  sprite(frame,0,0,true,1,boss.look)
+  if(boss.cryo||boss.inferno)streetSuspect(step)
+  else sprite(frame,0,0,true,1,boss.look)
   // The Chairman's tailored sleeve is drawn separately, including during his walk.
-  const [gx,gy]=chair?[13,-37+Math.sin(step*Math.PI/6)]:grips[frame]
+  const [gx,gy]=chair?[13,-37+Math.sin(step*Math.PI/6)]:boss.cryo||boss.inferno?[12,-34]:grips[frame]
   const hx=-gx-(chair?7:11)*lift,hy=gy-(chair?6:11)*lift
   if(chair){
    const elbow=-32-8*lift
@@ -3193,7 +3202,7 @@ function bossIntro(t){
    blob(hx+6,hy+4+lift,3,4,'#ffca61')
   }else if(lift>0){
    ribbon(ink,10,5,-45,4,-31,hx,hy)
-   ribbon(rock?'#f4f9ff':goon?'#30334f':'#ff771a',7,5,-45,4,-31,hx,hy)
+   ribbon(boss.cryo?'#384b70':boss.inferno?'#ce795d':rock?'#f4f9ff':goon?'#30334f':'#ff771a',7,5,-45,4,-31,hx,hy)
    ribbon(rock||goon?'#707fa2':'#ffb645',1,6,-33,hx,hy-2)
   }
   c.save();c.translate(hx,hy);c.rotate(-.83+.66*lift)
@@ -3248,10 +3257,10 @@ function bossIntro(t){
   c.restore()
  }
  if(t>.91&&t<2.28){
-  const subject=chair?'CONRAD VOSS':goon?'EXECUTIVE SECURITY':rock?'DR. GRAHAM HOLT':'WADE HELLER'
+  const subject=boss.subject|| (chair?'CONRAD VOSS':goon?'EXECUTIVE SECURITY':rock?'DR. GRAHAM HOLT':'WADE HELLER')
   rect(54,151,132,34,ink)
   hudLabel(subject,120,164,10,white,121)
-  hudLabel(chair?'S9 APEX':goon?'S9 REPTILE':rock?'S9 MINERAL':'S9 BRUTE',120,179,10,glow,121)
+  hudLabel(boss.formula|| (chair?'S9 APEX':goon?'S9 REPTILE':rock?'S9 MINERAL':'S9 BRUTE'),120,179,10,glow,121)
  }
 }
 function drawStaggerAttack(t,move){
@@ -3307,7 +3316,8 @@ function drawBossFight(step){
  const {phase,age:t,hp,stride}=boss
  shadow(missedDash()?dashPosition(fx):50)
  if(phase!=='ash')shadow(x)
- if(phase==='intro')bossIntro(t)
+ if(phase==='walk'&&(boss.cryo||boss.inferno))elementWarning(t)
+ if(phase==='intro'){bossIntro(t);if(boss.dialogue>0&&!boss.enter)streetDialogue()}
  else if(phase==='ash')ashCloud(t)
  else{
   const knock=phase==='strike'?(t-contact)/.44:jabTarget?(jabTime-jabContact)/.39:0
@@ -3332,11 +3342,11 @@ function drawBossFight(step){
  else if(missTimer>0&&!held)sprite(206+Math.min(23,Math.floor((.5-missTimer)*48)),50,321)
  else heroForm(held?170+step+12*Math.min(2,Math.floor(charge*6)):phase==='walk'?step:0,50)
  if((phase!=='intro'||t>2.48)&&phase!=='ash'){
-  const a=Math.round(Math.min(188,x)),y=boss.goon?197:boss.chair?168:boss.rock?139:211,w=92/boss.maxHp
+  const a=Math.round(Math.min(188,x)),y=boss.goon?197:boss.chair?168:boss.rock?139:boss.inferno||boss.cryo?184:211,w=92/boss.maxHp
   rect(a-49,y,98,25,ink)
   hudLabel(boss.name.toUpperCase()+(boss.rage?' / RAGE':''),a,y+12,10,boss.rage?'#ff6262':white,90)
   for(let i=0;i<boss.maxHp;i++){
-   rect(a-45+i*w,y+15,w-2,6,i<hp?(boss.chair?'#ec2280':boss.goon?'#fa531a':boss.rock?'#9936ee':'#087ae5'):'#393450')
+   rect(a-45+i*w,y+15,w-2,6,i<hp?(boss.chair?'#ec2280':boss.goon?'#fa531a':boss.rock?'#9936ee':boss.fluid||'#087ae5'):'#393450')
    if(i<hp)rect(a-45+i*w,y+15,w-2,2,boss.rage?red:boss.glow)
   }
  }
@@ -3699,7 +3709,20 @@ function fatalCues(t){
  const hit=at=>t<at&&koTime>=at
  const tear=()=>{noiseBurst(3100,220,.27,.55);sound(179,39,.17,'triangle')}
  const slam=()=>{noiseBurst(720,90,.38,.55);sound(132,26,.4,'sine')}
- if(boss.chair){
+ if(boss.cryo||boss.inferno){
+  if(boss.cryo){
+   if(hit(.12))powerSound('ICE')
+   for(const at of [.54,.74,.97])if(hit(at))noiseBurst(6600,1450,.1,.21)
+   if(hit(1.07))noiseBurst(270,2400,.16,.33)
+   if(hit(1.27)){slam();noiseBurst(7800,1700,.72,.45);sound(1780,390,.32,'triangle')}
+   for(const at of [1.79,1.91,2.03])if(hit(at))sound(2100*at,780,.09,'sine')
+  }else{
+   if(hit(.2)){sound(105,45,.19,'sine');noiseBurst(830,125,.13,.28)}
+   if(hit(.48)){powerSound('FIRE');noiseBurst(300,2300,1,.4)}
+   if(hit(1.41))noiseBurst(1200,160,.38,.32)
+   for(const at of [2.11,2.21,2.31])if(hit(at)){sound(410,110,.1,'triangle');noiseBurst(3100,440,.09,.18)}
+  }
+ }else if(boss.chair){
   if(hit(.39))slam()
   if(hit(1.02))tear()
   if(hit(1.72))slam()
@@ -3738,13 +3761,13 @@ function advanceDefeat(dt){
 }
 function finishDefeat(){
  cool=0
- if(!hasRevival){
+ if(!revivals){
   state='dead'
   if(boss)sound(144,29,.62,'sawtooth')
   else sound(190,36,.68,'sawtooth')
   return
  }
- hasRevival=revivalDrop=false
+ revivals--
  state='reviving';koTime=0;kind=missedPower=''
  parts=[];streaks=[];tell=0
  sound(120,850,.55,'sine')
@@ -3761,7 +3784,7 @@ function advanceRevival(dt){
  if(unstable)shiftPower()
  // Resume the same opponent, including any broken armor and remaining HP.
  x=boss?188:213
- if(boss){boss.age=0;boss.stride=0}
+ if(boss){boss.age=0;boss.stride=0;boss.retryDelay=.2}
 }
 function revivalScene(){
  const t=koTime,rise=easeExit((t-.36)/.68),push=easeExit(t/.5)
@@ -3793,6 +3816,7 @@ function revivalScene(){
 }
 function defeatScene(){
  if(boss){
+  if(boss.cryo||boss.inferno)return streetFatality(koTime)
   if(boss.chair)return windowKick(koTime)
   if(boss.rock)return rockCrush(koTime)
   if(boss.goon)return tailCut(koTime)
@@ -3831,7 +3855,7 @@ function defeatScene(){
 
 let state='ready',score=0,x=194,charge=0,held=false,power='',uses=0,fx=0,kind='',victim=0,parts=[],cool=0,drop='',pickup=0,best=0,freeze=0
 let showTutorial=true,trial=1,lessonSuccess=0
-function training(){return showTutorial&&!rampage&&!unstable&&!inside&&!score&&!boss}
+function training(){return !street&&showTutorial&&!rampage&&!unstable&&!inside&&!score&&!boss}
 let missText='',missLeft=0
 function showMiss(reason){
  missText=reason;missLeft=training()?1.5:.8
@@ -3885,7 +3909,7 @@ function hasFullCollection(){
  }catch{return false}
 }
 const shiftColor='#e6a1ff'
-let shiftStart=-10,lastShift='',revivalPending=false
+let shiftStart=-10,lastShift=''
 function shiftPower(){
  const pool=rewards.filter(([key])=>key!==lastShift)
  power=lastShift=pool[Math.floor(Math.random()*pool.length)][0]
@@ -3896,12 +3920,7 @@ function shiftPower(){
 }
 function unstableRewards(){
  if(fin||fx>0||guardHit||boss?.phase==='strike'||pickup)return
- if(revivalPending){
-  revivalPending=false
-  hasRevival=revivalDrop=true
-  pickup=1.75
-  sound(880,1320,.18,'sine')
- }else if(!uses&&power)shiftPower()
+ if(!uses&&power)shiftPower()
 }
 const learnedPerks=new Set()
 if(!params.has('tutorial')){
@@ -3927,17 +3946,17 @@ function teachPerk(id){
   missLeft=0
   if(held)rememberPerk(id)
  }else{
-  perkTime=id==='revival'?2:1.6
+  perkTime=1.6
   rememberPerk(id)
  }
 }
 function drawPerkCard(){
- const unlock=perkCard==='power',revive=perkCard==='revival'
+ const unlock=perkCard==='power'
  const accent=unlock?'#ff6476':cyan
  rect(16,333,208,43,ink)
  rect(16,333,208,2,accent)
- hudLabel(unlock?'YOUR BUTTON IS NOW RED':revive?'REVIVAL SERUM':'SERUM FIST RESTORED',120,352,13,accent,196)
- label(unlock?'Hold. Release when it glows.':revive?'Revives you automatically.':'Back to your blue button.',120,368,10)
+ hudLabel(unlock?'YOUR BUTTON IS NOW RED':'SERUM FIST RESTORED',120,352,13,accent,196)
+ label(unlock?'Hold. Release when it glows.':'Back to your blue button.',120,368,10)
 }
 let waveStart=-10
 function collectionLabel(){
@@ -3973,7 +3992,7 @@ function finishEnding(){
   sound(392,784,.55,'sine')
   return
  }
- hasRevival=revivalDrop=false
+ revivals=0
  state='ending';boss=null;held=false;btn.hidden=true
  document.querySelector('#pause').hidden=true
  discovered|=1<<outcome
@@ -4024,8 +4043,8 @@ const billboards=[
 ]
 let routeProgress=0
 function routeSigns(){
- const spacing=rampage?1:hqThreshold/30
- billboards.forEach(([at],i)=>meridianBoard(Math.round(56+(at*spacing-routeProgress)*62),i,((billboards[i+1]?.[0]??Infinity)-at)*spacing*62))
+ const spacing=rampage?1:hqThreshold*streets.length/30
+ billboards.forEach(([at],i)=>meridianBoard(Math.round(56+(at*spacing-street*hqThreshold-routeProgress)*62),i,((billboards[i+1]?.[0]??Infinity)-at)*spacing*62))
 }
 function signPost(x,top,width){
  // Run behind the foreground all the way to the sidewalk, including open blocks.
@@ -4073,7 +4092,7 @@ function meridianBoard(x,i,gap){
  }
  c.restore()
 }
-try{best=Math.min(hqThreshold,+localStorage.rushBest||0);showTutorial=localStorage.rushAttackLearned!=='1'}catch{}
+try{best=Math.min(hqThreshold,+localStorage[streetKey()]||0);showTutorial=localStorage.rushAttackLearned!=='1'}catch{}
 if(params.has('tutorial'))showTutorial=true
 if(unstable){
  document.title='Unstable | Side Effects'
@@ -4105,7 +4124,8 @@ function speed(){
  if(rampage)return Math.min(5,2.2+score*.035)
  if(inside)return Math.min(3.55,3.25+score*.01)
  // Keep the opening pace, then ease the climb to 2.6x at Meridian.
- return score<=20?1+score*.05:2+(score-20)*.02
+ const total=street*hqThreshold+score
+ return total<=20?1+total*.05:2+(total-20)*.024
 }
 function range(key=power){
  if(elemental(key)||key==='LASER'||key==='SPIKE'||key==='METAL'||key==='SWARM'||key==='VOID'||key==='VENOM'||key==='SHADOW')return 240 // right edge of the playfield
@@ -4162,7 +4182,7 @@ function enableAudio(){
 }
 let starting=false
 function start(){
-if(!loading.hidden||starting)return
+if(!loading.hidden||starting||crossing>0)return
 // Consume the skip press. Its matching release must never throw a jab.
 if(state==='defeat'){finishDefeat();return}
 if(state==='reviving'){advanceRevival(1.32);return}
@@ -4205,6 +4225,7 @@ if(state==='dead'){
   x=executiveFloor?172:inside?199:146
  }
 }else if(state==='ready'){
+ revivals=rampage?0:3
  boss=null
  firstVialPending=firstRedPending=true
  foeStride=0
@@ -4254,9 +4275,6 @@ if(training())completeLesson()
 if(boss){hitBoss();return}
 if(tactic==='elite'||(tactic==='armor'&&!power)){breakGuard();return}
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
- if(unstable&&!executiveFloor&&!hasRevival){
-  revivalPending=!inside&&score<=2?score===2:Math.random()<vialChance*revivalChance
- }
 if(kind==='MICRO')brownEnemy()
 if(kind==='VENOM')poisonEnemy()
 ambience?.duck()
@@ -4285,7 +4303,7 @@ if(inside){enemy=7;hair=labStaff()}
 else{enemy=rollEnemy();hair=pickHair(enemy)}
 planOpponent()
 }
-let beforePause='ready';function pause(){if(!['ready','run','paused'].includes(state))return
+let beforePause='ready';function pause(){if(crossing>0||!['ready','run','paused'].includes(state))return
 if(state==='paused')state=beforePause
 else{beforePause=state;state='paused';held=false;charge=0}
 syncAmbience()}
@@ -4409,9 +4427,11 @@ if(state==='office'){
  if(officeTime>=3.45)enterExecutiveFloor()
  return
 }
+if(crossing>0){advanceCrossing(dt);return}
 if(arrival){enterHQ(dt);return}
 if(state==='run'&&exitTime!==null&&exitTime<1.8)exitTime+=dt
-if(!inside&&state==='run'){
+// Keep the street and its signs anchored while a boss closes the distance.
+if(!inside&&!boss&&state==='run'){
  const spawn=score?260:194
   // Even an immediate ranged KO covers a full encounter on the route.
   const target=score+Math.max(0,Math.min(1,(spawn-x)/Math.max(64,spawn-range())))
@@ -4440,9 +4460,7 @@ if(recovering){advanceParticles(dt,0);return}
 if(pickup>0){
 let last=pickup;pickup=Math.max(0,pickup-dt)
 if(last>1.5&&pickup<=1.5)sound(470,1350,.37,'sine')
-if(revivalDrop){
- if(!pickup){revivalDrop=false;sound(880,1760,.28,'sine');teachPerk('revival')}
-}else{
+{
  if(last>.59&&pickup<=.59){
   power=drop
   if(!chairmanPractice)discoverPower(power)
@@ -4513,15 +4531,10 @@ function revivalIcon(x,y,size){
  c.restore()
 }
 function revivalHud(){
- if(revivalDrop){
-  const fly=easeExit((1.04-pickup)/1.04),pop=easeExit((1.75-pickup)/.26)
-  revivalIcon(157-85*fly,207-20*pop+170*fly,(1.16-.52*fly)*pop)
-  rect(42,117,156,19,ink)
-  hudLabel('REVIVAL SERUM  +1',120,130,11,cyan,142)
- }else{
-  rect(60,345,120,23,ink)
-  revivalIcon(72,357,.64)
-  hudLabel('REVIVE READY',129,360,10,cyan,94)
+ rect(10,440,49,23,ink)
+ for(let i=0;i<3;i++){
+  c.save();if(i>=revivals)c.globalAlpha=.19
+  revivalIcon(19+i*15,451,.71);c.restore()
  }
 }
 function vial(){
@@ -4869,6 +4882,7 @@ function draw(){
  if(state==='ending')return
  if(state==='executive'||state==='decision'){executiveReveal();return}
  if(state==='office'){officeScene();return}
+ if(crossing>0){drawCrossing();return}
 
  if(arrival){
   btn.hidden=true;fileButton.hidden=true
@@ -4881,6 +4895,7 @@ function draw(){
 let boxing=kind==='punch'&&fin>0,whiff=missTimer>0&&!held
 let swingTime=boxing?strikeTime-fin:(.5-missTimer)*1.2
 c.save()
+if(finishing()&&(boss?.cryo||boss?.inferno))finishCamera(koTime)
 if(freeze>0)c.translate(Math.round(Math.random()*5-2),Math.round(Math.random()*4-2))
 if(executiveFloor||boss?.chair||boss?.goon)penthouse()
 else if(inside)corridor()
@@ -4984,10 +4999,8 @@ else if(a.gore&&a.y<323)line(a.x,a.y,a.x-a.vx*.045,a.y-a.vy*.045,a.color,s);else
 }
 
 if(inside||boss?.goon)reflectFighters()
-if(!revivalDrop){
- if(pickup>1.15)vial()
- else if(pickup>0&&pickup<=.59)surge()
-}
+if(pickup>1.15)vial()
+else if(pickup>0&&pickup<=.59)surge()
 c.restore()
 if(state==='run'&&boss?.enter&&!pickup){
  btn.hidden=fileButton.hidden=true
@@ -5013,9 +5026,9 @@ else if(state==='run'&&executiveFloor&&!score&&(!boss||boss.phase==='intro')){
  label(goonCount+' guards. Green 1 hit • Orange 2.',120,75,9)
 }
 else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
- rect(13,46,214,37,ink);rect(13,46,3,37,gold)
- label(inside?'Defeat '+officeThreshold+' Lab Techs.':'Candice is fighting for her life.',120,60,10)
- hudLabel(inside?'REACH VOSS’S OFFICE':'GET TO MERIDIAN HQ',120,76,12,gold,196)
+ rect(13,57,214,37,ink);rect(13,57,3,37,gold)
+ label(inside?'Defeat '+officeThreshold+' Lab Techs.':street?'Clear the street. Face '+streets[street].name+'.':'Candice is fighting for her life.',120,71,10)
+ hudLabel(inside?'REACH VOSS’S OFFICE':'GET TO MERIDIAN HQ',120,87,12,gold,196)
 }
 else if(state==='run'&&pickup<=0){
  const p=fin?kind:visiblePower()||'punch'
@@ -5084,7 +5097,10 @@ const skipping=state==='defeat'||state==='reviving'
 const action=readyToHit?'Release to attack':hint||(skipping?'Skip animation':state==='dead'?'Retry':state==='ready'?'Press to start':'Attack (hold to charge)')
 if(btn.getAttribute('aria-label')!==action)btn.setAttribute('aria-label',action)
 if(state==='paused'){oddsPanel();return}
-if(hasRevival&&state==='run'&&!missLeft&&(!coaching&&!perkCard||revivalDrop))revivalHud()
+if(!rampage&&!chairmanPractice&&state==='run'){
+ revivalHud()
+ if(!inside&&!boss&&!pickup&&!fin&&!unstable&&time-toastStart>2.8&&!perkCard)streetTag()
+}
 if(state==='dead'&&rampage){
  rect(0,0,240,480,'#10091666');rect(14,58,212,130,ink);rect(14,58,212,3,red)
  hudLabel('RAMPAGE OVER',120,89,21,red,192)
@@ -5111,7 +5127,7 @@ label('Tissue regeneration complete.',120,193,10)
 label('Memory suppression failed.',120,207,10)
 label('“Candice. Tommy. Becca.”',120,221,10)
 rect(23,232,194,22,'#292440')
-hudLabel(executiveFloor?'RETRY EXECUTIVE FLOOR  •  0/'+goonCount:inside?'RETRY MERIDIAN  •  0/'+officeThreshold:'PRESS TO RETRY',120,247,11,gold,184)}
+hudLabel(executiveFloor?'RETRY EXECUTIVE FLOOR  •  0/'+goonCount:inside?'RETRY MERIDIAN  •  0/'+officeThreshold:'RETRY '+streets[street].label+'  •  0/15',120,247,11,gold,184)}
 if(state==='ready'){
  c.save()
  c.shadowColor='#008bff'

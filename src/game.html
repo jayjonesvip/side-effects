@@ -126,16 +126,17 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 <button class="action" id="openPowers">POWER COLLECTION</button>
 <p>Last Friday, Jack finished second shift at the Cleveland docks and picked up a pizza. Candice was driving Tommy and Becca home from a movie.</p>
 <p>They never made it home.</p>
-<p>Three men tried to carjack Candice. She kept driving. One of them shot ice across the street and sent her car off the road.</p>
+<p>Three men tried to carjack Candice. She kept driving. Dan Russo grabbed the door. Freddy Kline froze the road. Wade Heller called the shots.</p>
 <p>Tommy and Becca have broken bones. They’ll heal. Candice is in a coma, clinging to life.</p>
 <p>The next morning, somebody slipped Jack a file. Meridian Therapeutics had spent nine formulations trying to regrow damaged tissue. Serum-9 worked. The powers were a side effect.</p>
 <blockquote><small>PROJECT CONTINUUM &nbsp; / &nbsp; BATCH 01</small><br>Trial approved to continue.</blockquote>
 <p>Jack found a red vial at the crash site. Lot 01 led him to dock footage of Dr. Elias Rusk handing the first batch to those three men. The names on Meridian’s leadership page matched the signatures on the report.</p>
-<p>By Friday, Jack knew who to hold responsible. He drank the serum. Now he’s walking to Meridian HQ to see Conrad Voss.</p>
+<p>By Friday, Jack knew who to hold responsible. He drank the serum and pocketed all three vials of S9 Revival from Meridian’s case. Now he’s walking to Meridian HQ to see Conrad Voss.</p>
 <details><summary>Meridian field notes</summary>
 <p>Red · S9 Catalyst gives Jack a temporary power. When it fades, his blue Serum Fist remains.</p>
 <p>Green · S9 Suppression knocks him out. Meridian wants him alive.</p>
-<p>Cyan · S9 Revival brings him back once. It costs him his active power.</p>
+<p>Cyan · Each S9 Revival brings Jack back once at the cost of his active power. Three for the entire run.</p>
+<p>Meridian sent the original three back with stronger doses. Kline got S9 Cryo. Russo got S9 Inferno. Heller got S9 Brute. They think they’re hunting Jack. Voss is testing Subject 04 against the first three.</p>
 <p>Wade Heller signed up for Meridian’s prison release program. They gave him a blue syringe.</p>
 <p>Dr. Graham Holt runs the tissue lab. His own name is on the next consent form.</p></details>
 <small id="collection"></small><div id="shelf"></div>
@@ -198,8 +199,9 @@ function tiles(width,rate,draw){let v=scroll*rate;for(let i=Math.floor(v/width)-
 // STREET_SOURCE
 function city(){
 let sky=c.createLinearGradient(0,0,0,235);sky.addColorStop(0,'#7054ad');sky.addColorStop(.38,'#fa7582');sky.addColorStop(.75,'#ffbd72');sky.addColorStop(1,'#ffe090');rect(0,0,240,250,sky)
-eveningSky()
-tiles(133,.055,(x,i)=>{for(let j=0;j<6;j++){let a=x+j*21,y=120+(j*37+i*27)%62;rect(a,y,23,2,'#ffb083');rect(a+9,y-2,11,2,'#ffb083')}})
+if(street)nightSky()
+else eveningSky()
+if(!street)tiles(133,.055,(x,i)=>{for(let j=0;j<6;j++){let a=x+j*21,y=120+(j*37+i*27)%62;rect(a,y,23,2,'#ffb083');rect(a+9,y-2,11,2,'#ffb083')}})
 for(let layer=0;layer<2;layer++)tiles(24+layer*7,.12+layer*.15,(x,i)=>{
 let y=155+layer*26+Math.floor(Math.sin(i*76+layer)*22),col=layer?'#675382':'#bc6685'
 rect(x,y,22,91,col);rect(x+3,y-5,9,5,col);rect(x+6,y-14,1,11,col);rect(x,y,3,81,'#ff9a73')
@@ -228,7 +230,11 @@ if(style===1||style===4){rect(a+26,y-21,3,21,ink);rect(a+46,y-21,3,21,ink);rect(
 }})
 tiles(165,.65,x=>{rect(x+27,124,4,145,'#30203c');rect(x+17,131,24,3,ink)
 for(let j=0;j<165;j++){let y=Math.sin(j*Math.PI/165);rect(x+29+j,132+y*29,1,2,ink);rect(x+29+j,135+y*40,1,2,ink)}})
-if(state==='run'||state==='defeat')routeSigns()
+if(street){
+ wash(85,207,...(street===1?['#342a6300','#4d22697a','#322056af']:['#08123411','#09163dd9','#091737ec']))
+ downtownTowers()
+}
+if(boss||state==='run'||state==='defeat')routeSigns()
 rect(0,288,240,6,ink);tiles(153,.78,storefront)
 tiles(153,.78,(x,i)=>{if(![0,5,11,17,21].includes(blockIndex(i)))return
 x+=151;rect(x,190,5,102,'#241b37')
@@ -379,6 +385,15 @@ const blocks=[0,1,'cinema',2,'flowers',3,'court','garage',4,'books',5,'barber','
 const shopSlots=blocks.map((_,i)=>i).filter(i=>![0,1,2,6,12].includes(i))
 let streetOffset=Math.floor(Math.random()*shopSlots.length)
 function address(i){
+ if(!rampage&&i>=0){
+  const row=[
+   [null,'house',null,'porch',null,'house',null,null,'porch'],
+   ['hotel','cinema',null,'plaza',null,'hotel',null,'cinema','plaza'],
+   ['tower','pier','garage','underpass','tower','bridge','pier','underpass','tower']
+  ][street]
+  const special=row[i%row.length]
+  if(special)return special
+ }
  const index=blockIndex(i),slot=shopSlots.indexOf(index)
  return blocks[slot<0?index:shopSlots[(slot+streetOffset)%shopSlots.length]]
 }
@@ -545,6 +560,7 @@ function storefront(x,i){
  if(x+153<0||x>240)return
  if(i===0&&exitTime!==null&&(!rampage||wave()===1))return hospital(x)
  const k=address(i)
+ if(cityFront(x,i,k))return
  if(typeof k==='string'){
   c.save();c.translate(x,0);c.beginPath();c.rect(0,135,153,159);c.clip()
   if(localShops[k])localShop(k,i)
@@ -732,7 +748,7 @@ function insignia(x,y,s,col){
  c.restore()
 }
 function headquarters(t){
- wash(0,301,'#2a2460','#fc8385','#ffc483')
+ wash(0,301,'#060d2d','#273e68','#946989')
  const zoom=1+.05*t+.45*Math.max(0,t-2.1)**2
  c.save();c.translate(120,299);c.scale(zoom,zoom);c.translate(-120,-299)
  for(let side of [-1,1]){
