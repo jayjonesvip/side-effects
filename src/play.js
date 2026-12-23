@@ -3529,11 +3529,32 @@ function defeatScene(){
 }
 
 let state='ready',score=0,x=194,charge=0,held=false,power='',uses=0,fx=0,kind='',victim=0,parts=[],cool=0,drop='',pickup=0,best=0,freeze=0
-let showTutorial=true,trial=1
+let showTutorial=true,trial=1,lessonSuccess=0
 function training(){return showTutorial&&!rampage&&!inside&&!score&&!boss}
 let missText='',missLeft=0
 function showMiss(reason){
- missText=reason;missLeft=.8
+ missText=reason;missLeft=training()?1.5:.8
+}
+function completeLesson(){
+ showTutorial=false
+ lessonSuccess=1.5
+ try{localStorage.rushAttackLearned='1'}catch{}
+}
+function drawCoach(ready){
+ let title='PRESS AND HOLD',detail='Hold the button to charge',accent=cyan
+ if(lessonSuccess>0){
+  title='NICE HIT!';detail='Hold, glow, release';accent=gold
+ }else if(ready){
+  title='RELEASE NOW!';detail='The glow means you’re in range';accent='#80ffad'
+ }else if(held){
+  title='KEEP HOLDING';detail='Let go when the button glows'
+ }else if(missLeft>0){
+  title=missText;detail='Press and hold to try again';accent='#ff8673'
+ }
+ rect(23,333,194,43,ink)
+ rect(23,333,194,2,accent)
+ hudLabel(title,120,352,15,accent,168)
+ label(detail,120,368,10)
 }
 try{trial=Number(localStorage.meridianTrial)||1}catch{}
 const fileButton=document.querySelector('#file'),caseFile=document.querySelector('#caseFile')
@@ -3549,7 +3570,8 @@ const summaries=[
 ]
 let outcome=-1,discovered=0
 try{discovered=Number(localStorage.meridianEndings)&15}catch{}
-const requestedMode=new URLSearchParams(location.search).get('mode')
+const params=new URLSearchParams(location.search)
+const requestedMode=params.get('mode')
 const chairmanPractice=requestedMode==='chairman'
 const mode=discovered?requestedMode:null
 const rampage=mode==='rampage'
@@ -3683,6 +3705,7 @@ function meridianBoard(x,i){
  c.restore()
 }
 try{best=Math.min(hqThreshold,+localStorage.rushBest||0);showTutorial=localStorage.rushAttackLearned!=='1'}catch{}
+if(params.has('tutorial'))showTutorial=true
 if(rampage){
  best=0
  try{best=Number(localStorage.rampageBest)||0}catch{}
@@ -3776,6 +3799,7 @@ if(boss&&state!=='dead'&&(boss.phase==='ash'||boss.phase==='intro'&&boss.age<2.5
 enableAudio()
 // Only a fresh press during play can wind up a punch.
 if(state==='run'){
+ if(training())missLeft=0
  held=true;charge=0;sound(140,420,.34,'triangle')
  return
 }
@@ -3824,8 +3848,8 @@ held=false
 let full=charge>=1;charge=0
 if(!full){
  if(x>punchReach||training())showMiss('NOT CHARGED')
- // A tap to open the doors shouldn't lock the player out of their first hold.
- if(training()&&exitTime<exitDuration)return
+ // During the lesson a tap never staggers the target or delays a retry.
+ if(training())return
  quickPunch();return
 }
 cool=.22;fx=.24;kind='miss';missedPower=''
@@ -3843,7 +3867,7 @@ if(x>range()){
 }
 missTimer=0
 missLeft=0
-if(training()){showTutorial=false;try{localStorage.rushAttackLearned='1'}catch{}}
+if(training())completeLesson()
 if(boss){hitBoss();return}
 if(tactic==='elite'||(tactic==='armor'&&!power)){breakGuard();return}
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
@@ -3969,6 +3993,7 @@ function update(dt){
  vialTint=Math.max(0,Math.min(1,vialTint+(visiblePower()?dt:-dt)/.18))
 // Preserve the full reaction window even if the start or retry press is long.
 if(state==='paused'||starting)return
+lessonSuccess=Math.max(0,lessonSuccess-dt)
 missLeft=Math.max(0,missLeft-dt)
 if(state==='defeat'){advanceDefeat(dt);return}
 if(state==='reviving'){advanceRevival(dt);return}
@@ -4015,7 +4040,7 @@ if(!recovering&&goonDown&&fin<=0&&fx<=0){nextGoon();return}
 let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?(executiveFloor?goonPace():35*speed()):0
 if(held&&cool<=0&&charge<1){
  // Pace the tutorial meter with the approach so RELEASE always connects.
- const limit=training()?Math.min(1,Math.max(0,(194-x)/(194-126))):1
+ const limit=training()?Math.min(1,Math.max(0,(194-x)/(194-punchReach))):1
  charge=Math.min(limit,charge+dt/.38)
  if(charge===1)sound(650,980,.12)
 }
@@ -4057,7 +4082,8 @@ foeStride=(foeStride+dt*Math.min(16,7+v*.39*6/28))%12
 if(Math.floor(heroStride/6)!==prevFoot)noiseBurst(380,140,.09,.1)
 scroll+=dt*v*.61+(kind==='SPEED'&&fx>0?dt*490:0)
 advanceHunter(dt,v)
-if(x<=81)beginDefeat()}
+if(training())x=Math.max(105,x)
+else if(x<=81)beginDefeat()}
 advanceParticles(dt,v)
 }
 function advanceParticles(dt,v){
@@ -4559,13 +4585,15 @@ btn.classList.toggle('vial',!!visiblePower())
 btn.classList.toggle('last',!!power&&uses===1)
 const readyToHit=releaseReady()
 btn.classList.toggle('in-range',readyToHit)
-const hint=training()&&state==='run'&&!starting&&!readyToHit?'HOLD':''
+const lesson=training()&&state==='run'&&!starting
+const coaching=lesson||(state==='run'&&lessonSuccess>0)
+const hint=lesson?(readyToHit?'RELEASE':'HOLD'):''
 if(cue.textContent!==hint)cue.textContent=hint
 const skipping=state==='defeat'||state==='reviving'
 const action=readyToHit?'Release to attack':hint||(skipping?'Skip animation':state==='dead'?'Retry':state==='ready'?'Press to start':'Attack (hold to charge)')
 if(btn.getAttribute('aria-label')!==action)btn.setAttribute('aria-label',action)
 if(state==='paused'){oddsPanel();return}
-if(hasRevival&&state==='run'&&!missLeft)revivalHud()
+if(hasRevival&&state==='run'&&!missLeft&&(!coaching||revivalDrop))revivalHud()
 if(state==='dead'&&rampage){
  rect(0,0,240,480,'#10091666');rect(14,58,212,130,ink);rect(14,58,212,3,red)
  hudLabel('RAMPAGE OVER',120,89,21,red,192)
@@ -4605,7 +4633,8 @@ if(state==='ready'){
  rect(66,366,108,17,ink)
  hudLabel('PRESS TO SKIP',120,378,10,gold,99)
 }
-if(!readyToHit&&missLeft>0&&(state==='run'||state==='defeat')){
+if(coaching)drawCoach(readyToHit)
+else if(!readyToHit&&missLeft>0&&(state==='run'||state==='defeat')){
  c.save();c.globalAlpha=Math.min(1,missLeft*5)
  const y=337+Math.round(4*Math.max(0,missLeft*8-5.4))
  rect(62,y,116,21,ink)
