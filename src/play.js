@@ -2473,6 +2473,16 @@ function nextWave(){
  waveStart=time
  sound(320,940,.35,'triangle')
 }
+const entranceWalk=1.8,entranceDuration=entranceWalk+.6
+function enterBoss(){
+ boss.cinematic=rampage||!boss.goon
+ if(!boss.cinematic){sound(127,46,.8,'sine');return}
+ boss.enter=entranceDuration
+ x=270
+}
+function entranceStep(){
+ return walkStep(24*Math.max(0,1-boss.enter/entranceWalk))
+}
 function meetBoss(savedLook){
  tactic='';tell=0
  const goon=rampage?wave()%4===3:executiveFloor,rock=inside&&!goon,maxHp=goon?2:rock?4:3
@@ -2482,11 +2492,12 @@ function meetBoss(savedLook){
   body:goon?lizardBody:rock?rockBody:bruteBody,look:savedLook??(rock?look(7,0,0):pickHair(human))}
  if(!unstable){held=false;charge=0}
  x=260;cool=missTimer=0;parts=[];streaks=[];pools=[];toastStart=-10
- sound(127,46,.8,'sine')
  if(rampage&&wave()%4===0)startChairman()
+ else enterBoss()
 }
 const chairmanStart=188,chairmanScale=.8,chairmanContact=90
 function bossPhase(phase){
+ boss.enter=0
  boss.phase=phase;boss.age=0;boss.retryDelay=0
  if(phase==='walk'){
   // Pick a rhythm once per approach. A longer windup signals a faster rush.
@@ -2516,6 +2527,15 @@ function hitBoss(){
 }
 function advanceBoss(dt){
  const b=boss
+ if(b.enter){
+  if(pickup)return
+  b.enter=Math.max(0,b.enter-dt)
+  const u=Math.max(0,1-b.enter/entranceWalk)
+  x=270+((b.chair?chairmanStart:175)-270)*(u+.5*u*u*(1-u))
+  // Continue directly into the injection after the extended walk.
+  if(!b.enter&&!b.chair)b.age=.86
+  return
+ }
  // Jack can charge or strike while the Chairman holds his ground on retry.
  if(b.retryDelay>0){
   const wait=Math.min(dt,b.retryDelay)
@@ -2523,7 +2543,7 @@ function advanceBoss(dt){
   if(!dt)return
  }
  if(b.goon){
-  if(b.phase==='intro')dt*=score===0?1.28:1.85
+  if(b.phase==='intro'&&!b.cinematic)dt*=score===0?1.28:1.85
   if(b.phase==='ash')dt*=2.4
  }
  const t=b.age+=dt
@@ -2731,7 +2751,7 @@ function chairmanIntro(t){
  const grow=easeExit((t-1.42)/1.02)
  c.save();c.translate(x,321)
  if(t<1.62){
-  sprite(15,0,0,true,1,chairLook)
+  sprite(15+(boss.enter?entranceStep():0),0,0,true,1,chairLook)
   const lift=easeExit((t-.36)/.68)
   c.save();c.translate(-21,-35-lift*19);c.rotate(-.3-1.67*lift)
   serumGlass(0,0,'#ff2496',.62);c.restore()
@@ -2956,7 +2976,7 @@ function bossIntro(t){
  const burst=easeExit((t-1.87)/.65)
  c.save()
  if(t<2.24){
-  const step=t<.86?walkStep(t*12/.86):0
+  const step=boss.enter?entranceStep():t<.86?walkStep(t*12/.86):0
   c.translate(x+Math.sin(t*80)*dose*1.2,321)
   c.scale(1+burst*.29,1-burst*.16)
   const frame=cast[boss.human].walk+step
@@ -3236,6 +3256,7 @@ function fatalSpray(t,a,y,force=1,bias=0){
   else ribbon(bloodTones[i%5],1+i%3,px,py,px-vx*.04,py-(vy+530*d)*.04)
  }
 }
+const heartBeats=[1.02,1.65,2.28]
 function heartRip(t){
  const grab=easeExit((t-.1)/.24),rip=easeExit((t-.75)/.24),lift=easeExit((t-.98)/.53)
  const knee=Math.min(1,Math.max(0,(t-.98)/.36))**2
@@ -3259,11 +3280,14 @@ function heartRip(t){
  fatalSpray(t-.86,56,278,1.03,16)
  if(t>.79){
   c.save();c.translate(hand-3,hy-6)
-  const beat=1+.12*Math.sin(12*t)
-  c.scale(beat,beat)
+  const pulse=d=>d>0&&d<.17?Math.sin(Math.PI*d/.17)**2:0
+  let beat=0
+  for(const at of heartBeats)beat+=pulse(t-at)+.68*pulse(t-at-.18)
+  c.translate(0,-2*beat)
+  c.scale(1.06+.32*beat,1.06+.4*beat)
   ribbon('#790b23',3,-2,-5,-3,-12,1,-10,2,-5)
   ribbon('#ce1734',2,3,-4,5,-10,8,-11)
-  blob(0,-2,7,7,'#720521');blob(-1,-3,5,6,'#ea1531')
+  blob(0,-2,7,7,'#720521');blob(-1,-3,5,6,beat>.35?'#ff4351':'#ea1531')
   shape('#940b2e',-6,-1,6,-3,2,7)
   ribbon('#ff9d82',1.5,-4,-4,-2,-7,0,-6)
   c.restore()
@@ -3459,7 +3483,10 @@ function fatalCues(t){
  }else{
   if(hit(.34)||hit(.86))tear()
   if(hit(1.34)||hit(2.03))slam()
-  if(hit(1.12)||hit(1.67)||hit(2.22))sound(93,41,.17,'sine')
+  for(const at of heartBeats){
+   if(hit(at))sound(116,43,.23,'sine')
+   if(hit(at+.18))sound(155,61,.15,'sine')
+  }
  }
  if(koTime>=(boss.chair?3.25:2.7)){
   finishDefeat()
@@ -3738,7 +3765,7 @@ function startChairman(){
  state='run';x=chairmanStart;victim=127
  boss={chair:true,phase:'intro',age:0,hp:5,maxHp:5,stride:0,name:'The Chairman',glow:'#ff9cca',body:gorillaBody,debris:[],entry:{power,uses,scroll}}
  if(outcome>=2&&!unstable)pickup=1.75
- sound(105,36,1,'sine')
+ enterBoss()
 }
 document.querySelector('#accept').onclick=()=>decide(true)
 document.querySelector('#refuse').onclick=()=>decide(false)
@@ -4691,6 +4718,13 @@ if(!revivalDrop){
  else if(pickup>0&&pickup<=.59)surge()
 }
 c.restore()
+if(state==='run'&&boss?.enter&&!pickup){
+ btn.hidden=fileButton.hidden=true
+ document.querySelector('#pause').hidden=false
+ rect(206,10,25,25,ink)
+ for(const i of [213,220])rect(i,17,4,11,white)
+ return
+}
 if(unstable&&state==='run'&&power)unstableHud()
 else if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
  rect(16,47,208,35,ink);rect(16,47,3,35,red)
