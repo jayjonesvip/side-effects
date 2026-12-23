@@ -21,6 +21,7 @@ const game = read('play.js')
     asset('assets/ending-0' + i + '.webp', 'image/webp'))))
   .replace('// AMBIENCE_SOURCE', () => read('ambience.js'))
   .replace('// MUSIC_SOURCE', () => read('music.js').replace('RUST_BELT_AUDIO', asset('src/Music/Rust-Belt.mp3', 'audio/mpeg')))
+  .replace('// OFFICE_SOURCE', () => read('office.js'))
   .replace('GRIP_DATA', read('grips.json'))
 fs.writeFileSync(offline ? '../play-offline.html' : '../play.html', template + game)
 if (offline) return

@@ -2271,7 +2271,9 @@ function enemyFrame(n,palette){
  }
  shadeEnemy(d)
  polishFrame(image)
- tintCtx.putImageData(image,0,0);costume(tintCtx,base,palette.staff);lastCell=n;lastTint=palette
+ tintCtx.putImageData(image,0,0)
+ if(!palette.chair)costume(tintCtx,base,palette.staff)
+ lastCell=n;lastTint=palette
  return tintBuffer
 }
 let enemy=rollEnemy(),previous=enemy,koTime=0
@@ -2726,12 +2728,19 @@ function gorillaBody(g,stride,recoil){
  // Remnants of the Chairman's collar and silk tie.
  fur(white,'M-33 -93L-15 -84 9 -99 -2 -74 -13 -81 -21 -74Z',2)
  fur('#be123f','M-17 -82L-9 -83 -11 -75 -22 -51 -28 -56 -17 -75Z',2)
+ fur('#ffbd52','M-22 -69L-14 -66 -15 -63 -23 -66Z')
+ fur('#ffd0bd','M-22 -69L-17 -67 -18 -66Z')
+ fur(wine,'M10 -105L23 -94 18 -96 22 -88 12 -96ZM17 -83L28 -92 23 -82 26 -84 17 -73Z')
  g.save();g.translate(-25,-111);g.rotate(.34*recoil)
  fur(rose,'M-25 -3L-29 -13 -18 -25 -21 -30 -8 -28 6 -35 4 -29Q28 -27 29 -6L32 8 25 6 26 17 12 13 -8 24 -25 15Z',4)
  fur(light,'M-22 -15L-13 -24 1 -26 9 -22 19 -21 25 -9 16 -15 18 -10 5 -17 -14 -16Z')
  fur(rim,'M-17 -24L-5 -22 4 -29 3 -25 17 -21 -3 -19Z')
+ fur('#fff4dc','M-22 -26L-8 -24 -4 -31 4 -34 1 -29 18 -24 -3 -23 -10 -20Z')
+ fur(wine,'M7 -16L22 -10 13 -10 18 -6 3 -11ZM-23 -15L-16 -18 -7 -13 -18 -14Z')
  fur(dark,'M-23 -13L-9 -9 15 -14 13 1 7 14 -15 20 -30 10 -28 -4Z',2)
  fur('#ffdf53','M-23 -8L-16 -5 -21 -4ZM-9 -5L7 -9 1 -4 -6 -3Z')
+ fur(white,'M-22 -7L-19 -6 -21 -5ZM-6 -5L2 -7 -2 -5Z')
+ fur('#ce3975','M-14 -11L-9 -16 2 -15 -8 -13ZM-13 -7L-10 -10 2 -12 -7 -9Z')
  fur(light,'M10 -5Q6 5 3 5L9 4 5 8Q16 5 16 -6L12 0Z')
  fur(bossLight(g,-17,1,27,'#f58dac','#bf5384','#84335f'),'M-27 1Q-12 -7 4 2Q19 22 -1 25Q-30 29 -32 17Q-32 8 -27 1Z',3)
  fur(ink,'M-25 3L-21 1 -19 6ZM-16 6L-14 1 -9 3ZM-28 11Q-11 5 4 11L1 19 -22 19Z')
@@ -2752,12 +2761,16 @@ function chairmanIntro(t){
  c.save();c.translate(x,321)
  if(t<1.62){
   sprite(15+(boss.enter?entranceStep():0),0,0,true,1,chairLook)
-  const lift=easeExit((t-.36)/.68)
-  c.save();c.translate(-21,-35-lift*19);c.rotate(-.3-1.67*lift)
+  const lift=easeExit((t-.36)/.68),hx=-14-5*lift,hy=-34-19*lift
+  c.save();c.translate(hx,hy-4);c.rotate(-.3-1.67*lift)
   serumGlass(0,0,'#ff2496',.62);c.restore()
-  ribbon(ink,9,3,-42,4,-30,-21,-31-lift*19)
-  ribbon('#433d59',6,3,-42,4,-30,-21,-31-lift*19)
-  blob(-21,-31-lift*19,4,3,'#ef9b72')
+  const elbow=-32-11*lift
+  ribbon(ink,10,4,-44,1,elbow,hx,hy)
+  ribbon('#433d59',7,4,-44,1,elbow,hx,hy)
+  ribbon('#93809b',1,6,-45,3,elbow-2,hx,hy-2)
+  blob(hx+4,hy+2*lift,3,4,'#ffca61')
+  blob(hx,hy,5,4,ink);blob(hx,hy,4,3,'#ef9b72')
+  ribbon('#ffd4a5',1,hx-3,hy-1,hx+2,hy-2)
  }else{
   c.scale(.48+.52*grow,.45+.55*grow)
   paintBrute(0,0)
@@ -2811,11 +2824,17 @@ function lizardBody(g,stride,recoil,growth=1){
  }
  g.translate(0,-29);g.rotate(.42*recoil);g.translate(0,29+bob)
  paint('#36203b','M-11 -38L10 -37 15 -27 9 -29 10 -24 0 -27 -6 -23 -12 -29Z',3)
+ paint('#766075','M-9 -33L-6 -27 -8 -28ZM-4 -33L-1 -28 -3 -28ZM6 -33L7 -28 5 -29Z')
+ paint('#f0ae51','M-7 -32H0V-29H-7Z')
  paint(rust,'M-9 -52L-22 -43 -34 -46 -32 -37 -20 -33 -8 -38Z',3)
  paint(bone,'M-33 -43L-38 -48 -36 -42 -39 -43 -33 -38Z')
  paint(fire,'M-15 -59Q1 -75 12 -57L14 -44 9 -33 -7 -32 -18 -48Z',3)
  paint(sun,'M-16 -54L-3 -50 -6 -43 0 -34 -8 -35 -16 -46Z')
  paint(rust,'M-12 -47L-4 -45 -11 -44ZM-10 -42L-4 -40 -9 -39Z')
+ paint(bone,'M-17 -55L-9 -52 -8 -49 -14 -51ZM-12 -46L-6 -45 -10 -45Z')
+ paint('#f7eed3','M-18 -59L-7 -55 6 -63 1 -54 -5 -55 -10 -50Z',1)
+ paint('#c91a36','M-10 -55L-5 -56 -8 -51 -15 -41 -14 -47Z',1)
+ paint(sun,'M-13 -49L-10 -48 -11 -46 -14 -47Z')
  for(let i=0;i<5;i++){
   g.save();g.translate(1+Math.sin(i*.48)*12,-64+i*6);g.rotate(.45+i*.24)
   paint('#e93b12','M-4 2L1 -9 3 1Z',2);paint(sun,'M-4 1L1 -9 -1 0Z');g.restore()
@@ -2828,6 +2847,8 @@ function lizardBody(g,stride,recoil,growth=1){
  paint(ink,'M-5 -5L-4 -2 -3 -5Z')
  paint(bone,'M-17 4L-15 8 -13 4 -11 7 -9 5 -5 7 -3 4 -2 7 1 4 -2 9 -16 9Z')
  paint(rust,'M4 -4L12 -7 7 -2 11 -2 4 3Z')
+ paint(bone,'M-12 -4L-7 -10 1 -11 -5 -9ZM-19 0L-13 -2 -14 0Z')
+ paint(shade,'M-19 5L-17 5 -16 7ZM2 -2L5 -4 4 -1ZM6 -8L10 -9 7 -6Z')
  paint(sun,'M-8 -9Q-4 -13 7 -10L-3 -9ZM-13 10L-3 10 0 14 -6 17 -4 13Z')
  paint(bone,'M-5 -6L-2 -6 -3 -4Z')
  paint(shade,'M-13 3L-10 1 -8 3ZM-6 2L-4 0 -2 1Z')
@@ -3626,6 +3647,7 @@ function drawCoach(ready){
 try{trial=Number(localStorage.meridianTrial)||1}catch{}
 const fileButton=document.querySelector('#file'),caseFile=document.querySelector('#caseFile')
 const chairLook=look(0,3,0)
+chairLook.chair=true
 const issue=document.querySelector('#issue'),choice=document.querySelector('#choice')
 const endingPages=ENDING_PAGES
 const titles=['THE PRICE OF PEACE','NEVER TRUST A SUIT','NO SIDE EFFECTS','PATIENT ZERO']
@@ -4420,45 +4442,16 @@ function arrivalScene(){
  c.save();c.globalAlpha=t<3?Math.max(0,(t-2.56)/.44):Math.max(0,1-(t-3)/.8)
  rect(0,0,240,480,'#edffff');c.restore()
 }
-function penthouse(){
- wash(0,290,'#180f36','#633365','#eb565e','#ffa346')
- const sun=78-scroll*.025
- aura(sun,177,68,'#ff9829');disc(sun,177,27,'#ffda82')
- for(let i=0;i<4;i++)rect(sun-27,181+i*5,55,1+i*.5,'#ff8951')
- for(let row=0;row<2;row++)tiles(24,row?.16:.07,(u,i)=>{
-  const h=26+(i*37+row*11)%67,top=283-h+row*19
-  const wall=row?'#241934':'#573050'
-  rect(u,top,23,286-top,wall);rect(u+4,top-4,14,5,wall)
-  if(i%3===0){rect(u+9,top-18,4,17,wall);rect(u+10,top-30,1,16,wall);rect(u+10,top-31,1,2,red)}
-  for(let y=top+5;y<280;y+=7)for(let j=0;j<3;j++){
-   if((j*3+i+y)%5<2)rect(u+4+j*6,y,3,2,row?'#f08966':'#ffbd72')
-  }
- })
- for(let y of [78,277,284])rect(0,y,240,6,ink)
- if(boss?.chair&&finishing()&&koTime>=2.02)brokenWindow(koTime-2.02)
- tiles(90,boss?.chair?0:.57,(u,i)=>{
-  rect(u,78,7,209,ink);rect(u+1,78,1,209,'#aa745b')
-  shape('#ffdad417',u+8,88,u+44,88,u+8,182)
-  if(i%3===0){
-   rect(u-9,70,24,221,'#201326')
-   for(const dx of [-7,10])rect(u+dx,75,2,214,'#ba8357')
-   rect(u,147,6,41,'#ffb954');rect(u+1,148,4,39,white)
-  }
- })
- wash(0,78,'#151128','#3b2537','#180e24')
- for(let y of [44,72,281,290])rect(0,y,240,2,'#d79958')
- wash(292,188,'#583245','#251731','#0e0b21')
- c.save();c.translate(0,292);c.scale(1,-.59);c.globalAlpha=.26
- c.drawImage(canvas,0,0,480,584,0,-292,240,292);c.restore()
- for(const y of [300,335,390])rect(0,y,240,1,'#ae734b')
- tiles(64,.75,u=>line(u,292,u+(u-120)*2,480,'#cca26f55'))
- wash(345,135,'#150d2300','#0d0a21','#0b0816')
-}
+// OFFICE_SOURCE
 function serumGlass(a,y,col,scale=1){
  c.save();c.translate(a,y);c.scale(scale,scale)
  aura(0,0,23,col)
  rect(-7,-12,14,25,ink);rect(-6,-11,12,23,white);rect(-5,-10,10,21,'#4d2245')
  rect(-5,-6,10,17,col);rect(-4,-6,8,1,white);rect(-4,-9,2,17,'#ffffff95')
+ for(let j=0;j<3;j++){
+  const rise=(time*6+j*5)%15
+  rect(j,9-rise,1,1,'#fff6eaaa')
+ }
  rect(-6,-16,12,6,ink);rect(-5,-15,10,3,'#c7c0ca');rect(-4,-15,3,3,white)
  c.restore()
 }
@@ -4475,17 +4468,30 @@ function executiveReveal(){
  penthouse()
  c.save();c.translate(120,284);c.scale(zoom,zoom);c.translate(-120,-284)
  // High-backed leather chair and pinstripe suit.
- rect(65,125,110,170,ink);rect(68,128,104,161,'#71434a')
- rect(70,130,100,159,'#291826')
- for(let i=0;i<5;i++)for(let j=0;j<4;j++)disc(80+i*20,142+j*24,2,'#523043')
+ shape(ink,57,254,57,143,72,120,168,120,183,143,183,254)
+ shape('#e2a968',60,254,60,144,74,123,166,123,180,144,180,254)
+ shape('#421e31',62,254,62,145,75,125,165,125,178,145,178,254)
+ for(let j=0;j<6;j++)for(let i=0;i<5;i++){
+  const a=80+i*20+(j%2)*10,y=148+j*15
+  shape('#642938',a-10,y,a,y-14,a+9,y,a,y+12)
+  shape('#311527',a-10,y,a,y+8,a+9,y,a,y+14)
+  disc(a-10,y,2,'#301524');disc(a-10,y-1,1,'#be8154')
+ }
  shape(ink,22,299,33,239,87,215,153,215,207,239,218,299)
  shape('#39334b',27,298,36,242,90,219,150,219,203,242,213,298)
- shape('#efcfb1',86,219,120,209,154,219,120,298)
+ shape('#f7e4cb',86,219,120,209,154,219,120,298)
+ shape('#b9989c',88,219,116,231,105,248,98,237,107,242,108,235)
+ shape('#b9989c',152,219,124,231,135,248,142,237,133,242,132,235)
  shape('#851b38',108,239,132,239,125,252,133,292,107,292,115,252)
+ shape('#da2841',110,240,128,240,117,245,116,250)
+ shape('#ce2742',116,253,121,255,116,280,110,280)
+ rect(112,266,16,3,'#edb24e');rect(113,266,9,1,white)
  for(let s of [-1,1]){
   c.save();c.translate(120,0);c.scale(s,1)
   shape('#161528',5,295,32,213,56,238,39,241,54,250)
   ribbon('#8c7080',1,33,217,52,237,37,240)
+  ribbon('#d49875',1,59,234,80,243,89,265)
+  shape('#524159',39,244,51,250,21,276,46,250)
   for(let j=0;j<4;j++)ribbon('#504761',1,61+j*6,243+j*2,57+j*6,290)
   c.restore()
  }
@@ -4497,24 +4503,53 @@ function executiveReveal(){
  shape('#ffe1b5',84,163,103,151,133,150,96,157,87,174)
  shape('#9291a6',82,182,76,153,66,145,90,146,75,137,116,138,140,128,135,135,159,140,156,179,144,154,97,156,87,164)
  shape(white,75,148,110,149,146,137,127,146,91,154)
+ shape('#dbd7d8',78,137,116,139,108,134,135,131,120,138,130,138,109,145)
+ shape('#56536c',74,150,90,155,84,163,82,175,80,157)
+ shape('#656079',142,150,156,144,159,165,153,152,155,172)
+ ribbon('#f1debc',1,145,141,154,143,158,155)
+ ribbon('#b96452',1,98,162,116,166,138,162)
+ ribbon('#944b46',1,104,167,118,169,132,166)
+ shape('#7b3d42',148,185,131,193,139,197,141,206,146,196)
+ shape('#ffd097',90,187,107,193,98,196,100,204)
+ shape('#75353c',114,224,132,219,143,208,131,226,109,227)
  shape(ink,86,168,113,175,118,182,93,180,105,187,88,182)
  shape(ink,121,182,126,175,151,167,146,182,133,186,141,179)
- for(const u of [102,135]){rect(u-5,178,10,2,white);rect(u,178,3,3,ink)}
+ const blink=(t+.75)%4.1<.13
+ for(const u of [102,135]){
+  if(!blink){
+   rect(u-5,178,10,3,white);rect(u-2,178,5,3,'#4f8e9e');rect(u,178,2,3,ink)
+   rect(u-1,178,1,1,white)
+  }
+  ribbon('#853f40',1,u-7,185,u,188,u+6,186)
+ }
  shape('#5c2934',119,179,126,197,113,197,120,193)
  ribbon(ink,2,104,209,111,206,130,207,136,205)
  ribbon('#6d3540',2,110,214,123,214)
+ ribbon('#ffb779',1,108,211,119,210,129,211)
+ shape('#f8ae75',117,182,118,194,112,196)
+ shape('#804042',113,199,124,199,119,202)
+ ribbon('#8d4842',1,110,197,104,202,102,210)
+ ribbon('#6d3540',1,128,197,135,200,139,207)
  rect(0,284,240,48,'#1d1225');rect(0,284,240,4,'#dfa368')
  rect(59,278,122,23,ink);rect(61,280,118,19,'#dca55d')
+ rect(62,281,116,1,'#ffecad');rect(62,297,116,2,'#946044')
+ shape('#ffeaaa66',87,281,104,281,94,297,77,297)
  hudLabel('MERIDIAN   /   CEO',120,294,12,ink,111)
  c.restore()
  rect(0,303,240,177,'#100d20')
  rect(0,303,240,2,gold)
  // Open attaché case and the CEO's pink vial.
  rect(11,250,62,32,ink);rect(14,253,56,25,'#706176')
+ rect(32,245,21,6,ink);rect(35,247,15,3,'#b08b60')
+ rect(16,255,52,12,'#332339')
+ insignia(42,260,.42,'#c28d60')
  rect(8,270,68,15,ink);rect(9,283,66,2,'#aba3ae')
  for(let i=0;i<3;i++){
   rect(12+i*20,265,18,14,'#529876');rect(12+i*20,265,18,4,'#adf0a0')
   rect(18+i*20,265,5,14,'#ffe48f')
+  for(let j=0;j<3;j++)rect(12+i*20,271+3*j,18,1,'#b4e799')
+  rect(18+i*20,269,5,10,'#deb255')
+  rect(16+i*20,281,5,4,'#ffc764')
  }
  if(!choosing&&outcome<2){
   const u=easeExit(t/.8)
@@ -4524,7 +4559,9 @@ function executiveReveal(){
   else hudLabel('ERASED',0,0,6,red,21)
   c.restore()
  }
+ streetGlow(183,278,35,12,'#ff2284',.45+.12*Math.sin(t*4))
  serumGlass(190,258,'#ff2693',1.42)
+ rect(11,82,218,19,'#100d2080')
  hudLabel('THE EXECUTIVE',120,96,19,white,207)
  if(choosing){
   hudLabel('“$10 million and a cure for Candice.',120,325,11,white,218)

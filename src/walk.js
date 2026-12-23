@@ -7,7 +7,7 @@ const hero=id<0,suit=id===0||id>=4,bruiser=id===1,punk=id===2,woman=id===3
 const prisoner=id===4,elder=id===5,athlete=id===6,scientist=id===7,staff=palette?.staff||0
 const angle=step*Math.PI/6,rise=Math.sin(angle),swing=Math.cos(angle),hip=40
 const cheer=id===8,worker=id===9,team='c42550',trim='ffd34e',vest='ff721e'
-const fitted=hero||(id!==0&&id!==3)
+const fitted=id!==3,chair=id===0&&palette?.chair
 const elite=scientist&&palette?.has(0xf4f7ff)
 const badge=elite?'ff5c6f':['39daff','48ebae','ffb637','ba96ff'][staff]
 let headLayer=false
@@ -62,6 +62,12 @@ if(fitted&&!cheer){
  rod(hero?'5f7791':prisoner?'d84423':'4c4867',hip+side*3-2,y+37,knee-2,ky-3,.7)
 }
 ox=foot;oy=67-up
+if(id===0){
+ path('171424','M-5 -6 H2 L5 -2 Q12 -1 11 3 L-6 4 Z',1.2)
+ path('49415c','M-4 -5 H1 L4 -2 L-3 0 Z M5 -1 Q10 -1 10 1 H6 Z')
+ rod('ab7862',-4,2,10,2,.9)
+ return
+}
 if(scientist){
  path('18223a','M-5 -6 L2 -6 L5 -2 Q11 -1 10 4 L-5 4 Z',1.25)
  path('3c5677','M-4 -4 L2 -4 L4 -1 L-4 1 Z')
@@ -145,7 +151,12 @@ if(!hero){
  sleeve(lightSide,ex,ey-1.55,ex*.4+fx*.6,ey*.4+fy*.6-1.45,.76,.38)
  let bx=(fx-ex)/lower,by=(fy-ey)/lower
  function cuff(f,w,color,r){let q=fx-f*bx,z=fy-f*by;rod(color,q-w*by,z+w*bx,q+w*by,z-w*bx,r)}
- if(id===0){cuff(4.7,2.35,light,1.9);cuff(5.7,2,gold,.9)}
+ if(id===0){
+  rod('756480',ax+1,ay-2,ex+1,ey-2,.65)
+  rod('a78881',ax-2,ay-3,ax+1,ay-3,1.1)
+  cuff(4.7,2.35,light,1.9);cuff(6,2.7,'bc7132',2)
+  rod('ffe99a',fx-6*bx,fy-6*by,fx-6*bx+.35,fy-6*by,2.8)
+ }
  if(scientist){
   cuff(5,2.45,ink,3.2);cuff(5.6,2.4,badge,1.4)
   rod(ink,ax-2,ay+2,ax+2,ay+2,3.2)
@@ -293,6 +304,16 @@ path(light,'M-4 16 L6 16 L5 29 Z')
 path('b46794','M-7 16 L-1 18 L5 31 L-7 22 L-4 21 Z')
 path(gold,'M1 30 L3 30 L3 32 L1 32 Z')
 path('ed5192','M2 17 L6 17 L5 21 L1 20 Z')
+}else if(id===0){
+ path(chair?'47364b':'2b2a42','M-10 20 L-4 15 L7 15 L11 21 L9 37 L3 35 L1 38 L-10 37 Z')
+ for(let j=-8;j<10;j+=3)rod('675770',j,21,j-1,36,.5)
+ path(light,'M-5 16 L8 16 L4 30 Z')
+ path(chair?'a30c3b':'e23424','M0 17 H5 L4 20 L6 26 L4 30 L2 26 L2 20 Z')
+ path('ffd674','M2 22 H5 V23 H2 Z M3 31 H5 V33 H3 Z M3 35 H5 V36 H3 Z')
+ path('121122','M-6 15 L-10 20 L-6 21 L-8 23 L4 32 Z M8 16 L11 21 L9 22 L11 24 L4 32 Z')
+ path('80718a','M-6 15 L-9 20 L-6 20 L-7 23 L3 30 L-5 22 L-4 20 L-7 19 Z M8 16 L10 20 L5 28 Z')
+ path(light,'M7 26 L10 24 L10 26 Z')
+ path(gold,'M-5 22 L-4 19 L-3 21 L-2 19 L-1 22 Z')
 }else if(suit){
 path(light,'M-5 15 L6 15 L4 30 Z');path(red,'M0 17 L4 17 L3 20 L5 26 L3 30 L1 21 Z')
 path(blue,'M-6 15 L-9 21 L-5 21 L-7 24 L4 33 Z')
@@ -416,16 +437,30 @@ path(light,'M2 8 L9 10 L5 12 Z',.7);path(ink,'M0 6 L10 9 L7 11 L5 10 Z')
 path(light,'M3 14 L8 13 L9 15 L4 16 Z',.6)
 path(ink,'M-6 15 L5 18 L4 20 L-6 18 Z')
 path(gold,'M-8 11 L-5 12 L-6 16 L-9 15 Z',.7)
+}else if(chair){
+ path('ce765b','M-8 4 L7 1 L10 8 L9 9 L12 12 L10 13 L9 18 L3 19 L-6 14 Z',1)
+ path('ffbd86','M1 4 H8 L9 10 L11 12 L6 12 L2 16 L-3 11 Z M3 16 H9 L8 18 H5 Z')
+ path('87839b','M-8 14 L-12 5 L-16 2 L-10 2 L-14 -4 L-6 -2 L-8 -7 L2 -4 Q13 -6 11 4 L2 3 L-4 7 L-5 14 Z',1.3)
+ path('fff5da','M-13 -3 L-1 0 L-5 -5 L5 -3 Q10 -3 10 2 L5 0 L-3 2 Z M-11 4 L-3 3 L-8 8 Z')
+ path(ink,'M-1 5 L9 8 L7 11 L2 10 L5 9 Z M4 14 L10 13 L9 15 Z')
+ path('fff6da','M3 8 H8 L7 9 H5 Z')
+ path('804139','M-1 11 L4 12 L1 14 Z M1 4 L7 5 L5 6 Z')
+ path(skin,'M-5 9 Q-10 7 -7 12 L-4 14 Z',.7)
 }else{
-path('21182e','M-8 13 Q-16 -3 0 -3 L12 -1 L9 5 L0 4 L-3 10 Z')
+path('21182e','M-9 13 L-12 4 L-15 0 L-8 0 L-11 -4 Q0 -7 12 -2 L10 4 L0 4 L-4 10 Z',1)
 path('574967','M-9 4 Q-7 -3 8 0 L-4 2 Z')
 path(ink,'M-6 7 L12 6 L10 11 L3 12 L0 9 L-6 9 Z')
 path(blue,'M2 8 L10 7 L7 9 L4 10 Z');path(light,'M6 8 L10 7 L8 8.5 Z')}
-if(id===0){
+if(id===0&&!chair){
 path(metal,'M-8 6 Q-4 5 -4 12 L-7 14 L-8 11 Z',.8)
 path(cyan,'M-7 8 L-5 8 L-5 11 L-7 11 Z')
 path('65414e','M-2 13 L3 15 L9 15 L8 18 L3 18 Z')
-path('9beaff','M3 7 L8 7 L5 9 Z')}
+path('574967','M-10 -3 Q0 -5 10 0 L3 -1 L-5 1 Z M-10 2 L-3 3 L-7 5 Z')
+path(ink,'M-7 6 L12 5 L10 11 L5 12 L0 10 L-1 8 L-7 8 Z')
+path('365184','M1 7 L10 6 L8 10 L4 10 Z')
+path('9beaff','M3 7 L8 6 L5 10 Z M8 9 L10 6 L9 9 Z')
+rod('efae65',-6,6,10,5,.8)
+rod('8a869e',-8,10,-8,15,1.4);rod('8a869e',-8,15,-5,18,1.2)}
 path(skin,'M-4 10 Q-8 7 -7 12 L-4 14 Z',.7)
 }
 if(woman)path(gold,'M-7 12 L-4 12 L-5 17 L-7 16 Z',.5)
@@ -451,6 +486,7 @@ if(fitted&&!headOnly){
   rod('7ac6b4',-9,25,-10,32,1);rod('daa963',4,29,4,31,1.5)
  }
 }
-if(!headOnly)arm(-1)
+// The Chairman's near arm is animated with the pink vial.
+if(!headOnly&&!chair)arm(-1)
 g.restore();return grip
 }
