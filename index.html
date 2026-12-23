@@ -22,7 +22,7 @@
 <link rel="icon" href="assets/vial.svg" type="image/svg+xml">
 <link rel="preload" href="assets/BlackOpsOne.ttf" as="font" type="font/ttf" crossorigin>
 <style>[hidden]{display:none!important}</style>
-<link rel="stylesheet" href="site.css?v=6c5a99f0e1">
+<link rel="stylesheet" href="site.css?v=58d01421b5">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Side Effects","inLanguage":"en","genre":["Beat ’em up","Arcade"],"gamePlatform":"Web browser","playMode":"https://schema.org/SinglePlayer","operatingSystem":"Any","applicationCategory":"GameApplication","isAccessibleForFree":true,"description":"Fight through Cleveland as Jack Mercer. Time your punches, collect fifteen different powers and reach Meridian HQ after 50 bounty hunters and Blue Monster.","image":"https://jayjonesvip.github.io/side-effects/assets/share.jpg","url":"https://jayjonesvip.github.io/side-effects/play.html"}</script>
 </head>
 <body>
@@ -40,8 +40,10 @@
 <a class="button rampage" data-unlock hidden href="play.html?mode=rampage"><i class="slashes"></i>Rampage<small data-record></small></a></div>
 <p class="mode-note"><span>Story mode</span><span data-record></span></p>
 <p class="locked">Finish the story to unlock Rampage.</p>
+<a class="button unstable" data-unstable hidden href="play.html?mode=unstable">Unstable<small>15 powers. Zero control.</small></a>
 <div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" data-unlock hidden href="play.html?mode=offer">Meet the CEO</a></div>
 <a class="powers-link" href="play.html?collection=1"><i class="slashes"></i> Power collection <span>↗</span></a>
+<p class="remaining" data-remaining hidden></p>
 </div>
 </div></section>
 <section class="wrap guide" id="how-to-play">
@@ -54,6 +56,15 @@
 <footer><div class="wrap"><span>Side Effects · Contains graphic arcade violence</span><a href="story.html">Read the comic →</a></div></footer>
 <script>
 function showProgress(){
+ const powers=["SPEED","FIRE","ICE","LASER","SPIKE","ACID","BREATH","VENOM","MICRO","BOLT","METAL","CLAW","SWARM","VOID","SHADOW"]
+ let found=[]
+ try{const saved=JSON.parse(localStorage.sideEffectsPowers);if(Array.isArray(saved))found=saved}catch{}
+ const total=powers.filter(key=>found.includes(key)).length
+ document.querySelectorAll('[data-unstable]').forEach(el=>el.hidden=total!==powers.length)
+ document.querySelectorAll('[data-remaining]').forEach(el=>{
+  el.hidden=total===powers.length
+  el.textContent='Unlock Unstable • '+total+' / '+powers.length+' powers found'
+ })
  let endings=0,best=0
  try{endings=Number(localStorage.meridianEndings)&15;best=Number(localStorage.rampageBest)||0}catch{}
  document.body.classList.toggle('cleared',!!endings)
@@ -69,7 +80,7 @@ function showProgress(){
 }
 addEventListener('pageshow',showProgress)
 addEventListener('storage',event=>{
- if(event.key===null||event.key==='meridianEndings'||event.key==='rampageBest')showProgress()
+ if(event.key===null||['meridianEndings','rampageBest','sideEffectsPowers'].includes(event.key))showProgress()
 })
 showProgress()
 </script>

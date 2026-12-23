@@ -76,7 +76,7 @@ function openPowers(){
  field('powerList').hidden=false;field('powerDetail').hidden=true
  field('powerHeading').textContent='POWER COLLECTION'
  field('powerTotal').textContent=knownPowers.size+' / '+rewards.length
- field('powerHint').textContent=knownPowers.size===rewards.length?'All powers discovered':knownPowers.size?'Tap a power to inspect it':'Collect red vials to reveal powers'
+ field('powerHint').textContent=knownPowers.size===rewards.length?'UNSTABLE MODE UNLOCKED':knownPowers.size?'Find all 15 to unlock Unstable':'Collect red vials to reveal powers'
  const bar=field('powerBar'),grid=field('powerGrid')
  bar.replaceChildren();grid.replaceChildren()
  rewards.forEach(([key,rank,weight],index)=>{
@@ -96,12 +96,14 @@ function openPowers(){
   card.onclick=()=>showPower(card,key,rank,weight)
   grid.append(card)
  })
- field('powerPlay').textContent=caseFile.open?'BACK TO JACK’S FILE':'PLAY STORY'
+ const launch=!caseFile.open&&knownPowers.size===rewards.length&&!unstable
+ field('powerPlay').textContent=caseFile.open?'BACK TO JACK’S FILE':launch?'PLAY UNSTABLE':unstable?'BACK TO UNSTABLE':'PLAY STORY'
+ field('powerPlay').onclick=()=>launch?location.href='play.html?mode=unstable':powerFile.close()
  powerFile.showModal();powerFile.scrollTop=0
 }
 function prepareCollection(){
  document.querySelector('#openPowers').onclick=openPowers
- field('closePowers').onclick=field('powerPlay').onclick=()=>powerFile.close()
+ field('closePowers').onclick=()=>powerFile.close()
  powerFile.oncancel=e=>{
   if(!field('powerDetail').hidden){e.preventDefault();field('powerBack').click()}
  }

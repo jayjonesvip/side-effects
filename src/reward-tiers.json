@@ -1,0 +1,7 @@
+[
+  [40, ["SPEED", "FIRE"]],
+  [25, ["ICE", "LASER"]],
+  [20, ["SPIKE", "ACID", "BREATH", "VENOM"]],
+  [10, ["MICRO", "BOLT", "METAL"]],
+  [5, ["CLAW", "SWARM", "VOID", "SHADOW"]]
+]

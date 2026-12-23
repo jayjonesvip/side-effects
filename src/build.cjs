@@ -12,6 +12,7 @@ const template = read('game.html')
   .replace('BLACK_OPS_FONT', asset('assets/BlackOpsOne.ttf', 'font/ttf'))
   .replace('SPRITES', asset('src/sprites.webp', 'image/webp'))
 const game = read('play.js')
+  .replace('REWARD_TIERS', () => read('reward-tiers.json').trim())
   .replace('// COLLECTION_SOURCE', () => read('collection.js'))
   .replace('// WALK_SOURCE', () => read('walk.js'))
   .replace('ENDING_PAGES', () => JSON.stringify([1,2,3,4].map(i =>

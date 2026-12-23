@@ -1799,13 +1799,7 @@ function remnants(){
  c.restore()
 }
 
-const rewardTiers=[
- [40,['SPEED','FIRE']],
- [25,['ICE','LASER']],
- [20,['SPIKE','ACID','BREATH','VENOM']],
- [10,['MICRO','BOLT','METAL']],
- [5,['CLAW','SWARM','VOID','SHADOW']]
-]
+const rewardTiers=REWARD_TIERS
 const rewards=rewardTiers.flatMap(([weight,keys],i)=>keys.map(key=>[key,i+1,weight/keys.length]))
 const ceoTiers=rewardTiers.slice(3)
 const rarity=Object.fromEntries(rewards.map(([key,rank])=>[key,rank]))
@@ -1875,6 +1869,16 @@ function oddsPanel(){
   label('Strike when the button glows white.',120,188,9,gold)
   label('Vests block one punch. Powers bypass them.',120,201,9)
   label('Beat '+hqThreshold+' hunters to face Blue Monster.',120,214,9,white)
+ }
+ if(unstable){
+  hudLabel('UNSTABLE',120,264,24,shiftColor,196)
+  label('15 powers. Zero control.',120,285,12)
+  label('Every 2–6 charged hits, Jack changes.',120,316,10)
+  label('Misses don’t count. Keep holding.',120,333,10)
+  hudLabel(names[power]||'RANDOM START',120,373,15,colors[power]||cyan,198)
+  label(hasRevival?'Revival serum ready':'Only revival serum drops.',120,415,11,cyan)
+  label('TAP ▶ TO RESUME',120,454,10,cyan)
+  return
  }
  table(rewards,230,'POWER','PER VIAL',true)
  hudLabel(names.punch,22,423,10,serumBlue,79,'left')
@@ -2325,6 +2329,7 @@ function drawHunter(step){
 let spentPower='',downAge=-1
 function spendCharge(){
  if(!uses||--uses)return
+ if(unstable)return
  spentPower=power;power=''
  toastStart=-10
 }
@@ -2459,7 +2464,8 @@ function meetBoss(savedLook){
  boss={phase:'intro',age:0,hp:maxHp,maxHp,rock,goon,human,stride:0,entry:{power,uses,scroll},
   name:goon?'Executive Goon':rock?'Rock Man':'Blue Monster',glow:goon?'#ffab34':rock?'#e398ff':cyan,
   body:goon?lizardBody:rock?rockBody:bruteBody,look:savedLook??(rock?look(7,0,0):pickHair(human))}
- x=260;held=false;charge=cool=missTimer=0;parts=[];streaks=[];pools=[];toastStart=-10
+ if(!unstable){held=false;charge=0}
+ x=260;cool=missTimer=0;parts=[];streaks=[];pools=[];toastStart=-10
  sound(127,46,.8,'sine')
  if(rampage&&wave()%4===0)startChairman()
 }
@@ -3475,6 +3481,7 @@ function advanceRevival(dt){
  }
  if(koTime<1.32)return
  state='run';koTime=0;heroStride=0;foeStride=3
+ if(unstable)shiftPower()
  // Resume the same opponent, including any broken armor and remaining HP.
  x=boss?188:213
  if(boss){boss.age=0;boss.stride=0}
@@ -3547,7 +3554,7 @@ function defeatScene(){
 
 let state='ready',score=0,x=194,charge=0,held=false,power='',uses=0,fx=0,kind='',victim=0,parts=[],cool=0,drop='',pickup=0,best=0,freeze=0
 let showTutorial=true,trial=1,lessonSuccess=0
-function training(){return showTutorial&&!rampage&&!inside&&!score&&!boss}
+function training(){return showTutorial&&!rampage&&!unstable&&!inside&&!score&&!boss}
 let missText='',missLeft=0
 function showMiss(reason){
  missText=reason;missLeft=training()?1.5:.8
@@ -3592,6 +3599,32 @@ const requestedMode=params.get('mode')
 const chairmanPractice=requestedMode==='chairman'
 const mode=discovered?requestedMode:null
 const rampage=mode==='rampage'
+const unstable=requestedMode==='unstable'&&hasFullCollection()
+function hasFullCollection(){
+ try{
+  const saved=JSON.parse(localStorage.sideEffectsPowers)
+  return Array.isArray(saved)&&rewards.every(([key])=>saved.includes(key))
+ }catch{return false}
+}
+const shiftColor='#e6a1ff'
+let shiftStart=-10,lastShift='',revivalPending=false
+function shiftPower(){
+ const pool=rewards.filter(([key])=>key!==lastShift)
+ power=lastShift=pool[Math.floor(Math.random()*pool.length)][0]
+ uses=2+Math.floor(Math.random()*5)
+ shiftStart=time
+ sound(115,860,.22,'triangle');sound(1470,550,.26,'sine')
+ noiseBurst(3400,180,.18,.12)
+}
+function unstableRewards(){
+ if(fin||fx>0||guardHit||boss?.phase==='strike'||pickup)return
+ if(revivalPending){
+  revivalPending=false
+  hasRevival=revivalDrop=true
+  pickup=1.75
+  sound(880,1320,.18,'sine')
+ }else if(!uses&&power)shiftPower()
+}
 const learnedPerks=new Set()
 if(!params.has('tutorial')){
  try{
@@ -3609,7 +3642,7 @@ function rememberPerk(id){
  try{localStorage.sideEffectsLessons=JSON.stringify([...learnedPerks])}catch{}
 }
 function teachPerk(id){
- if(learnedPerks.has(id)||rampage||chairmanPractice||mode==='offer'||state!=='run')return
+ if(learnedPerks.has(id)||unstable||rampage||chairmanPractice||mode==='offer'||state!=='run')return
  perkCard=id
  if(id==='power'){
   // A finger already on the button counts as accepting the new power.
@@ -3680,20 +3713,21 @@ function decide(accept){
  if(state!=='executive'||officeTime<2.6)return
  enableAudio()
  outcome=(accept?0:2)+(Math.random()<.5?0:1)
- if(!accept)drop=rollPower(ceoTiers)
+ if(!accept&&!unstable)drop=rollPower(ceoTiers)
  choice.hidden=true;state='decision';officeTime=0
  sound(accept?390:180,accept?620:860,.35,'triangle')
 }
 function startChairman(){
+ if(unstable&&!power)shiftPower()
  state='run';x=chairmanStart;victim=127
  boss={chair:true,phase:'intro',age:0,hp:5,maxHp:5,stride:0,name:'The Chairman',glow:'#ff9cca',body:gorillaBody,debris:[],entry:{power,uses,scroll}}
- if(outcome>=2)pickup=1.75
+ if(outcome>=2&&!unstable)pickup=1.75
  sound(105,36,1,'sine')
 }
 document.querySelector('#accept').onclick=()=>decide(true)
 document.querySelector('#refuse').onclick=()=>decide(false)
 document.querySelector('#again').onclick=()=>{issue.close();showOffer(true)}
-document.querySelector('#returnFile').onclick=()=>{if(state==='ending')location.href='play.html';else issue.close()}
+document.querySelector('#returnFile').onclick=()=>{if(state==='ending')location.href=unstable?'play.html?mode=unstable':'play.html';else issue.close()}
 issue.oncancel=e=>{if(state==='ending'){e.preventDefault();issue.close();showOffer(true)}}
 fileButton.onclick=()=>{
  if(state==='ready'||state==='dead'){fillShelf();caseFile.showModal();caseFile.scrollTop=0}
@@ -3759,6 +3793,10 @@ function meridianBoard(x,i){
 }
 try{best=Math.min(hqThreshold,+localStorage.rushBest||0);showTutorial=localStorage.rushAttackLearned!=='1'}catch{}
 if(params.has('tutorial'))showTutorial=true
+if(unstable){
+ document.title='Unstable | Side Effects'
+ document.querySelector('#refuse').textContent='REFUSE THE OFFER'
+}
 if(rampage){
  best=0
  try{best=Number(localStorage.rampageBest)||0}catch{}
@@ -3806,6 +3844,7 @@ function retryBoss(){
  const {chair,look,entry}=boss
  state='run';held=false
  power=entry.power;uses=entry.uses;scroll=entry.scroll
+ if(unstable)lastShift=power
  heroStride=charge=cool=pickup=koTime=fx=fin=freeze=missTimer=0
  kind=missedPower=queuedVial=''
  parts=[];streaks=[];pools=[];toastStart=-10
@@ -3825,6 +3864,7 @@ function retryStage(){
  scroll=routeProgress=score=uses=pickup=missTimer=koTime=fx=fin=freeze=cool=charge=0
  held=false;boss=null;toastStart=-10;firstVialPending=firstRedPending=true
  parts=[];streaks=[];pools=[];power=kind=drop=queuedVial=''
+ if(unstable)shiftPower()
  lastStaff=-1
  state='run'
  if(inside){
@@ -3885,13 +3925,15 @@ if(state==='dead'){
 }else if(state==='ready'){
  boss=null
  firstVialPending=firstRedPending=true
+ if(unstable)shiftPower()
  exitTime=0
  noiseBurst(1150,4200,.52,.066)
 }
 state='run';syncAmbience()
 }
 function attackAvailable(){
- return state==='run'&&!starting&&!arrival&&!fin&&!pickup&&!guardHit&&!spentPower&&
+ if(unstable&&!inside&&!score&&!boss&&exitTime!==null&&exitTime<exitDuration)return false
+ return state==='run'&&!starting&&!arrival&&!fin&&!pickup&&!guardHit&&!spentPower&&(!unstable||uses>0)&&
   (!boss||boss.phase==='walk')
 }
 function releaseReady(){
@@ -3919,7 +3961,7 @@ if(x>range()){
  else if(power==='SPEED'||power==='ACID'||power==='BREATH'||power==='MICRO'||power==='CLAW'){
   missedPower=power
   powerSound(power)
-  spendCharge()
+  if(!unstable)spendCharge()
  }
  return
 }
@@ -3929,6 +3971,9 @@ if(training())completeLesson()
 if(boss){hitBoss();return}
 if(tactic==='elite'||(tactic==='armor'&&!power)){breakGuard();return}
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
+ if(unstable&&!executiveFloor&&!hasRevival){
+  revivalPending=!inside&&score<=2?score===2:Math.random()<vialChance*revivalChance
+ }
 if(kind==='MICRO')brownEnemy()
 if(kind==='VENOM')poisonEnemy()
 ambience?.duck()
@@ -4082,7 +4127,7 @@ if(state==='office'){
  return
 }
 if(arrival){enterHQ(dt);return}
-if(state==='run'&&exitTime<1.8)exitTime+=dt
+if(state==='run'&&exitTime!==null&&exitTime<1.8)exitTime+=dt
 if(!inside&&state==='run'){
  const spawn=score?260:194
   // Even an immediate ranged KO covers a full encounter on the route.
@@ -4099,6 +4144,7 @@ if(kind==='CLAW'&&last>.99&&fin<=.99){fin=.979;freeze=.048}
 }
 if(jabTime)advanceJab(dt)
 const recovering=advancePowerDown(dt)
+if(unstable)unstableRewards()
 if(!recovering&&goonDown&&fin<=0&&fx<=0){nextGoon();return}
 let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?(executiveFloor?goonPace():35*speed()):0
 if(held&&cool<=0&&charge<1){
@@ -4233,6 +4279,10 @@ function rarityToast(){
  if(firstDiscovery){
   rect(6,28,1,10,'#514963')
   hudLabel((unlock?'COLLECTED ':'NEW POWER! ')+knownPowers.size+'/'+rewards.length,48,36,9,gold,75)
+  if(knownPowers.size===rewards.length){
+   rect(-90,42,180,19,shiftColor)
+   hudLabel('UNSTABLE MODE UNLOCKED',0,55,11,ink,171)
+  }
  }
  for(let i=0;i<5;i++){
   let size=5.6+(i<rank?2*Math.max(0,1-Math.abs(t-.16-i*.06)*10):0)
@@ -4243,6 +4293,35 @@ function rarityToast(){
   }
   c.closePath();c.fillStyle=i<rank?accent:'#544e70';c.fill()
  }
+ c.restore()
+}
+function unstableHud(){
+ const age=time-shiftStart,col=colors[power],flash=Math.max(0,1-age/.55)
+ if(flash&&(exitTime===null||exitTime>=1.8)){
+  c.save()
+  c.globalAlpha=flash
+  for(let i=0;i<22;i++){
+   const angle=i*2.4,r=20+(1-flash)*(27+i%4*8),dx=Math.cos(angle),dy=Math.sin(angle)
+   line(50+r*dx,285+r*dy,50+(r+14*flash)*dx,285+(r+14*flash)*dy,i%3?col:white,2)
+  }
+  c.restore()
+ }
+ const expanded=age<1.45,y=expanded?63:49
+ c.save()
+ c.translate(120,y)
+ if(expanded){
+  c.transform(1,0,-.14,1,0,0)
+  rect(-62,-19,124,19,shiftColor)
+  hudLabel('UNSTABLE',0,-5,13,ink,105)
+ }
+ rect(-88,0,176,37,ink)
+ rect(-88,0,3,37,col);rect(85,0,3,37,col)
+ for(let i=0;i<3;i++){
+  rect(-79+i*5,6,3,6,col)
+  rect(66+i*5,25,3,6,shiftColor)
+ }
+ hudLabel(names[power],0,16,15+flash*3,col,126)
+ hudLabel(range()===240?'LONG RANGE':range()===196?'MID RANGE':'SHORT RANGE',0,30,10,white,128)
  c.restore()
 }
 function surge(){
@@ -4337,7 +4416,7 @@ function executiveReveal(){
  choice.hidden=!choosing||t<2.6
  if(choosing&&t<1.25){
   penthouse();shadow(50);heroForm(0,50)
-  serumGlass(123,310-24*Math.sin(Math.PI*t/1.25),'#fd1438',.75)
+  if(!unstable)serumGlass(123,310-24*Math.sin(Math.PI*t/1.25),'#fd1438',.75)
   hudLabel('“WAIT, MR. MERCER.”',120,124,16,white,211)
   c.save();c.globalAlpha=easeExit((t-.84)/.41);rect(0,0,240,480,ink);c.restore()
   return
@@ -4399,14 +4478,17 @@ function executiveReveal(){
  if(choosing){
   hudLabel('“$10 million and a cure for Candice.',120,325,11,white,218)
   hudLabel('Give me the footage. Let me live.”',120,343,11,white,216)
-  serumGlass(43,364,'#ff1933',.68)
-  hudLabel('RED VIAL  •  EPIC OR LEGENDARY',132,368,11,gold,152)
+  if(unstable)hudLabel('UNSTABLE  /  REFUSE AND FIGHT',120,368,11,shiftColor,210)
+  else{
+   serumGlass(43,364,'#ff1933',.68)
+   hudLabel('RED VIAL  •  EPIC OR LEGENDARY',132,368,11,gold,152)
+  }
   c.save();c.globalAlpha=1-easeExit((t-1.25)/.65);rect(0,0,240,480,ink);c.restore()
  }else{
   const lines=[
    ['“We have a deal.”','Jack hands over his phone.'],
    ['“There’s just one problem, Jack.”','“I never said it was a cure.”'],
-   ['“You should’ve left my family alone.”','Jack reaches for the red vial.'],
+   ['“You should’ve left my family alone.”',unstable?'Jack clenches his fists.':'Jack reaches for the red vial.'],
    ['“Exactly as predicted.”','JACK MERCER  /  TRIAL COMPLETE']
   ][outcome]
   hudLabel(lines[0],120,348,12,white,213)
@@ -4585,7 +4667,8 @@ if(!revivalDrop){
  else if(pickup>0&&pickup<=.59)surge()
 }
 c.restore()
-if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
+if(unstable&&state==='run'&&power)unstableHud()
+else if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
  rect(16,47,208,35,ink);rect(16,47,3,35,red)
  hudLabel('WAVE '+wave()+'   /   '+(inside?'MERIDIAN':'CLEVELAND'),120,62,13,gold,196)
  label('15 enemies, then a boss. One life.',120,76,10)
@@ -4614,7 +4697,12 @@ fileButton.hidden=state!=='ready'&&state!=='dead'
 if(state==='ready'){
  c.save();c.translate(36,21);c.scale(.7,.7);logo();c.restore()
  rect(103,10,95,25,ink)
- hudLabel(chairmanPractice?'PRACTICE':rampage?'RAMPAGE':'CLEVELAND, OH',150,26,10,rampage?red:white,87)
+ hudLabel(unstable?'UNSTABLE':chairmanPractice?'PRACTICE':rampage?'RAMPAGE':'CLEVELAND, OH',150,26,10,unstable?shiftColor:rampage?red:white,87)
+ if(unstable){
+  rect(25,125,190,40,ink);rect(25,125,190,2,shiftColor)
+  hudLabel('15 POWERS. ZERO CONTROL.',120,142,12,shiftColor,177)
+  label('Power changes every 2–6 hits.',120,157,10)
+ }
  if(chairmanPractice){
   rect(24,145,192,39,ink)
   hudLabel(outcome===2?'CHAIRMAN DOWN!':'THE CHAIRMAN',120,163,16,gold,180)
@@ -4656,7 +4744,7 @@ btn.hidden=state==='paused'
 btn.classList.toggle('pressed',held)
 btn.classList.toggle('vial',!!visiblePower())
 btn.classList.toggle('discover',state==='run'&&perkCard==='power'&&!held)
-btn.classList.toggle('last',!!power&&uses===1)
+btn.classList.toggle('last',!unstable&&!!power&&uses===1)
 const readyToHit=releaseReady()
 btn.classList.toggle('in-range',readyToHit)
 const lesson=training()&&state==='run'&&!starting

@@ -1,4 +1,5 @@
 const fs=require('fs')
+const powerKeys=require('./reward-tiers.json').flatMap(([,keys])=>keys)
 const styleVersion=require('node:crypto').createHash('sha256').update(fs.readFileSync('site.css')).digest('hex').slice(0,10)
 const base=process.argv[2]?new URL(process.argv[2].replace(/\/?$/,'/')):null
 if(base&&!['http:','https:'].includes(base.protocol))throw Error('Use the public website URL')
@@ -47,6 +48,15 @@ ${base?'<meta property="og:url" content="'+url(story?file:'')+'">':''}
 <footer><div class="wrap"><span>Side Effects · Contains graphic arcade violence</span><a href="${story?'index.html':'story.html'}">${story?'Back to home':'Read the comic'} →</a></div></footer>
 <script>
 function showProgress(){
+ const powers=${JSON.stringify(powerKeys)}
+ let found=[]
+ try{const saved=JSON.parse(localStorage.sideEffectsPowers);if(Array.isArray(saved))found=saved}catch{}
+ const total=powers.filter(key=>found.includes(key)).length
+ document.querySelectorAll('[data-unstable]').forEach(el=>el.hidden=total!==powers.length)
+ document.querySelectorAll('[data-remaining]').forEach(el=>{
+  el.hidden=total===powers.length
+  el.textContent='Unlock Unstable • '+total+' / '+powers.length+' powers found'
+ })
  let endings=0,best=0
  try{endings=Number(localStorage.meridianEndings)&15;best=Number(localStorage.rampageBest)||0}catch{}
  document.body.classList.toggle('cleared',!!endings)
@@ -62,7 +72,7 @@ function showProgress(){
 }
 addEventListener('pageshow',showProgress)
 addEventListener('storage',event=>{
- if(event.key===null||event.key==='meridianEndings'||event.key==='rampageBest')showProgress()
+ if(event.key===null||['meridianEndings','rampageBest','sideEffectsPowers'].includes(event.key))showProgress()
 })
 showProgress()
 </script>
@@ -80,8 +90,10 @@ ${art}
 <a class="button rampage" data-unlock hidden href="play.html?mode=rampage"><i class="slashes"></i>Rampage<small data-record></small></a></div>
 <p class="mode-note"><span>Story mode</span><span data-record></span></p>
 <p class="locked">Finish the story to unlock Rampage.</p>
+<a class="button unstable" data-unstable hidden href="play.html?mode=unstable">Unstable<small>15 powers. Zero control.</small></a>
 <div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" data-unlock hidden href="play.html?mode=offer">Meet the CEO</a></div>
 <a class="powers-link" href="play.html?collection=1"><i class="slashes"></i> Power collection <span>↗</span></a>
+<p class="remaining" data-remaining hidden></p>
 </div>
 </div></section>
 <section class="wrap guide" id="how-to-play">
