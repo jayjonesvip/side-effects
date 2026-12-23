@@ -7,7 +7,7 @@ const playLabel='<svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15
 const cta='<a class="button" href="play.html">'+playLabel+'</a>'
 const brand='<a class="brand" href="index.html" aria-label="Side Effects home"><img src="assets/vial.svg" alt="">SIDE <span>EFFECTS</span></a>'
 const art='<img class="keyart" src="assets/side-effects.webp" alt="Jack Mercer throws an electrified punch as Meridian agents close in against the Cleveland skyline." fetchpriority="high" width="1774" height="887">'
-const game={ '@context':'https://schema.org','@type':'VideoGame',name:'Side Effects',inLanguage:'en',genre:['Beat ’em up','Arcade'],gamePlatform:'Web browser',playMode:'https://schema.org/SinglePlayer',operatingSystem:'Any',applicationCategory:'GameApplication',isAccessibleForFree:true,description:'Fight through Cleveland as Jack Mercer. Time your punches, collect fifteen different powers and reach Meridian HQ after 30 knockouts.',image:url('assets/share.jpg'),url:url('play.html')}
+const game={ '@context':'https://schema.org','@type':'VideoGame',name:'Side Effects',inLanguage:'en',genre:['Beat ’em up','Arcade'],gamePlatform:'Web browser',playMode:'https://schema.org/SinglePlayer',operatingSystem:'Any',applicationCategory:'GameApplication',isAccessibleForFree:true,description:'Fight through Cleveland as Jack Mercer. Time your punches, collect fifteen different powers and reach Meridian HQ after 50 bounty hunters and Blue Monster.',image:url('assets/share.jpg'),url:url('play.html')}
 function page(story,content){
  const title=story?'Friday Night | Side Effects Comic #1':'Side Effects | Free One-Button Beat ’Em Up Game'
  const desc=story?'Read Jack Mercer’s origin story in five comic pages. Discover the truth about Serum-9, then join Jack on the streets of Cleveland in Side Effects.':'Play Side Effects, a free one-button beat ’em up set in Cleveland. Charge punches, unleash fifteen superpowers and fight your way to Meridian HQ in your browser.'
@@ -81,6 +81,7 @@ ${art}
 <p class="mode-note"><span>Story mode</span><span data-record></span></p>
 <p class="locked">Finish the story to unlock Rampage.</p>
 <div class="extras"><a data-comic href="story.html">Backstory</a><a class="replay" data-unlock hidden href="play.html?mode=offer">Meet the CEO</a></div>
+<a class="powers-link" href="play.html?collection=1"><i class="slashes"></i> Power collection <span>↗</span></a>
 </div>
 </div></section>
 <section class="wrap guide" id="how-to-play">
@@ -88,7 +89,7 @@ ${art}
 <ol class="steps">
 <li><img width="480" height="270" src="assets/charge.png" alt="Jack charges a punch."><h3><span>01</span>Time your punch</h3><p>Hold the attack button or space bar to charge. Blue means Serum Fist. Red means a vial power is active. Release when the button glows white and your enemy is in range.</p></li>
 <li><img width="480" height="270" src="assets/bolt.png" alt="Jack uses Shock Fingers to send lightning across the sidewalk."><h3><span>02</span>Take the serum</h3><p>A knockout with Serum Fist can knock loose a red vial. Jack takes it automatically and gains one of fifteen random powers. The rarer the power, the more shots you get.</p></li>
-<li><img width="480" height="270" src="assets/lab.png" alt="A Lab Tech confronts Jack inside Meridian’s lab."><h3><span>03</span>Reach Meridian HQ</h3><p>Fight through 50 Bounty Hunters and Blue Monster to enter Meridian. Defeat 35 Lab Techs and Rock Man, then take down 15 Executive Goons to reach the CEO.</p></li>
+<li><img width="480" height="270" src="assets/lab.png" alt="A Lab Tech confronts Jack inside Meridian’s lab."><h3><span>03</span>Reach Meridian HQ</h3><p>Fight through 50 Bounty Hunters and Blue Monster to enter Meridian. Defeat 25 Lab Techs and Rock Man, then take down 15 Executive Goons to reach the CEO.</p></li>
 </ol></section>`)
 const pages=[
  ['Friday night','Jack reads a text over a pizza box as Candice and the kids drive home. A carjacker blasts ice across the road.',

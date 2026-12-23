@@ -46,7 +46,57 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 .links{display:flex;gap:8px;margin:8px 0}
 .links a{flex:1;padding:14px 4px;border:1px solid #ffcf32;text-align:center;color:#ffcf32;text-decoration:none;font:16px BlackOps,Arial}
 .links a:first-child{background:#ff4255;color:#100e1b;border-color:#ff4255}
+#openPowers{margin:0 0 10px;background:#ffcf32}
+#powerFile{width:min(100vw,490px);max-width:100vw;max-height:100dvh;border:0;padding:16px;background:linear-gradient(135deg,#201c3d,#0a0a18 45%);box-shadow:0 0 80px #000;container-type:inline-size}
+#powerFile::backdrop{background:#080812}
+#powerFile button{position:static;display:block;width:auto;height:auto;border-radius:0;font:14px BlackOps,Arial;color:inherit}
+#powerFile header,#powerFile .readout{display:flex;align-items:center;justify-content:space-between}
+#powerFile header{color:#ffcd36;font:12px BlackOps,Arial;letter-spacing:1.5px}
+#powerFile header span:before{content:"";display:inline-block;width:22px;height:10px;background:repeating-linear-gradient(110deg,#ff4358 0 4px,transparent 4px 7px);margin-right:6px}
+#powerFile #closePowers{color:#fff6de;background:#312d48;font:24px Arial;width:36px;height:36px}
+#powerFile h2{font-size:clamp(22px,8.5cqw,38px);line-height:1;margin:9px 0;color:#fff7df}
+#powerFile .readout{font:bold 13px Arial;color:#bdbbd3}
+#powerFile strong{font:18px BlackOps,Arial;color:#ffcf32}
+#powerBar{display:flex;gap:3px;margin:8px 0 16px;transform:skew(-13deg)}
+#powerBar i{height:6px;background:#393551;flex:1}
+#powerBar i.found{background:#ffcc32}
+#powerGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#powerFile .powerCard{position:relative;inset:auto;width:100%;overflow:hidden;background:radial-gradient(ellipse at 50% 65%,color-mix(in srgb,var(--glow) 40%,#15142a),#151329 82%);border:1px solid color-mix(in srgb,var(--tier) 62%,#171729);border-bottom:3px solid var(--tier);padding:0}
+.powerCard:before,#powerPortrait:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(125deg,transparent 0 5px,#fff1 5px 6px);opacity:.4}
+#powerFile .powerCard:disabled{cursor:default;--glow:#23223a!important;--tier:#47455c!important}
+.powerCard img{display:block;width:100%;aspect-ratio:1.48;object-fit:cover;position:relative}
+.powerCard:disabled img{filter:brightness(0) opacity(.54)}
+.powerCard em{font:bold 10px Arial;position:absolute;top:5px;left:5px;color:#ccc9df}
+.powerCard b{position:absolute;bottom:0;left:0;width:100%;font:clamp(8px,2.85cqw,13px) BlackOps,Arial;background:#0b0a1bf5;padding:4px 0 5px}
+.powerCard b.long{font-size:2.42cqw}
+.powerCard:disabled b{color:#a19fb8}
+.powerCard span{position:relative;display:block;padding-bottom:6.4cqw;background:#0b0a1bf5;color:var(--tier);font:clamp(9px,3cqw,14px) Arial;letter-spacing:1px}
+.powerCard:disabled span{color:#918ca9}
+.powerCard:disabled:after{content:"?";position:absolute;top:19%;left:0;width:100%;font:9cqw BlackOps;color:#9e9ab8}
+#powerFile #powerBack,#powerFile #powerPlay{display:block;text-align:center;margin-top:16px;padding:12px;background:#ffcf32;color:#141126;font:17px BlackOps,Arial;width:100%}
+#powerFile p{font-size:14px;color:#d5d3e7;line-height:1.45}
+#powerPortrait{position:relative;background:radial-gradient(ellipse at bottom,var(--glow),#151329 75%);overflow:hidden}
+#powerPortrait img{display:block;position:relative;width:88%;margin:auto}
+#powerDetail small{color:var(--tier)}
+#powerStats{display:flex;gap:6px}
+#powerStats div{flex:1;background:#27243e;padding:10px 2px;text-align:center;font:bold 11px Arial;color:#cfcbdf}
+#powerStats strong{display:block;margin-bottom:4px}
 </style></head><body><main><canvas width="480" height="960"></canvas><button id="attack" aria-label="Press to start"></button><button id="pause" aria-label="Pause or resume"></button><button id="file">JACK’S FILE</button><div id="choice" hidden><button id="accept">TAKE THE OFFER</button><button id="refuse">TAKE THE RED VIAL</button></div></main>
+<dialog id="powerFile" aria-labelledby="powerHeading">
+<header><span>MERIDIAN / SERUM-9</span><button id="closePowers" aria-label="Close collection">×</button></header>
+<h2 id="powerHeading">POWER COLLECTION</h2>
+<section id="powerList">
+<div class="readout"><span id="powerHint"></span><strong id="powerTotal"></strong></div>
+<div id="powerBar" aria-hidden="true"></div><div id="powerGrid"></div>
+<button id="powerPlay">PLAY STORY</button>
+</section>
+<section id="powerDetail" hidden>
+<small id="powerTier"></small>
+<div id="powerPortrait"></div><div id="powerStats"></div>
+<p id="powerDescription"></p>
+<button id="powerBack">BACK TO COLLECTION</button>
+</section>
+</dialog>
 <dialog id="issue" aria-labelledby="issueTitle">
 <small id="issueCount"></small><h2 id="issueTitle"></h2>
 <img id="comic">
@@ -58,6 +108,7 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 <dialog id="caseFile" aria-labelledby="subject">
 <small>CLEVELAND, OH &nbsp; / &nbsp; FRIDAY NIGHT</small>
 <h2 id="subject">JACK MERCER</h2>
+<button class="action" id="openPowers">POWER COLLECTION</button>
 <p>Jack was finishing second shift at the docks. Candice was driving Tommy and Becca home from a movie. Jack picked up a pizza.</p>
 <p>They never made it home.</p>
 <p>Three men tried to carjack Candice. She kept driving. One of them shot ice across the street and sent her car off the road.</p>
