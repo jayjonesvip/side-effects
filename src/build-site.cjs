@@ -2,7 +2,8 @@ const fs=require('fs')
 fs.mkdirSync('meridian',{recursive:true})
 fs.copyFileSync(__dirname+'/meridian.html','meridian/index.html')
 const powerKeys=require('./reward-tiers.json').flatMap(([,keys])=>keys)
-const styleVersion=require('node:crypto').createHash('sha256').update(fs.readFileSync('site.css')).digest('hex').slice(0,10)
+const fileVersion=file=>require('node:crypto').createHash('sha256').update(fs.readFileSync(file)).digest('hex').slice(0,10)
+const styleVersion=fileVersion('site.css')
 const base=process.argv[2]?new URL(process.argv[2].replace(/\/?$/,'/')):null
 if(base&&!['http:','https:'].includes(base.protocol))throw Error('Use the public website URL')
 const url=path=>base?new URL(path,base).href:path
@@ -134,7 +135,7 @@ const comic=pages.map(([title,file,height,alt,lines],i)=>`
 <section class="sheet" id="page-${i+1}" aria-labelledby="chapter-${i+1}">
  <h2 id="chapter-${i+1}"><span>0${i+1}</span> ${title}</h2>
  <figure>
-  <img width="${i===3?1096:1024}" height="${height}" src="assets/comic-${file}.webp" alt="${alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>
+  <img width="${i===3?1096:1024}" height="${height}" src="assets/comic-${file}.webp?v=${fileVersion('assets/comic-'+file+'.webp')}" alt="${alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>
 ${i===3?'<a class="laptop-link" href="meridian/index.html#leadership" aria-label="Open Meridian’s leadership page"></a>':''}
 ${i===pages.length-1?'<a class="final-panel" href="play.html#hospital" aria-label="Play Side Effects"><span class="button">'+playLabel+'</span></a>':''}
  </figure>
