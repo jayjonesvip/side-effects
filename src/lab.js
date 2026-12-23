@@ -58,15 +58,29 @@ function labTank(x,col,rock){
   labStatus(x-16,y+3,col,32)
  }
 }
-function labResearcher(x,y,flip){
+function labResearcher(x,y,flip,walking=false){
  c.save();c.translate(x,y);c.scale(flip,1)
  const bob=Math.sin(time*2+x)
+ if(walking){
+  const stride=Math.sin(time*8)
+  for(const side of [-1,1]){
+   const foot=side*(3+stride*6),lift=Math.max(0,side*Math.cos(time*8))*3
+   ribbon(labDark,4,side*3,21,foot*.55+2,31-lift,foot,40-lift)
+   rect(foot-2,39-lift,7,3,labDark)
+  }
+  c.translate(0,-Math.abs(stride))
+ }
  disc(0,bob,5,'#152237');rect(-3,bob,8,6,'#da957c')
  rect(0,1+bob,6,2,labDark);rect(3,1+bob,3,1,cyan)
  shape('#8db2c9',-6,9,0,5,4,7,7,26,-9,26)
  shape(labIce,-3,7,1,6,4,9,6,25,-3,25)
  ribbon(labSteel,5,-3,10,-1,19,9,16+bob*2)
  ribbon('#aecbd9',3,-3,10,-1,18,9,15+bob*2)
+ if(walking){
+  rect(5,12,8,11,labDark);rect(6,13,6,8,'#4ba5bc')
+  rect(7,14,4,1,cyan);rect(7,16,3,1,cyan)
+  rect(1,11,2,4,'#ff6666')
+ }
  c.restore()
 }
 function labInterior(room,col){
@@ -151,6 +165,10 @@ function labBay(a,i){
  rect(4,166,98,82,labSteel);rect(6,168,94,77,labDark)
  c.save();c.translate(8,172);c.beginPath();c.rect(0,0,90,68);c.clip()
  labInterior(room,col)
+ if(room===0||room===3||room===4){
+  const pass=(time*26+i*39)%350
+  if(pass<120)labResearcher(room===3?105-pass:pass-15,22,room===3?-1:1,true)
+ }
  shape('#e2ffff21',0,0,29,0,6,68,0,68)
  shape('#e2ffff19',35,0,41,0,18,68,12,68)
  rect(1,0,1,68,labIce);rect(87,0,1,68,'#a4d3ea')
@@ -195,5 +213,6 @@ function labBay(a,i){
   rect(x,289,42,1,lamp);streetGlow(x+22,290,36,6,lamp,.53)
  }
  if(alert)streetGlow(143,168,78,110,lamp,pulse*.41)
+ sceneLights.push([a+54,col,64,.26],[a+143,alert?lamp:'#c2faff',63,alert?.52*pulse:.3])
  c.restore()
 }

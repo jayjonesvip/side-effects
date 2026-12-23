@@ -41,8 +41,28 @@ function officeView(){
   streetGlow(a,151,20,21,'#ffb05c',.38)
  })
  wash(211,73,'#30132a00','#1c142eeb')
+ const flight=(time*27+scroll*.026)%534
+ if(flight<314){
+  c.save();c.translate(276-flight,137+Math.sin(time*.8)*6)
+  const dark='#221934'
+  shape(dark,-16,2,-10,-4,2,-5,8,-1,23,-3,26,-9,29,-9,27,0,9,3,2,7,-12,7)
+  shape('#e39581',-14,2,-9,-3,-5,-3,-7,2)
+  rect(-4,-3,5,5,'#935374');rect(-2,-8,2,5,dark)
+  const blade=20*Math.cos(time*39)
+  rect(-2-Math.abs(blade),-8,2*Math.abs(blade)+1,1,dark)
+  rect(-21,-8,40,1,'#29193262')
+  for(const a of [-8,2])rect(a,6,2,4,dark)
+  rect(-13,9,20,1,dark)
+  if(Math.sin(time*6)>.2){
+   rect(25,-8,2,2,'#ff4854');streetGlow(26,-7,8,8,'#ff3857',.85)
+  }
+  shape('#ffe2a522',-14,5,-11,6,-30,88,-63,88)
+  rect(-14,5,3,2,white)
+  c.restore()
+ }
 }
 function officePier(a){
+ sceneLights.push([a,'#ffb458',78,.43])
  rect(a-15,76,30,215,ink)
  for(let i=-13;i<=13;i++)rect(a+i,82,1,202,['#432032','#562938','#382032','#43202b'][Math.abs(i)%4])
  for(const s of [-1,1]){
@@ -60,6 +80,7 @@ function officePier(a){
  for(const y of [84,90,272,282])rect(a-15,y,30,2,'#c98d59')
 }
 function officeBar(a){
+ sceneLights.push([a+53,'#ffbb72',65,.4])
  rect(a,256,68,34,ink);rect(a+2,260,64,25,'#5a2d3b')
  for(let i=0;i<3;i++){
   const left=a+3+i*21

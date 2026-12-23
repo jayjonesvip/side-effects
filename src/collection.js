@@ -39,7 +39,7 @@ function portrait(key){
   const tile=document.createElement('canvas')
   tile.width=240;tile.height=162
   c.save();c.setTransform(3,0,0,3,0,-699);c.clearRect(0,233,80,54)
-  heroForm(12,34,key)
+  heroForm(12,34,key,0,0,true)
   c.restore()
   tile.getContext('2d').drawImage(canvas,0,0,240,162,0,0,240,162)
   portraits.set(key,tile.toDataURL())

@@ -14,7 +14,15 @@ const hoodieTones=new Map([
 const heroMask=document.createElement('canvas')
 heroMask.width=224;heroMask.height=152
 const heroCtx=heroMask.getContext('2d',{willReadFrequently:true})
-function finishHero(ctx,frame,eyeX,eyeY,p,n){
+// Checkpoints restore the look of the current chapter. Rampage keeps its
+// cumulative count as it alternates between lab and street.
+function battleWear(){
+ if(rampage)return Math.min(3,Math.floor(score/15))
+ if(executiveFloor||boss?.chair)return 3
+ if(inside||arrival)return 2
+ return score>=Math.floor(hqThreshold*.6)?1:0
+}
+function finishHero(ctx,frame,eyeX,eyeY,p,n,wear){
  // Soften the silhouette once per cached pose. Preserve thin facial ink and shoe seams.
  const d=frame.data
  heroCtx.clearRect(0,0,224,152)
@@ -37,6 +45,25 @@ function finishHero(ctx,frame,eyeX,eyeY,p,n){
  ctx.putImageData(frame,0,0)
  if(!eyeX)return
  ctx.save();ctx.globalCompositeOperation='source-atop'
+ // Older sheet poses have no joint coordinates. Find the front denim
+ // section at knee height so the tear follows the extended punching stance.
+ const sheetPose=n>=12&&(n<170||n>=206)
+ if(wear>=2&&sheetPose){
+  const y=115
+  let span=0,count=0
+  for(let x=0;x<=224;x++){
+   const j=4*(224*y+x)
+   if(x<224&&d[j+3]>200&&d[j+2]>d[j]+34&&d[j+1]>d[j]+14){span++;continue}
+   if(span>=8&&count<(wear===3?2:1)){
+    const mid=x-span/2
+    ctx.fillStyle='#14213c';ctx.fillRect(mid-5,y-2,10,6)
+    ctx.fillStyle='#c48367';ctx.fillRect(mid-4,y,8,2)
+    ctx.fillStyle='#c6d8ea';ctx.fillRect(mid-4,y-2,7,1);ctx.fillRect(mid-2,y+3,6,1)
+    count++
+   }
+   span=0
+  }
+ }
  ctx.translate(eyeX-100,eyeY-36)
  ctx.lineJoin=ctx.lineCap='round'
  function curve(col,w,x,y,a,b,u,v){
@@ -73,18 +100,53 @@ function finishHero(ctx,frame,eyeX,eyeY,p,n){
   curve('#683e39',1.2,93,44,98,41,102,44)
   for(let i=0;i<7;i++)curve('#cba28c99',1,89+i*3,46+Math.sin(i*.5)*4,90+i*3,47+Math.sin(i*.5)*4,90+i*3,48+Math.sin(i*.5)*4)
  }
+ if(wear&&p!=='ICE'&&p!=='VENOM'&&p!=='SHADOW'){
+  if(sheetPose){
+   curve('#151122',7,67,60,73,55,81,56)
+   curve('#cc7959',3,67,60,74,57,78,56)
+   curve('#c6becd',1.5,66,58,73,54,80,54)
+   if(wear>=2){
+    curve('#98152a',5,63,51,71,46,79,52)
+    curve('#dc3640',2,70,49,76,52,73,66)
+   }
+  }
+  // Marks follow the eye, even when Jack leans into a punch.
+  curve('#713046c9',4,89,38,93,41,99,39)
+  curve('#a33235',2,87,36,90,39,92,42)
+  curve('#fff1bd',1,88,36,91,39,92,40)
+  if(wear>=2){
+   curve('#771932',3,83,24,87,27,93,27)
+   curve('#d53937',1.8,86,26,85,32,88,35)
+   curve('#951836',2,94,45,97,46,98,50)
+   if(n<13||n>=170&&n<206){
+    curve('#811635',5,64,48,74,45,80,51)
+    curve('#bc2935',2,73,48,77,57,76,63)
+    curve('#cf393d',2,68,47,65,51,66,55)
+    for(let j=0;j<11;j++){
+     ctx.fillStyle=j%2?'#a92030':'#e14a41'
+     ctx.fillRect(58+grit[j]*23,43+grit[j+32]*15,2+j%2,2)
+    }
+   }
+  }
+  if(wear===3){
+   curve('#521e36',3,95,38,101,40,106,38)
+   curve('#c62832',2,104,27,106,31,104,34)
+   curve('#7e1b2a',2,103,39,101,43,104,47)
+   curve('#8a2735',2,89,30,93,31,94,33)
+  }
+ }
  ctx.restore()
 }
 // WALK_SOURCE
 let heroStride=0,foeStride=3
 const walkStep=phase=>Math.floor(phase*4)%48/4
-function outfit(n,p){
- let key=p+n
+function outfit(n,p,wear=battleWear()){
+ let key=wear+':'+p+n
  if(outfits.has(key))return outfits.get(key)
  let cell=document.createElement('canvas');cell.width=224;cell.height=152
  let ctx=cell.getContext('2d')
- if(n<12)walkPose(ctx,-1,n)
- else if(n>=170&&n<206)walkPose(ctx,-1,(n-170)%12,(1+Math.floor((n-170)/12))/3)
+ if(n<12)walkPose(ctx,-1,n,0,null,0,wear)
+ else if(n>=170&&n<206)walkPose(ctx,-1,(n-170)%12,(1+Math.floor((n-170)/12))/3,null,0,wear)
  else ctx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
  let frame=ctx.getImageData(0,0,224,152),d=frame.data
  let eyeX=0,eyeY=0
@@ -101,7 +163,7 @@ function outfit(n,p){
  d[i]=rgb>>16;d[i+1]=(rgb>>8)&255;d[i+2]=rgb&255
  }
  if(p)ctx.putImageData(frame,0,0)
- finishHero(ctx,frame,eyeX,eyeY,p,n)
+ finishHero(ctx,frame,eyeX,eyeY,p,n,wear)
  if(p==='SHADOW'){
   ctx.globalCompositeOperation='source-atop'
   ctx.fillStyle='#040311f4';ctx.fillRect(0,0,224,152)
@@ -111,6 +173,57 @@ function outfit(n,p){
  outfits.set(key,cell);return cell
 }
 const glowMasks=new WeakMap()
+// Reuse one small surface. Tint the visible face of the sprite without
+// baking a moving light into the cached pose or covering the charge glow.
+const lightLayer=document.createElement('canvas').getContext('2d')
+lightLayer.canvas.width=400;lightLayer.canvas.height=352
+const sceneLights=[]
+function lightFighter(img,left,top){
+ if(!sceneLights.length)return
+ const tr=c.getTransform(),worldX=tr.e/2
+ let total=0
+ const g=lightLayer,w=img.width,h=img.height
+ for(const lamp of sceneLights){
+  const strength=lamp[3]*(1-Math.abs(worldX-lamp[0])/lamp[2])
+  if(strength<.025)continue
+  if(!total)g.clearRect(0,0,w,h)
+  const dir=(lamp[0]-worldX)*Math.sign(tr.a)
+  const mid=-left*2+Math.max(-62,Math.min(62,dir*2))
+  const tint=g.createRadialGradient(mid,h*.11,0,mid,h*.11,h*.82)
+  tint.addColorStop(0,lamp[1]);tint.addColorStop(1,lamp[1]+'00')
+  g.globalAlpha=strength;g.fillStyle=tint;g.fillRect(0,0,w,h)
+  total+=strength
+ }
+ if(!total)return
+ g.globalAlpha=1;g.globalCompositeOperation='destination-in'
+ g.drawImage(img,0,0);g.globalCompositeOperation='source-over'
+ c.save();c.shadowBlur=0;c.globalCompositeOperation='screen'
+ c.drawImage(g.canvas,0,0,w,h,left,top,w/2,h/2);c.restore()
+}
+function attackLighting(){
+ const strike=boss?.phase==='strike'
+ const move=strike?boss.move:kind
+ if(!strike&&fin<=0&&fx<=0)return
+ const t=strike?boss.age:fin>0?1.25-fin:.24-fx
+ const col=colors[move]
+ if(!col||move==='SHADOW'||move==='VOID')return
+ const flash=move==='BOLT',ice=move==='ICE',fire=move==='FIRE'
+ const strength=flash?.48+.52*Math.exp(-5*t):Math.min(1,t*9,Math.max(0,1-t)*(ice?3:1.5))
+ const a=Math.min(232,victim),hue=fire?'#ff6617':ice?'#68eaff':flash?'#d4bcff':col
+ sceneLights.push([a,hue,220,strength*.69])
+ c.save();c.globalCompositeOperation='screen'
+ if(flash)rect(0,0,240,352,'#ad98ff39')
+ streetGlow(a,265,fire||flash?176:112,fire||flash?155:96,hue,strength*.62)
+ streetGlow(60,285,75,85,hue,strength*.36)
+ streetGlow(a,324,89,22,hue,strength*.78)
+ if(ice||fire||flash){
+  for(let j=0;j<35;j++){
+   c.globalAlpha=strength*(.25+.5*grit[j])
+   rect(a+grit[j+18]*94-53,318+grit[j+126]*24,3+grit[j+80]*16,1,hue)
+  }
+ }
+ c.restore()
+}
 // Build a two-source-pixel edge from the current silhouette. The enemy
 // tint buffer changes in place, so reuse the canvas, not the previous mask.
 const rim=document.createElement('canvas').getContext('2d')
@@ -191,7 +304,7 @@ function serumFist(x,y,strength){
  }
  c.restore()
 }
-function heroForm(n,x,activePower=power,spit=0,kneel=0){
+function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  let change=!revivalDrop&&pickup>0&&pickup<=1.15
  let bend=change?Math.min(1,(1.15-pickup)/.26,Math.max(0,(pickup-.24)/.34)):0
  if(change)n=bend>0?39+Math.ceil(8*bend):12
@@ -216,12 +329,13 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0){
  c.scale(1,.18);c.beginPath();c.arc(0,0,25+10*Math.sin(time*13),0,7);c.strokeStyle=hue;c.lineWidth=4;c.stroke();c.restore()
  }
  c.save();c.imageSmoothingEnabled=true
- let img=outfit(frame,p)
+ let img=outfit(frame,p,portrait?0:battleWear())
  fighterRim(img,-40,-72)
  if(hue&&!flex){c.shadowColor=hue;c.shadowBlur=change?22:5}
  if(flex)chargeAura(img,hue||serumBlue)
  if(change){c.drawImage(img,-40,-72,112,76);c.shadowBlur=8}
  c.drawImage(img,-40,-72,112,76)
+ if(!portrait&&p!=='SHADOW')lightFighter(img,-40,-72)
  c.restore()
  if(!p&&!change&&n<=12){
   const swing=Math.cos(n*Math.PI/6),f=flex?(1+Math.floor((frame-170)/12))/3:0
@@ -3021,6 +3135,7 @@ function paintBrute(stride,recoil,growth=1){
  boss.body(g,stride,recoil,growth)
  fighterRim(g.canvas,-100,-166)
  c.drawImage(g.canvas,-100,-166,200,176)
+ lightFighter(g.canvas,-100,-166)
 }
 function drawBrute(a,stride,recoil,growth=1){
  c.save();c.translate(a,321);paintBrute(stride,recoil,growth);c.restore()
@@ -3288,7 +3403,7 @@ function limb(x1,y1,x2,y2,w,color){
 function jackHead(a,y,angle=0){
  c.save();c.translate(a,y);c.rotate(angle)
  shapeClipHead()
- c.drawImage(sheet,448+64,304,54,60,-13,-14,27,30)
+ c.drawImage(outfit(12,''),64,0,54,60,-13,-14,27,30)
  c.restore()
 }
 function shapeClipHead(){
@@ -3331,6 +3446,10 @@ function fatalJack(a,y,lean,{kneel=0,head=true,arms=true,wound=false,stretch=0,c
  shape('#252633',-11,0,-7,-17,-14,-24,-12,-28,1,-29,11,-21,9,0)
  ribbon('#545768',1.5,-12,-24,-10,-27,-3,-28)
  ribbon('#a3a4ad',1,3,-19,2,-11)
+ if(battleWear()>=2){
+  shape('#9a1a34',-13,-26,-5,-29,-1,-24,-7,-25,-9,-17)
+  ribbon('#e24b42',1,-11,-25,-7,-26,-5,-23)
+ }
  if(head)jackHead(6,-31)
  else{blob(3,-24,7,3,'#6f0d26');blob(4,-25,5,1.5,'#fa253c')}
  for(let side of [-1,1]){
@@ -4366,7 +4485,7 @@ function sprite(n,a,y,flip=false,scale=1,palette=previousHair){
 c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
 const img=flip?enemyFrame(n,palette):outfit(n,'')
 c.imageSmoothingEnabled=true;fighterRim(img,-40,-72)
-c.drawImage(img,-40,-72,112,76);c.restore()}
+c.drawImage(img,-40,-72,112,76);lightFighter(img,-40,-72);c.restore()}
 function shadow(a){
  if(!inside){
   streetGlow(a-12,324,38,5,'#160d2c',.67)
@@ -4726,6 +4845,7 @@ fightShade.addColorStop(.53,'#10132c44')
 fightShade.addColorStop(.76,'#10132c44')
 fightShade.addColorStop(1,'#10132c00')
 function draw(){
+ sceneLights.length=0
  if(state==='ending')return
  if(state==='executive'||state==='decision'){executiveReveal();return}
  if(state==='office'){officeScene();return}
@@ -4747,6 +4867,7 @@ else if(inside)corridor()
 else city()
 rect(0,142,240,214,fightShade)
 if(fin&&kind==='BOLT'){c.save();c.globalAlpha=.42*Math.min(1,fin*4,(1.25-fin)*10);rect(0,0,240,330,'#100732');c.restore()}
+attackLighting()
 if(pickup>0){c.save();c.globalAlpha=Math.min(.52,pickup*2,(1.75-pickup)*2);rect(0,0,240,330,ink);c.restore()}
 let step=walkStep(heroStride),bob=0
 let hit=fx>0||fin>.34&&kind==="BOLT",zip=hit&&kind==='SPEED',laser=hit&&kind==='LASER',px=zip||missedDash()?dashPosition(fx):50

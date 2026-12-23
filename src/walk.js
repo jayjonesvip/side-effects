@@ -1,5 +1,5 @@
 // Continuous walk poses from the original AniCraft character paths. One cycle = 12 phase units.
-function walkPose(g,id,step,flex=0,palette=null,pose=0){
+function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0){
 const ink='100f24',navy='262842',blue='49547b',gold='ffbd16',light='fff7dd',red='f22f42',wine='931838',skin='ffbc84',tan='bc5a41',metal='b4cde0',cyan='50faff'
 
 let ox=0,oy=0,grip
@@ -60,6 +60,12 @@ if(fitted&&!cheer){
  rod(hero?'19283c':ink,knee-2,ky-1,knee+3,ky+1,1.6)
  rod(hero?'7798b0':prisoner?'ffb86a':'67466b',knee-2,ky+1,knee+2,ky+2,.8)
  rod(hero?'5f7791':prisoner?'d84423':'4c4867',hip+side*3-2,y+37,knee-2,ky-3,.7)
+}
+if(wear>=2&&(side<0||wear===3)){
+ ox=knee;oy=ky
+ path('182035','M-5 -3 L3 -4 L1 -2 L5 0 L-2 3 L-4 1 Z')
+ path('b57662','M-3 -2 L2 -3 L0 -1 L3 0 L-2 1 Z')
+ path('bdcde0','M-5 -3 L2 -4 L-2 -2 Z M-4 1 L3 0 L0 2 L-2 4 L-2 2 Z')
 }
 ox=foot;oy=67-up
 if(id===0){
@@ -201,6 +207,23 @@ for(let pad of [1.2,0]){
 }
 if(flex) sleeve(near?'515462':'343748',ex+1,ey+2,fx,fy+2,1,.6)
 sleeve(near?'515462':'343748',ax-2,ay-2,ex-2,ey-1,1.3,.5)
+if(near&&wear){
+ ox=ax*.65+ex*.35;oy=ay*.65+ey*.35
+ path('0a0a1c','M-4 -2 L4 -4 L2 -2 L4 0 L-3 3 L-1 1 Z')
+ path('e08d6c','M-3 -1 L3 -3 L1 -1 L3 0 L-2 1 Z')
+ path('a8a2b3','M-4 -2 L3 -4 L-2 -2 L-4 0 Z M-3 2 L3 0 L-2 3 Z')
+ if(wear>=2){
+  path('bc2232','M-2 -1 L1 -2 L0 3 L-2 7 L-1 2 Z M2 0 L3 1 L2 4 Z')
+  rod('89112d',-2,-2,1,-2,1.5)
+ }
+ if(wear===3){
+  ox=ex;oy=ey
+  path('100d22','M-4 -3 L4 -4 L2 -2 L4 1 L-3 4 Z')
+  path('b95041','M-3 -2 L2 -3 L0 -1 L3 1 L-2 2 Z')
+  path('d6b6ad','M-4 -3 L2 -4 L-3 -1 Z M-3 2 L3 1 L-1 3 L-2 5 Z')
+ }
+ ox=oy=0
+}
 let len=Math.hypot(fx-ex,fy-ey)||1,dx=(fx-ex)/len,dy=(fy-ey)/len
 rod('10121e',fx-4*dx-3*dy,fy-4*dy+3*dx,fx-4*dx+3*dy,fy-4*dy-3*dx,3.4)
 ox=fx;oy=fy
@@ -474,6 +497,10 @@ if(fitted&&!headOnly){
   rod('9692ac',1,21,1,36,.6)
   rod('ffe6b7',5,19,6+swing,28,1)
   rod('e8d0ff',-2,19,-1+rise,27,.8)
+  if(wear===3){
+   path('9c1b32','M-9 30 L-5 34 L-3 32 L3 38 L-7 37 Z M3 21 L7 20 L5 29 Z')
+   path('c6b2b3','M-10 34 L-6 37 L-4 35 L-1 39 L-7 38 L-9 40 Z')
+  }
  }else if(punk||bruiser){
   rod('9b89a1',-4,18,2,24,1);rod('ccc4c4',2,24,7,19,1)
   rod('fff69a',2,24,2,26,1.7)

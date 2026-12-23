@@ -31,9 +31,11 @@ function eveningSky(){
 }
 function neonLetters(name,x,y,size,color,width){
  c.save()
+ const flicker=(time+name.length*1.73)%7
+ if(flicker<.07||flicker>.14&&flicker<.24)c.globalAlpha=.32
  c.shadowColor=color;c.shadowBlur=8
  hudLabel(name,x,y,size,color,width)
- c.shadowBlur=0;c.globalAlpha=.42;hudLabel(name,x,y,size,'#fff2df',width)
+ c.shadowBlur=0;c.globalAlpha*=.42;hudLabel(name,x,y,size,'#fff2df',width)
  c.restore()
 }
 const wetStrip=document.createElement('canvas')
@@ -79,6 +81,38 @@ function streetPosters(i){
 }
 const duskShade=c.createLinearGradient(0,85,0,343)
 for(const [at,color] of [[0,'#31145100'],[.25,'#ff655008'],[.48,'#2313341c'],[.78,'#110d2570'],[1,'#16173fb0']])duskShade.addColorStop(at,color)
+function streetLife(){
+ // Scurry along the storefronts, behind the fighters' walking lane.
+ tiles(488,1,a=>{
+  const distance=a+197
+  if(distance< -24||distance>265)return
+  const dash=Math.max(0,Math.min(1,(145-distance)/105))
+  const step=Math.sin(time*(dash?32:5))
+  const x=distance-85*dash*dash,y=299-3*dash
+  c.save();c.translate(x,y)
+  blob(0,0,10,1.5,'#21132a88')
+  ribbon('#462535',1,5,-3,11,-1,16,-2+step,19,-1)
+  c.translate(0,dash?-Math.abs(step):0)
+  shape(ink,-10,-2,-6,-6,0,-8,6,-7,9,-3,5,0,-5,0)
+  blob(1,-4,6,3,'#503949')
+  shape('#987069',-8,-3,-5,-6,3,-7,6,-5,-1,-5,-4,-3)
+  disc(-3,-6,2,ink);disc(-3,-6,1,'#ce8376')
+  rect(-7,-4,1,1,'#ffce7c')
+  rect(-5-step*2,-1,3,2,ink);rect(3+step*2,-1,3,2,ink)
+  c.restore()
+ })
+ const wind=time*3.2+scroll*.035
+ const px=271-(time*38+scroll*.57)%480
+ if(px< -20||px>260)return
+ c.save();c.translate(px,338-12*Math.sin(wind)**2);c.rotate(.39*Math.cos(wind))
+ c.scale(1,.72+.28*Math.cos(wind*2))
+ shape('#947885',-9,-3,1,-4,9,-2,6,5,-7,4)
+ shape('#e1c7b5',-9,-4,0,-5,-1,3,-8,4)
+ shape('#bcaaa3',0,-5,8,-2,6,5,-1,3)
+ rect(-7,-3,6,2,'#643746');rect(-6,0,4,2,'#95757a')
+ for(let j=0;j<3;j++)rect(1,j*2-2,5,1,'#70616b')
+ c.restore()
+}
 function streetLighting(){
  rect(0,85,240,258,duskShade)
  const lights=[]
@@ -111,9 +145,22 @@ function streetLighting(){
    lights.push([a+46,color],[a+115,color])
   }
  })
+ tiles(306,.78,(a,i)=>{
+  const lamp=a+136
+  if(lamp< -45||lamp>285||i===0&&exitTime!==null)return
+  const key=address(i*2)
+  if(key==='court'||key==='bridge'||localShops[key]?.[4]>14)return
+  rect(lamp-2,232,4,9,ink);rect(lamp-6,237,12,4,ink)
+  rect(lamp-4,240,8,2,'#ffefb0')
+  streetGlow(lamp,244,23,22,'#ffac4a',.65)
+  shape('#ffd89122',lamp-4,242,lamp+4,242,lamp+39,303,lamp-39,303)
+  streetGlow(lamp,303,50,18,'#ffb24c',.5)
+  sceneLights.push([lamp,'#ffbb60',50,.55])
+ })
  wetReflection(294,48)
  for(const [x,color] of lights){
   if(x< -36||x>276)continue
+  sceneLights.push([x,color,48,.37])
   streetGlow(x,296,43,10,color,.24)
   streetGlow(x,320,38,27,color,.24)
   const shine=color+'52'
@@ -126,7 +173,8 @@ function streetLighting(){
   for(let k=0;k<34;k++)rect(a+grit[k]*60,295+grit[k+11]*46,2,1,k%2?'#05092183':'#ffd6c548')
   if(i%3===1)for(let k=0;k<13;k++){
    const u=(time*.48+k/13)%1
-   streetGlow(a+20+u*14+Math.sin(time*3+u*7)*5,332-u*50,5+u*11,6+u*10,'#bed7ff',.105*(1-u))
+   streetGlow(a+20+u*14+Math.sin(time*3+u*7)*5,332-u*50,5+u*11,6+u*10,'#bed7ff',.16*(1-u))
   }
  })
+ streetLife()
 }
