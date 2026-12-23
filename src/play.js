@@ -3451,9 +3451,9 @@ const endingPages=ENDING_PAGES
 const titles=['THE PRICE OF PEACE','NEVER TRUST A SUIT','NO SIDE EFFECTS','PATIENT ZERO']
 const summaries=[
  'Jack trades the evidence for ten million dollars and the cure. Candice wakes up. As the family reunites, the news announces Meridian is expanding human trials.',
- 'Jack finds the real antidote in the CEO’s refrigerator. Candice wakes up and asks if he won. He answers, “You’re here.”',
- 'Jack finds the antidote and uploads the footage. The FBI raids Meridian. Jack shares pizza with Candice and the kids at the hospital.',
- 'Jack collapses. The screen reports a successful trial. Candice wakes with glowing pink eyes and asks where Jack is. Beneath Meridian, he floats in a containment tank marked Patient Zero.'
+ 'The CEO took the footage. Jack took his keys. Jack finds the real antidote in the CEO’s refrigerator. Candice wakes up and asks if he won. He answers, “You’re here.”',
+ 'Jack finds the antidote and uploads the footage of the dark-haired scientist handing out red vials. The FBI raids Meridian. Jack shares pizza with Candice and the kids at the hospital.',
+ 'The last dose was never meant to wear off. Jack collapses. The screen reports a successful trial. A Meridian tech injects the pink serum into Candice’s IV. She wakes with glowing pink eyes and asks where Jack is. Beneath Meridian, he floats in a containment tank marked Patient Zero.'
 ]
 let outcome=-1,discovered=0
 try{discovered=Number(localStorage.meridianEndings)&15}catch{}
@@ -3962,9 +3962,15 @@ function rarityToast(){
  rect(-86,-17,172,18,'#2b2546')
  hudLabel(names[drop]+(uses?'  ×'+uses:''),0,-4,12,white,164)
  hudLabel(tierNames[rank],-8,15,10,accent,74,'right')
+ const reach=range(drop),level=reach===240?3:reach===196?2:1
+ const rangeText=['','SHORT RANGE','MID RANGE','LONG RANGE'][level]
+ const left=firstDiscovery?-90:-49
+ rect(left,24,firstDiscovery?180:98,18,ink)
+ for(let i=0;i<3;i++)rect(left+6+i*4,34-2*i,3,4+2*i,i<level?accent:'#514963')
+ hudLabel(rangeText,left+56,36,10,white,72)
  if(firstDiscovery){
-  rect(-66,24,132,15,ink)
-  hudLabel('NEW POWER   '+knownPowers.size+' / '+rewards.length,0,35,9,gold,122)
+  rect(6,28,1,10,'#514963')
+  hudLabel('NEW POWER '+knownPowers.size+'/'+rewards.length,48,36,9,gold,75)
  }
  for(let i=0;i<5;i++){
   let size=5.6+(i<rank?2*Math.max(0,1-Math.abs(t-.16-i*.06)*10):0)
@@ -4311,7 +4317,8 @@ if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
  rect(16,47,208,35,ink);rect(16,47,3,35,red)
  hudLabel('WAVE '+wave()+'   /   '+(inside?'MERIDIAN':'CLEVELAND'),120,62,13,gold,196)
  label('15 enemies, then a boss. One life.',120,76,10)
-}else if(!rampage&&state==='run'&&boss?.chair&&boss.phase==='intro'){
+}else if(state==='run'&&time-toastStart<1.8)rarityToast()
+else if(!rampage&&state==='run'&&boss?.chair&&boss.phase==='intro'){
  rect(14,47,212,36,ink)
  hudLabel('THE CHAIRMAN',120,62,13,'#ff90cc',195)
   hudLabel(outcome===1?names.punch+'  /  5 HITS':names[drop]+'  /  '+(rarity[drop]+1)+' CHARGES',120,76,10,gold,194)
@@ -4326,7 +4333,6 @@ else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
  label(inside?'Defeat '+officeThreshold+' Lab Techs.':'Candice is fighting for her life.',120,60,10)
  hudLabel(inside?'REACH THE CEO OFFICE':'GET TO MERIDIAN HQ',120,76,12,gold,196)
 }
-else if(state==='run'&&time-toastStart<1.8)rarityToast()
 else if(state==='run'&&pickup<=0){
  const p=fin?kind:power||'punch'
  rect(37,58,166,21,ink)
@@ -4390,7 +4396,7 @@ if(state==='dead'&&rampage){
  hudLabel(stageName()+'  '+score+'/'+stageGoal(),120,129,11,boss.glow,187)
  hudLabel('PRESS TO RETRY THIS FIGHT',120,151,11,gold,192)
 }else if(state==='dead'){
-rect(0,0,240,480,'#09091b99');rect(14,68,212,181,ink)
+rect(0,0,240,480,'#09091b99');rect(14,68,212,195,ink)
 rect(14,68,212,19,cyan)
 hudLabel('MERIDIAN   /   CLEVELAND, OH',120,81,10,ink,198)
 hudLabel('KNOCKED OUT!',120,115,22,gold,194)
@@ -4398,10 +4404,11 @@ hudLabel(stageName()+'  '+score+'     BEST  '+best,120,135,11,white,190)
 rect(24,145,192,1,'#52466b')
 hudLabel('JACK MERCER    /    CAPTURE '+String(trial).padStart(3,'0'),120,161,10,cyan,190)
 label('Green serum administered.',120,179,10)
-label('Memory suppression failed.',120,193,10)
-label('“Candice. Tommy. Becca.”',120,207,10)
-rect(23,218,194,22,'#292440')
-hudLabel(executiveFloor?'RETRY EXECUTIVE FLOOR  •  0/'+goonCount:inside?'RETRY MERIDIAN  •  0/'+officeThreshold:'HOLD BUTTON TO RETRY',120,233,11,gold,184)}
+label('Tissue regeneration complete.',120,193,10)
+label('Memory suppression failed.',120,207,10)
+label('“Candice. Tommy. Becca.”',120,221,10)
+rect(23,232,194,22,'#292440')
+hudLabel(executiveFloor?'RETRY EXECUTIVE FLOOR  •  0/'+goonCount:inside?'RETRY MERIDIAN  •  0/'+officeThreshold:'HOLD BUTTON TO RETRY',120,247,11,gold,184)}
 if(state==='ready'){
  c.save()
  c.shadowColor='#008bff'

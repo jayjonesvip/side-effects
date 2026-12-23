@@ -98,19 +98,30 @@ const pages=[
  'Twelve minutes later. Jack bursts through the emergency doors. “Candice Mercer! Where’s my wife?”|“Dad!” Tommy and Becca had broken bones. They’d heal. A doctor tells Jack, “Candice is in a coma. The next few hours are critical.”|Jack takes his wife’s hand. “I saved you the corner piece.”'],
  ['Batch 01','An envelope reveals Meridian’s street trial. Jack crumples the report.',
  'The next morning, someone hands Jack an envelope. “You didn’t get this from me.”|Meridian. Serum-9, batch 01. Street trial. Three subjects. Meridian gave the first batch to three street thugs. None of them knew what it would do.|The report is stamped “Trial approved to continue.” Jack clenches his fist. “Continue?”'],
- ['The first dose','Jack traces the shipments, drinks the red serum and rises as electricity arcs across his arms.',
- 'Jack had spent twenty years on the docks. Give him a lot number, he could trace any shipment.|By Friday, he had names. And one vial.|Jack drinks the serum and falls to his knees. The lights blow out. As he stands, blue lightning crackles between his fingers.'],
- ['The bounty','Meridian puts a price on Jack’s head. At his comatose wife’s bedside, Jack promises to make Meridian pay. He leaves the hospital as a suited agent waits down the sidewalk. Meridian HQ is visible on the distant skyline.',
- 'Meridian got the word out first. A billboard over the laundromat shows Jack’s face. “Meridian. $1,000,000. Jack Mercer • Alive.”|One green injection. A million bucks.|Jack holds Candice’s hand in the hospital. “The kids are safe, Candice. I swear I’ll make Meridian pay.”|Jack steps out of the emergency department. Beyond the laundromat, Meridian HQ rises over downtown Cleveland. Jack knew exactly where to find them. He even knew the floor.']
+ ['The first dose','Jack picks up a red vial at the crash site. Meridian’s lot number leads him to security footage of a scientist giving the three thugs serum. Jack drinks the vial and rises, crackling with blue electricity.',
+ 'Right where they hit Candice’s car. Jack picks up a red vial from the broken glass.|The lot number in Meridian’s file led him to the security footage. Jack holds a shipping manifest marked “Meridian. Lot 01.” On the monitor, the scientist hands out red vials to the three thugs.|Jack had spent twenty years on the docks. Give him a lot number, he could trace any shipment.|By Friday, he had names. And one vial.|Jack drinks the serum and falls to his knees. The lights blow out. As he stands, blue lightning crackles between his fingers.'],
+ ['The bounty','Meridian puts a price on Jack’s head. Jack promises Candice he’ll make Meridian pay and leaves the hospital knowing who signed the trial and which floor to find them on.',
+ 'Meridian got the word out first. A billboard over the laundromat shows Jack’s face. “Meridian. $1,000,000. Jack Mercer • Alive.”|One green injection. A million bucks.|Jack holds Candice’s hand in the hospital. “The kids are safe, Candice. I swear I’ll make Meridian pay.”|Jack steps out of the emergency department. Beyond the laundromat, Meridian HQ rises over downtown Cleveland. Jack knew who signed the trial. He even knew their floor.']
 ]
+const endings=[
+ ['The price of peace','Jack trades his phone for cash and the cure. His family reunites as Meridian announces more trials.',
+ '“Ten million dollars. One cure. My silence.” Jack hands the CEO his phone.|“I kept my end of the deal.” Jack gives Candice the pink serum. She wakes and hugs Tommy and Becca. “Did you save me a slice?”|On TV, the headline reads “Meridian expands human trials.”'],
+ ['Never trust a suit','Jack takes the CEO’s keys and finds a refrigerator full of antidotes. Candice wakes in the hospital.',
+ 'He took the footage. Jack took his keys.|He had a cure for every last one of them. Rows of golden vials fill the refrigerator.|Jack presses Candice’s hand to his face. She opens her eyes. “Did you win?” Jack answers, “You’re here.”'],
+ ['No side effects','Jack sends newsrooms the footage of the scientist handing out red vials. The FBI raids Meridian. The Mercers share pizza.',
+ 'The antidote was right there. Jack opens the CEO’s private safe.|By dawn, every newsroom had the footage. On Jack’s phone, the scientist with slicked-back dark hair and dark-rimmed glasses hands red vials to the three thugs. “Upload complete.”|FBI agents rush into Meridian HQ.|Jack shares pizza with Candice and the kids in her hospital room. “Saved you the corner piece.”'],
+ ['Patient zero','A Meridian tech injects pink serum into Candice’s IV. She wakes with glowing pink eyes. Jack floats in a tank marked Patient Zero.',
+ 'The last dose was never meant to wear off. Jack collapses in the CEO’s office.|“Jack Mercer. Compatibility 100%. Trial complete.”|A Meridian tech injects the serum from a pink vial into Candice’s IV.|Candice opens her eyes. They glow pink. “Where’s Jack?”|Beneath Meridian, scientists watch Jack float in a tank marked “Patient Zero.”']
+]
+const transcript=lines=>`<details><summary>Read transcript</summary>${lines.split('|').map(line=>'<p>'+line+'</p>').join('')}</details>`
 const comic=pages.map(([title,alt,lines],i)=>`
 <section class="sheet" id="page-${i+1}" aria-labelledby="chapter-${i+1}">
  <h2 id="chapter-${i+1}"><span>0${i+1}</span> ${title}</h2>
  <figure>
-  <img width="1024" height="${i===4?1946:1536}" src="assets/comic-0${i+1}${i===4?"-promise":""}.webp" alt="${alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>
+  <img width="1024" height="${[1536,1536,1536,2076,1946][i]}" src="assets/comic-0${i+1}${i===4?"-promise":""}.webp" alt="${alt}" ${i?'loading="lazy"':'fetchpriority="high"'}>
   ${i===4?'<a class="final-panel" href="play.html#hospital" aria-label="Play Side Effects"><span class="button">'+playLabel+'</span></a>':''}
  </figure>
- <details><summary>Read transcript</summary>${lines.split('|').map(line=>'<p>'+line+'</p>').join('')}</details>
+ ${transcript(lines)}
 </section>`).join('')
 page(true,`<article class="reader">
 <div class="issue"><p class="eyebrow"><i class="slashes"></i>Side Effects &nbsp; / &nbsp; Issue 01</p>
@@ -124,7 +135,7 @@ ${comic}
 <h2 class="section-title">The offer</h2>
 <p>Ten million dollars and a cure for Candice. All Meridian wants is the evidence.</p>
 <a class="button" href="play.html?mode=offer">Meet the CEO</a>
-${['The price of peace','Never trust a suit','No side effects','Patient zero'].map((title,i)=>`<section class="sheet" data-ending hidden><h2><span>0${i+1}</span> ${title}</h2><img loading="lazy" alt="Side Effects ending – ${title}"></section>`).join('')}
+${endings.map(([title,alt,lines],i)=>`<section class="sheet" data-ending hidden><h2><span>0${i+1}</span> ${title}</h2><img width="1024" height="${i===3?1880:1536}" loading="lazy" alt="${alt}">${transcript(lines)}</section>`).join('')}
 <a class="button rampage" href="play.html?mode=rampage">Play Rampage</a>
 </section>
 </article>
