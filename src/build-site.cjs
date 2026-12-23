@@ -7,10 +7,10 @@ const playLabel='<svg viewBox="0 0 16 18" aria-hidden="true"><path d="M1 0v18l15
 const cta='<a class="button" href="play.html">'+playLabel+'</a>'
 const brand='<a class="brand" href="index.html" aria-label="Side Effects home"><img src="assets/vial.svg" alt="">SIDE <span>EFFECTS</span></a>'
 const art='<img class="keyart" src="assets/side-effects.webp" alt="Jack Mercer throws an electrified punch as Meridian agents close in against the Cleveland skyline." fetchpriority="high" width="1774" height="887">'
-const game={ '@context':'https://schema.org','@type':'VideoGame',name:'Side Effects',inLanguage:'en',genre:['Beat ’em up','Arcade'],gamePlatform:'Web browser',playMode:'https://schema.org/SinglePlayer',operatingSystem:'Any',applicationCategory:'GameApplication',isAccessibleForFree:true,description:'Fight through Cleveland as Jack Mercer. Time your punches, collect ten different powers and reach Meridian HQ after 30 knockouts.',image:url('assets/share.jpg'),url:url('play.html')}
+const game={ '@context':'https://schema.org','@type':'VideoGame',name:'Side Effects',inLanguage:'en',genre:['Beat ’em up','Arcade'],gamePlatform:'Web browser',playMode:'https://schema.org/SinglePlayer',operatingSystem:'Any',applicationCategory:'GameApplication',isAccessibleForFree:true,description:'Fight through Cleveland as Jack Mercer. Time your punches, collect eleven different powers and reach Meridian HQ after 30 knockouts.',image:url('assets/share.jpg'),url:url('play.html')}
 function page(story,content){
  const title=story?'Friday Night | Side Effects Comic #1':'Side Effects | Free One-Button Beat ’Em Up Game'
- const desc=story?'Read Jack Mercer’s origin story in five comic pages. Discover the truth about Serum-9, then join Jack on the streets of Cleveland in Side Effects.':'Play Side Effects, a free one-button beat ’em up set in Cleveland. Charge punches, unleash ten superpowers and fight your way to Meridian HQ in your browser.'
+ const desc=story?'Read Jack Mercer’s origin story in five comic pages. Discover the truth about Serum-9, then join Jack on the streets of Cleveland in Side Effects.':'Play Side Effects, a free one-button beat ’em up set in Cleveland. Charge punches, unleash eleven superpowers and fight your way to Meridian HQ in your browser.'
  const file=story?'story.html':'index.html'
  const data=story?{'@context':'https://schema.org','@type':'WebPage',name:title,description:desc,about:game,url:url(file)}:game
  fs.writeFileSync(file,`<!doctype html>
@@ -74,7 +74,7 @@ ${art}
 <p class="eyebrow"><i class="slashes"></i>One-button beat ’em up</p>
 <h1 class="logo" id="game-title"><span>SIDE</span> <span>EFFECTS</span></h1>
 <p class="tagline">May cause extreme violence</p>
-<p class="lede">Fight through Cleveland with ten unstable superpowers and a score to settle at Meridian HQ.</p>
+<p class="lede">Fight through Cleveland with eleven unstable superpowers and a score to settle at Meridian HQ.</p>
 <div class="modes">
 <div class="actions"><a class="button" href="play.html">${playLabel.replace('Play now','Play')}<small>Story mode</small></a>
 <a class="button rampage" data-unlock hidden href="play.html?mode=rampage"><i class="slashes"></i>Rampage<small data-record></small></a></div>
@@ -87,7 +87,7 @@ ${art}
 <h2 class="section-title"><i class="slashes"></i>How to play</h2>
 <ol class="steps">
 <li><img width="480" height="270" src="assets/charge.png" alt="Jack charges a punch."><h3><span>01</span>Time your punch</h3><p>Hold the attack button or space bar to charge. Blue means Serum Fist. Red means a vial power is active. Release when the button glows white and your enemy is in range.</p></li>
-<li><img width="480" height="270" src="assets/bolt.png" alt="Jack uses Shock Fingers to send lightning across the sidewalk."><h3><span>02</span>Take the serum</h3><p>A knockout with Serum Fist can knock loose a red vial. Jack takes it automatically and gains one of ten random powers. The rarer the power, the more shots you get.</p></li>
+<li><img width="480" height="270" src="assets/bolt.png" alt="Jack uses Shock Fingers to send lightning across the sidewalk."><h3><span>02</span>Take the serum</h3><p>A knockout with Serum Fist can knock loose a red vial. Jack takes it automatically and gains one of eleven random powers. The rarer the power, the more shots you get.</p></li>
 <li><img width="480" height="270" src="assets/lab.png" alt="A Lab Tech confronts Jack inside Meridian’s lab."><h3><span>03</span>Reach Meridian HQ</h3><p>Fight through 50 Bounty Hunters and Blue Monster to enter Meridian. Defeat 35 Lab Techs and Rock Man, then take down 15 Executive Goons to reach the CEO.</p></li>
 </ol></section>`)
 const pages=[
