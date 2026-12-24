@@ -1,7 +1,27 @@
-// KOs before each solo encounter, ordered by lid, sign and crate.
-const shieldSlots=[[],[2,7,12],[4,8,13]]
-function shieldType(index=street,kos=score){
- return shieldSlots[index].indexOf(kos)
+// Schedule by encounter, then index by KOs so a double KO and two
+// individual punches both land on the same next encounter.
+let streetPlan=[]
+function planStreet(){
+ streetPlan=[]
+ if(rampage||!street)return
+ const pairs=street===2?5:0
+ // Euclid: 5 unshielded, 10 shields. E. 9th: split the five solo slots
+ // evenly over runs, keeping the last unshielded hunter for boss practice.
+ const shields=street===1?10:Math.random()<.5?2:3
+ const normal=hqThreshold-2*pairs-shields-1
+ const deck=[...Array(normal).fill(''),...Array(shields).fill('shield'),...Array(pairs).fill('pair')]
+ for(let i=deck.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1))
+  ;[deck[i],deck[j]]=[deck[j],deck[i]]
+ }
+ let ko=0,prop=Math.floor(Math.random()*3)
+ for(const kind of deck){
+  streetPlan[ko]={kind,shield:kind==='shield'?prop++%3:-1}
+  ko+=kind==='pair'?2:1
+ }
+}
+function shieldType(){
+ return streetPlan[score]?.shield??-1
 }
 
 function shieldArt(type){

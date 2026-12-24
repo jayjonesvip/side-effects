@@ -1,5 +1,4 @@
-// E. 9th counts people, not encounters. Slots are KOs before the pair.
-const pairSlots=[1,6,11],pairGap=46
+const pairGap=46
 let partner=null,secondKO=null,survivor=false
 function pairHunter(){
  const pool=foes.filter(row=>row[3]!==enemy)

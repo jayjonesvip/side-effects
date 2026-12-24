@@ -16,6 +16,7 @@ function nextStreet(){
  try{best=Math.min(hqThreshold,+localStorage[streetKey()]||0)}catch{}
  enemy=rollEnemy();hair=pickHair(enemy);x=245;foeStride=0
  parts=[];pools=[];streaks=[];kind=tactic='';held=false;charge=cool=tell=0
+ planStreet();planOpponent()
  sound(340,680,.52,'triangle')
 }
 function advanceCrossing(dt){

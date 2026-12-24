@@ -2127,11 +2127,6 @@ let hair=pickHair(enemy),previousHair=hair
 let tactic='',tell=0,guardHit=null
 const punchReach=126,feintWarning=.59
 // PAIR_SOURCE
-function pickStreetTactic(index,kos){
- if(index===2&&pairSlots.includes(kos))return 'pair'
- if(shieldType(index,kos)>=0)return 'shield'
- return ''
-}
 const hunterTips={
  brace:'BOSS GUARD  •  Wait for the white glow',
  shield:'SHIELD  •  First hit breaks it. Tap again!',
@@ -2172,7 +2167,7 @@ function planOpponent(){
    for(const [base,color] of [[0xf4f7ff,0x242339],[0xf4f9ff,0x202137],[0xb3ccdc,0x48506a],[0xa0c5dc,0x555f7d],[0xa5cfdf,0x393951],[0x277d89,0xbf1b39]])hair.set(base,color)
   }else if(roll<.30)tactic='fake'
  }else{
-  tactic=pickStreetTactic(street,score)
+  tactic=streetPlan[score]?.kind||''
   if(tactic==='pair')partner=pairHunter()
  }
 }
@@ -3829,23 +3824,40 @@ issue.oncancel=e=>{if(state==='ending'){e.preventDefault();issue.close();showOff
 fileButton.onclick=()=>{
  if(state==='ready'||state==='dead'){fillShelf();caseFile.showModal();caseFile.scrollTop=0}
 }
-// One physical sign per story beat. Calculate travel independently of dash scroll.
-const billboards=[
- [0,'A BETTER TOMORROW','Starting with you.',cyan],
- [3,'SECOND CHANCES','We believe in you.',gold],
- [5,'LIFE WITHOUT LIMITS','Your potential is waiting.',cyan],
- [7,'WANTED','Mercer has the footage',gold],
- [10,'HE’LL ATTACK FIRST','Protect yourself!',gold],
- [13,'$1,000,000','Jack Mercer • Alive','#ff7784'],
- [17,'PROTECT YOURSELF','Mercer strikes first.',gold],
- [20,'SAFETY IN NUMBERS','Never face Mercer alone.',gold],
- [24,'BRING A FRIEND','Split the reward.',cyan],
- [27,'HQ LOCKDOWN','Mercer is closing in',cyan]
+// Positions are local KO distances. Never draw the next street's signs
+// during the previous street's boss or checkpoint transition.
+const streetBoards=[
+ [
+  [0,'A BETTER TOMORROW','Starting with you.',cyan],
+  [4,'SECOND CHANCES','We believe in you.',gold],
+  [7,'LIFE WITHOUT LIMITS','Your potential is waiting.',cyan],
+  [10,'WANTED','Mercer has the footage',gold],
+  [13,'$1,000,000','Jack Mercer • Alive','#ff7784']
+ ],
+ [
+  [0,'HE’LL ATTACK FIRST','Protect yourself!',gold],
+  [4,'PROTECT YOURSELF','Mercer strikes first.',gold],
+  [8,'SHIELDS UP','Stop his first strike.',cyan,'shield'],
+  [12,'IMPROVISE','Even a lid can save you.',gold,'shield']
+ ],
+ [
+  [0,'SAFETY IN NUMBERS','Never face Mercer alone.',gold],
+  [4,'BRING A FRIEND','Split the reward.',cyan],
+  [8,'GOING SOLO?','Bring a shield.',gold,'shield'],
+  [12,'HQ LOCKDOWN','Mercer is closing in',cyan]
+ ]
 ]
+// Rampage uses the original continuous route.
+const [east105,euclid,east9]=streetBoards
+const rampageBoards=[east105[0],east105[1],east105[2],east105[3],euclid[0],east105[4],
+ euclid[1],east9[0],east9[1],east9[3]].map((board,i)=>[[0,3,5,7,10,13,17,20,24,27][i],...board.slice(1)])
 let routeProgress=0
 function routeSigns(){
- const spacing=rampage?1:hqThreshold*streets.length/30
- billboards.forEach(([at],i)=>meridianBoard(Math.round(56+(at*spacing-street*hqThreshold-routeProgress)*62),i,((billboards[i+1]?.[0]??Infinity)-at)*spacing*62))
+ const signs=rampage?rampageBoards:streetBoards[street]
+ signs.forEach((board,i)=>{
+  const at=board[0],gap=((signs[i+1]?.[0]??Infinity)-at)*62
+  meridianBoard(Math.round(56+(at-routeProgress)*62),board,i,gap)
+ })
 }
 function signPost(x,top,width){
  // Run behind the foreground all the way to the sidewalk, including open blocks.
@@ -3853,7 +3865,7 @@ function signPost(x,top,width){
  rect(x,top,width,height,ink)
  rect(x+1,top,1,height,'#715374')
 }
-function meridianBoard(x,i,gap){
+function meridianBoard(x,board,i,gap){
  // A rooftop direction sign sits between successive Meridian ads.
  const sign=x+210
  if(i%2===1&&gap>318&&sign<240&&sign> -93){
@@ -3866,7 +3878,7 @@ function meridianBoard(x,i,gap){
   for(let j=0;j<5;j++)rect(sign+80+j,120+j,2,11-2*j,white)
  }
  if(x>240||x< -128)return
- const [,headline,copy,accent]=billboards[i]
+ const [,headline,copy,accent,icon]=board
  for(const a of [15,107])signPost(x+a,141,5)
  c.save();c.translate(x,98)
  for(let a of [15,107]){
@@ -3879,7 +3891,11 @@ function meridianBoard(x,i,gap){
  hudLabel('MERIDIAN',78,12,9,ink,88)
  hudLabel(headline,78,28,13,white,88)
  c.font='bold 7px Arial';c.fillStyle=accent;c.fillText(copy,78,39,87)
- if(headline==='SAFETY IN NUMBERS'||headline==='BRING A FRIEND'){
+ if(icon==='shield'){
+  c.save();c.translate(17.5,23);c.scale(.73,.73)
+  shieldArt(headline==='SHIELDS UP'?1:0)
+  c.restore()
+ }else if(headline==='SAFETY IN NUMBERS'||headline==='BRING A FRIEND'){
   for(const a of [12,23]){
    disc(a,18,4,accent);rect(a-4,24,9,10,accent);rect(a-1,30,3,4,'#343051')
   }
@@ -3979,6 +3995,7 @@ function retryStage(){
   document.querySelector('#pause').hidden=false
  }else{
   enemy=rollEnemy();hair=pickHair(enemy)
+  planStreet();planOpponent()
  }
 }
 function newCampaign(){
