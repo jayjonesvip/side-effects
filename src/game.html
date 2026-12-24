@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=contain"><title>Play Side Effects | Cleveland Arcade Beat ’Em Up</title><meta name="description" content="Play Side Effects in your browser. Hold to charge a punch, release to strike, and fight through Cleveland to Meridian HQ.">
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=contain"><title>Play Side Effects | Cleveland Arcade Beat ’Em Up</title><meta name="description" content="Play Side Effects in your browser. Hold to charge a punch, release to strike, and fight through Cleveland to Morbigen HQ.">
 <!-- BLACK_OPS_LICENSE -->
 <style>
 @font-face{font-family:BlackOps;src:url('BLACK_OPS_FONT') format('truetype')}
@@ -105,7 +105,7 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 <div id="loading" role="status"><label for="loadBar">LOADING SIDE EFFECTS</label><progress id="loadBar" max="100" value="5"></progress><a href="" hidden>RETRY</a></div>
 <main inert><canvas width="480" height="960"></canvas><button id="checkpointAction" hidden></button><button id="attack" aria-label="Press to start"><span id="cue"></span></button><button id="pause" aria-label="Pause or resume"></button><button id="file">JACK’S FILE</button><div id="choice" hidden><button id="accept">TAKE THE OFFER</button><button id="refuse">TAKE THE RED VIAL</button></div></main>
 <dialog id="powerFile" aria-labelledby="powerHeading">
-<header><span>MERIDIAN / SERUM-9</span><button id="closePowers" aria-label="Close collection">×</button></header>
+<header><span>MORBIGEN / SERUM-9</span><button id="closePowers" aria-label="Close collection">×</button></header>
 <h2 id="powerHeading">POWER COLLECTION</h2>
 <section id="powerList">
 <div class="readout"><span id="powerHint"></span><strong id="powerTotal"></strong></div>
@@ -135,16 +135,16 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 <p>They never made it home.</p>
 <p>Three men tried to carjack Candice. She kept driving. Dan Russo grabbed the door. Freddy Kline froze the road. Wade Heller called the shots.</p>
 <p>Tommy and Becca have broken bones. They’ll heal. Candice is in a coma, clinging to life.</p>
-<p>The next morning, somebody slipped Jack a file. Meridian Therapeutics had spent nine formulations trying to regrow damaged tissue. Serum-9 worked. The powers were a side effect.</p>
+<p>The next morning, somebody slipped Jack a file. Morbigen Therapeutics had spent nine formulations trying to regrow damaged tissue. Serum-9 worked. The powers were a side effect.</p>
 <blockquote><small>PROJECT CONTINUUM &nbsp; / &nbsp; BATCH 01</small><br>Trial approved to continue.</blockquote>
-<p>Jack found a red vial at the crash site. Lot 01 led him to dock footage of Dr. Elias Rusk handing the first batch to those three men. The names on Meridian’s leadership page matched the signatures on the report.</p>
-<p>By Friday, Jack knew who to hold responsible. He drank the serum and pocketed all three vials of S9 Revival from Meridian’s case. Now he’s walking to Meridian HQ to see Conrad Voss.</p>
-<details><summary>Meridian field notes</summary>
+<p>Jack found a red vial at the crash site. Lot 01 led him to dock footage of Dr. Elias Rusk handing the first batch to those three men. The names on Morbigen’s leadership page matched the signatures on the report.</p>
+<p>By Friday, Jack knew who to hold responsible. He drank the serum and pocketed all three vials of S9 Revival from Morbigen’s case. Now he’s walking to Morbigen HQ to see Conrad Voss.</p>
+<details><summary>Morbigen field notes</summary>
 <p>Red · S9 Catalyst gives Jack a temporary power. When it fades, his blue Serum Fist remains.</p>
-<p>Green · S9 Suppression knocks him out. Meridian wants him alive.</p>
+<p>Green · S9 Suppression knocks him out. Morbigen wants him alive.</p>
 <p>Cyan · Spend one S9 Revival to restart the current street, floor or boss fight. Three per run. Lose again with none left and Jack starts over at the hospital.</p>
-<p>Meridian sent the original three back with stronger doses. Kline got S9 Cryo. Russo got S9 Inferno. Heller got S9 Brute. They think they’re hunting Jack. Voss is testing Subject 04 against the first three.</p>
-<p>Wade Heller signed up for Meridian’s prison release program. They gave him a blue syringe.</p>
+<p>Morbigen sent the original three back with stronger doses. Kline got S9 Cryo. Russo got S9 Inferno. Heller got S9 Brute. They think they’re hunting Jack. Voss is testing Subject 04 against the first three.</p>
+<p>Wade Heller signed up for Morbigen’s prison release program. They gave him a blue syringe.</p>
 <p>Dr. Elias Rusk heads Clinical Research. Ten techs stand between Jack and Rusk.</p>
 <p>Dr. Graham Holt runs the tissue lab. His own name is on the next consent form.</p></details>
 <small id="collection"></small><div id="shelf"></div>
@@ -775,7 +775,7 @@ function headquarters(t){
  }
  rect(90,34,60,2,cyan);rect(86,54,68,52,'#101b37')
  insignia(120,73,1.35,cyan)
- hudLabel('MERIDIAN',120,98,11,white,63)
+ hudLabel('MORBIGEN',120,98,11,white,63)
  rect(0,193,240,110,'#19223b')
  for(let a=0;a<240;a+=21){rect(a,222,18,70,'#437698');rect(a+2,224,14,56,'#24405e');rect(a,245,18,2,cyan)}
  rect(66,215,108,84,'#0f182d')
@@ -792,8 +792,8 @@ function headquarters(t){
   rect(a+15,244,2,48,cyan)
  }
  rect(6,189,228,37,ink);rect(6,189,228,2,'#fea366')
- hudLabel('MERIDIAN',120,209,19,white,180)
- label('P H A R M A C E U T I C A L S',120,219,7,cyan)
+ hudLabel('MORBIGEN',120,209,19,white,180)
+ label('T H E R A P E U T I C S',120,219,7,cyan)
  rect(6,224,228,2,cyan)
  for(let j=0;j<4;j++){rect(0,297+j*6,240,6,'#334561');rect(0,297+j*6,240,2,'#88b3cb')}
  c.restore()
@@ -803,7 +803,7 @@ function headquarters(t){
  for(let x=0;x<245;x+=32)line(x,320,x+(x-120)*.6,392,'#161c32')
  if(t<2.5){
   rect(29,357,182,36,ink);rect(29,357,182,2,cyan)
-  hudLabel('MERIDIAN HQ',120,376,15,white,168)
+  hudLabel('MORBIGEN HQ',120,376,15,white,168)
   label('DOWNTOWN CLEVELAND',120,387,8,cyan)
  }
 }

@@ -72,12 +72,23 @@ function labSpecimen(x,y,col,rock){
  rect(-2,-12,4,1,col);rect(-2,3,4,1,edge)
  c.restore()
 }
-function labTank(x,col,rock){
+function labTank(x,col,rock,empty=false){
  for(let j=-1;j<=1;j++)rect(x+j*10,0,3,67,labSteel)
  rect(x-18,7,36,58,labDark)
  rect(x-16,10,32,51,col+'8e')
  streetGlow(x,35,20,33,col,.68)
- labSpecimen(x,34,col,rock)
+ if(empty){
+  // Open restraint jaws face the vacant center of the tank.
+  for(const side of [-1,1])for(const y of [26,47]){
+   c.save();c.translate(x,y);c.scale(side,1)
+   rect(9,-2,5,4,labDark);rect(10,-1,4,1,labSteel)
+   for(const d of [-1,1]){
+    line(10,0,7,d*4,labDark,3);line(7,d*4,4,d*4,labDark,3)
+    line(10,0,7,d*4,labIce);line(7,d*4,4,d*4,labIce)
+   }
+   rect(10,0,2,1,'#ff694a');c.restore()
+  }
+ }else labSpecimen(x,34,col,rock)
  for(let b=0;b<16;b++){
   const by=58-(time*(7+b%4)+b*17)%46
   rect(x-13+b*11%27,by,1,b%4?1:2,'#edffffab')
@@ -125,7 +136,7 @@ function labInterior(room,col){
  if(room===6||room===7)return treatmentRoom(room===7)
  if(room===8){labTank(22,col,false);labTank(68,'#b76cff',true);return}
  if(room===0||room===4){
-  labTank(room?57:31,col,room===4)
+  labTank(room?57:31,col,room===4,room===4&&!rampage&&!unstable)
   const x=room?4:56
   labMonitor(x,14,27,19,col)
   for(let j=0;j<5;j++){

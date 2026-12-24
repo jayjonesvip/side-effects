@@ -3701,10 +3701,10 @@ const issue=document.querySelector('#issue'),choice=document.querySelector('#cho
 const endingPages=ENDING_PAGES
 const titles=['THE PRICE OF PEACE','NEVER TRUST A SUIT','NO SIDE EFFECTS','THE CONSTANT']
 const summaries=[
- 'Jack trades the footage for ten million dollars. Voss puts away the pink vial and gives him the gold antidote, S9 Reversal. Candice wakes up. As the family reunites, the news announces Meridian is expanding human trials.',
+ 'Jack trades the footage for ten million dollars. Voss puts away the pink vial and gives him the gold antidote, S9 Reversal. Candice wakes up. As the family reunites, the news announces Morbigen is expanding human trials.',
  'Voss took the footage. Jack took his keys. Jack finds a refrigerator full of S9 Reversal, the gold antidote. Candice wakes up and asks if he won. He answers, “You’re here.”',
- 'Jack finds S9 Reversal in Voss’s safe and uploads the dock footage of Dr. Elias Rusk handing out red vials. The FBI raids Meridian. Jack shares pizza with Candice and the kids at the hospital.',
- 'The last dose was never meant to wear off. Jack collapses. Project Continuum reports 100% compatibility and zero mutation. A Meridian tech injects pink S9 Apex into Candice’s IV. She wakes with glowing pink eyes and asks where Jack is. Beneath Meridian, he floats in a containment tank marked Subject 04 — The Constant.'
+ 'Jack finds S9 Reversal in Voss’s safe and uploads the dock footage of Dr. Elias Rusk handing out red vials. The FBI raids Morbigen. Jack shares pizza with Candice and the kids at the hospital.',
+ 'The last dose was never meant to wear off. Jack collapses. Project Continuum reports 100% compatibility and zero mutation. A Morbigen tech injects pink S9 Apex into Candice’s IV. She wakes with glowing pink eyes and asks where Jack is. Beneath Morbigen, he floats in a containment tank marked Subject 04 — The Constant.'
 ]
 let outcome=-1,discovered=0
 try{discovered=Number(localStorage.meridianEndings)&15}catch{}
@@ -3890,14 +3890,14 @@ function signPost(x,top,width){
  rect(x+1,top,1,height,'#715374')
 }
 function meridianBoard(x,board,i,gap){
- // A rooftop direction sign sits between successive Meridian ads.
+ // A rooftop direction sign sits between successive Morbigen ads.
  const sign=x+210
  if(i%2===1&&gap>318&&sign<240&&sign> -93){
   for(let u of [9,81])signPost(sign+u,137,3)
   rect(sign-2,110,96,31,ink);rect(sign,112,92,27,white)
   rect(sign+1,113,90,25,'#106251')
   label('DOWNTOWN',sign+39,123,7)
-  hudLabel('MERIDIAN HQ',sign+39,134,9,white,70)
+  hudLabel('MORBIGEN HQ',sign+39,134,9,white,70)
   rect(sign+76,124,10,3,white)
   for(let j=0;j<5;j++)rect(sign+80+j,120+j,2,11-2*j,white)
  }
@@ -3912,7 +3912,7 @@ function meridianBoard(x,board,i,gap){
  rect(0,0,128,46,ink);rect(2,2,124,42,accent);rect(3,3,122,40,'#1b1933')
  rect(3,3,29,40,'#343051')
  rect(32,3,93,11,accent)
- hudLabel('MERIDIAN',78,12,9,ink,88)
+ hudLabel('MORBIGEN',78,12,9,ink,88)
  hudLabel(headline,78,28,13,white,88)
  c.font='bold 7px Arial';c.fillStyle=accent;c.fillText(copy,78,39,87)
  if(icon==='shield'){
@@ -3968,7 +3968,7 @@ a.connect(g);g.connect(ac.destination);a.start();a.stop(t+d)}
 function speed(){
  if(rampage)return Math.min(5,2.2+score*.035)
  if(inside)return Math.min(3.55,3.25+(score+labFloor*labGoal)*.01)
- // Keep the opening pace, then ease the climb to 2.6x at Meridian.
+ // Keep the opening pace, then ease the climb to 2.6x at Morbigen.
  const total=street*hqThreshold+score
  return total<=20?1+total*.05:2+(total-20)*.024
 }
@@ -4839,7 +4839,7 @@ function officeScene(){
  shadow(px);heroForm(t>.5&&t<2.95?walkStep((t-.5)*10):0,px)
  reflectFighters()
  rect(25,36,190,51,ink)
- hudLabel('MERIDIAN   /   '+score+' LAB TECHS',120,54,11,gold,170)
+ hudLabel('MORBIGEN   /   '+score+' LAB TECHS',120,54,11,gold,170)
  hudLabel(t<.94?'SCANNING':'ACCESS GRANTED',120,76,17,cyan,173)
  c.save();c.globalAlpha=easeExit((t-2.88)/.57);rect(0,0,240,480,ink);c.restore()
  btn.hidden=true
@@ -4993,7 +4993,7 @@ if(state==='run'&&boss?.enter&&!pickup){
 if(unstable&&state==='run'&&power)unstableHud()
 else if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
  rect(16,47,208,35,ink);rect(16,47,3,35,red)
- hudLabel('WAVE '+wave()+'   /   '+(inside?'MERIDIAN':'CLEVELAND'),120,62,13,gold,196)
+ hudLabel('WAVE '+wave()+'   /   '+(inside?'MORBIGEN':'CLEVELAND'),120,62,13,gold,196)
  label('15 enemies, then a boss. One life.',120,76,10)
 }else if(state==='run'&&time-toastStart<1.8)rarityToast()
 else if(!rampage&&state==='run'&&boss?.chair&&boss.phase==='intro'){
@@ -5009,7 +5009,7 @@ else if(state==='run'&&executiveFloor&&!score&&(!boss||boss.phase==='intro')){
 else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
  rect(13,57,214,37,ink);rect(13,57,3,37,gold)
  label(inside?'Defeat '+labGoal+' Lab Techs.':street?'Clear the street. Face '+streets[street].name+'.':'Candice is fighting for her life.',120,71,10)
- hudLabel(inside?currentLab().name:'GET TO MERIDIAN HQ',120,87,12,gold,196)
+ hudLabel(inside?currentLab().name:'GET TO MORBIGEN HQ',120,87,12,gold,196)
 }
 else if(state==='run'&&pickup<=0){
  const p=fin?kind:visiblePower()||'punch'

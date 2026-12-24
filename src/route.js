@@ -314,7 +314,7 @@ function downtownTowers(){
   shape('#23365c',a,90,a+49,79,a+61,100,a+49,112,a,114)
   for(let i=0;i<12;i++)rect(a+3,121+i*7,43,3,i%4?'#326384':'#67beda')
   insignia(a+24,101,.82,white)
-  neonLetters('MERIDIAN',a+24,118,8,cyan,46)
+  neonLetters('MORBIGEN',a+24,118,8,cyan,46)
  }
 }
 function cityFront(x,i,key){
