@@ -1,27 +1,117 @@
-// Schedule by encounter, then index by KOs so a double KO and two
-// individual punches both land on the same next encounter.
-let streetPlan=[]
-function planStreet(){
- streetPlan=[]
- if(rampage||!street)return
- const pairs=street===2?5:0
- // Euclid: 5 unshielded, 10 shields. E. 9th: split the five solo slots
- // evenly over runs, keeping the last unshielded hunter for boss practice.
- const shields=street===1?10:Math.random()<.5?2:3
- const normal=hqThreshold-2*pairs-shields-1
- const deck=[...Array(normal).fill(''),...Array(shields).fill('shield'),...Array(pairs).fill('pair')]
- for(let i=deck.length-1;i>0;i--){
+// Plans are indexed by KOs, so punching twice and a double KO stay in sync.
+let hunterPlan=[],hunterGuard=null,greenCount=0
+function shuffled(items){
+ for(let i=items.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1))
-  ;[deck[i],deck[j]]=[deck[j],deck[i]]
+  ;[items[i],items[j]]=[items[j],items[i]]
  }
- let ko=0,prop=Math.floor(Math.random()*3)
+ return items
+}
+function planStreet(){
+ hunterPlan=[]
+ if(rampage)return
+ hunterPlan[hqThreshold-1]={kind:'preview',beat:rhythm(streets[street]).beats[0]}
+ if(!street){
+  for(const ko of [7,11])hunterPlan[ko]={kind:'brace',beat:.45}
+  return
+ }
+ const pairs=street===2?5:0
+ const shields=street===1?10:Math.random()<.5?2:3
+ const plain=hqThreshold-2*pairs-shields-2
+ const deck=shuffled([...Array(plain).fill(''),...Array(shields).fill('shield'),...Array(pairs).fill('pair')])
+ const replies=pairs?pairReplies():[]
+ let ko=1,prop=Math.floor(Math.random()*3),shieldIndex=0
  for(const kind of deck){
-  streetPlan[ko]={kind,shield:kind==='shield'?prop++%3:-1}
+  if(kind==='pair')hunterPlan[ko]={kind,reply:replies.pop()}
+  if(kind==='shield'){
+   const beat=street===1?(shieldIndex++%2?.70:.50):.60
+   hunterPlan[ko]={kind,beat,shield:prop++%3,window:.60}
+  }
   ko+=kind==='pair'?2:1
  }
 }
-function shieldType(){
- return streetPlan[score]?.shield??-1
+function planLab(){
+ const fake={kind:'feint',beat:labFloor?.55:.60,fake:true}
+ const special=labFloor?{kind:'elite',beat:.35}:{kind:'brace',beat:.40}
+ const deck=shuffled([fake,fake,special,special,labFloor?special:fake])
+ const preview={kind:'preview',beat:(labFloor?rhythms.rock:rhythms.swarm).beats[0]}
+ // Four plain techs anchor four groups. Each group has at most two
+ // guards and the final slot is always the upcoming boss's preview.
+ hunterPlan=[]
+ for(const count of shuffled([1,1,2,2])){
+  hunterPlan.push(null)
+  for(let i=0;i<count;i++)hunterPlan.push(deck.pop()||preview)
+ }
+}
+function nextGreen(){
+ greenCount++
+ if(greenCount%2)return null
+ return greenCount%4?{kind:'brace',beat:.35}:{kind:'feint',beat:.55,fake:true}
+}
+function beginHunter(spec){
+ hunterGuard=null
+ tactic=spec?.kind||''
+ if(!spec?.beat)return
+ // Sprite IDs are independent of roster order.
+ const adjustment=inside||tactic==='preview'?0:({1:.10,6:-.10,9:.10}[enemy]??0)
+ hunterGuard={...spec,beat:spec.beat+adjustment,phase:'approach',remaining:0,
+  distance:tactic==='reply'?20:inside?32:street?28:24}
+}
+function hunterClosed(){
+ return !!hunterGuard&&hunterGuard.phase!=='open'
+}
+function hunterBlocksTap(){
+ return hunterClosed()&&!(hunterGuard.phase==='hold'&&hunterGuard.remaining<=earlyTap+1e-8)
+}
+function holdHunter(h){
+ h.phase='hold';h.remaining=h.beat
+ guardCue('block')
+}
+function hunterPose(){
+ const h=hunterGuard
+ if(!h)return 0
+ if(h.phase==='open')return 1-easeExit(h.age/.14)
+ if(h.phase==='hold'&&h.fake){
+  return .6+.4*easeExit(Math.abs(h.remaining-h.beat/2)*2/fakeDuration)
+ }
+ return 1
+}
+// Return ground travel only. Cooldown, pickup and attack animations never
+// consume a beat. Step onto the next mark before repeating a blocked beat.
+function hunterTravel(dt,v){
+ const h=hunterGuard
+ if(!h)return dt*v
+ if(h.phase==='approach'&&x>206)return Math.min(dt*v,x-206)
+ if(cool>0||spentPower||approach)return 0
+ if(h.phase==='approach'){
+  if(h.penalty)h.phase='step'
+  else holdHunter(h)
+  return 0
+ }
+ if(h.phase==='step'){
+  const distance=Math.min(h.penalty,dt*v)
+  h.penalty-=distance
+  if(h.penalty<=1e-8&&x-distance>81){
+   h.penalty=0
+   holdHunter(h)
+  }
+  return distance
+ }
+ if(h.phase==='hold'){
+  h.remaining-=dt
+  if(h.remaining<=1e-8){
+   h.phase='open';h.age=0
+   guardCue('open')
+  }
+  return 0
+ }
+ const elapsed=h.window?Math.min(dt,h.window-h.age):dt
+ h.age+=elapsed
+ if(h.window&&h.age>=h.window-1e-8&&x-v*elapsed>81){
+  h.beat=secondGuard
+  holdHunter(h)
+ }
+ return v*elapsed
 }
 
 function shieldArt(type){
@@ -61,20 +151,13 @@ function shieldArt(type){
   }
  }
 }
-function drawShield(a,y,type,t=0){
- const pieces=t>0?4:1
- for(let j=0;j<pieces;j++){
-  const dx=j%2?1:-1,dy=j<2?-1:1
-  c.save()
-  c.translate(a-19+dx*t*(44+j*12),y+7+dy*t*66-90*t+430*t*t)
-  c.rotate(-.14+dx*(j+3)*t)
-  if(t>0){
-   c.globalAlpha=1-easeExit((t-.3)/.12)
-   c.beginPath();c.rect(0,0,dx*20,dy*20);c.clip()
-  }
-  shieldArt(type)
-  c.restore()
- }
+function drawShield(a,y,type,raised){
+ c.save()
+ c.translate(a-12-7*raised,y+25-23*raised)
+ c.rotate(-1.3+1.16*raised)
+ c.scale(.83+.17*raised,.44+.56*raised)
+ shieldArt(type)
+ c.restore()
 }
 
 // Short embedded samples also work in the offline build.
@@ -108,11 +191,6 @@ const earlyTap=.08,secondGuard=.35,counterDistance=14,fakeDuration=.18
 function rhythm(b){
  return rhythms[b.chair?'chair':b.goon?'goon':b.swarm?'swarm':b.rock?'rock':
   b.cryo?'cryo':b.inferno?'inferno':'brute']
-}
-function previewBeat(){
- // Keep the street rehearsal at its original duration.
- if(!inside&&street===0)return .45
- return (inside?(labFloor?rhythms.rock:rhythms.swarm):rhythm(streets[street])).beats[0]
 }
 function guardUp(){
  return boss.phase==='walk'&&boss.cadence!=='open'

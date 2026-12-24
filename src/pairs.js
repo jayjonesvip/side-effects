@@ -1,9 +1,12 @@
 const pairGap=46
 let partner=null,secondKO=null,survivor=false
+function pairReplies(){
+ return shuffled([true,true,false,false,Math.random()<.5])
+}
 function pairHunter(){
  const pool=foes.filter(row=>row[3]!==enemy)
  const id=pool[Math.floor(Math.random()*pool.length)][3]
- return {id,palette:pickHair(id)}
+ return {id,palette:pickHair(id),reply:hunterPlan[score].reply}
 }
 function drawPartner(a,id,palette,step,flinch=0){
  shadow(a)

@@ -4089,19 +4089,19 @@ function oddsPanel(){
  }else if(executiveFloor){
   hudLabel('EXECUTIVE FLOOR',120,119,17,gold,190)
   label('Beat all '+goonCount+' security guards.',120,147,10)
-  label('Green: 1 hit. Orange: 2.',120,167,10)
+  label('Every other green guard blocks.',120,167,10)
   label('Green resets the floor. Orange retries the fight.',120,189,9)
-  label('Watch for the white glow after each hit.',120,209,9,gold)
+  label('A silent rise is a fake. Tap on white.',120,209,9,gold)
  }else if(inside){
   hudLabel(currentLab().name,120,119,18,cyan,190)
-  label(labFloor?'Black coats take two hits. Watch for feints.':'Clear the clinic to reach Tissue Engineering.',120,144,9)
+  label(labFloor?'Black coats take two hits. Wait for white.':'Gold arrows mean their guard is up.',120,144,9)
   label('Defeat '+labGoal+' Lab Techs to face '+currentLab().boss+'.',120,177,10)
-  label('Retry here with zero Lab Tech KOs.',120,194,10)
+  label('Silent feints stay gold. Wait for the chime.',120,194,10)
   label('The last tech guards like the boss.',120,211,9,gold)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),81,'ENEMY','CHANCE',false)
-  label('Watch the last hunter for the boss’s guard.',120,188,9,gold)
-  label(street===1?'Shields absorb one hit, even a power.':street===2?'Solo shields block once. Powers clear pairs.':'Powers drop in red vials.',120,201,9)
+  label('Tap on white. Blocks bring them closer.',120,188,9,gold)
+  label(street===1?'Shields rise again. Hit when lowered.':street===2?'Partners can guard. Powers clear pairs.':'Gold marks a guard. Wait for the chime.',120,201,9)
   hudLabel(streets[street].label+'   /   15 KOs   /   '+streets[street].name.toUpperCase(),120,215,10,white,202)
  }
  if(unstable){
@@ -4356,14 +4356,17 @@ function enemyFrame(n,palette,idle=null,wind=0,alarm=0,brace=0){
 let enemy=rollEnemy(),previous=enemy,koTime=0
 let hair=pickHair(enemy),previousHair=hair
 // Only one special behavior per Story opponent. Score counts completed KOs.
-let tactic='',tell=0,guardHit=null
-const punchReach=126,feintWarning=.59
+let tactic='',guardHit=null
+const punchReach=126
 const pairGap=46
 let partner=null,secondKO=null,survivor=false
+function pairReplies(){
+ return shuffled([true,true,false,false,Math.random()<.5])
+}
 function pairHunter(){
  const pool=foes.filter(row=>row[3]!==enemy)
  const id=pool[Math.floor(Math.random()*pool.length)][3]
- return {id,palette:pickHair(id)}
+ return {id,palette:pickHair(id),reply:hunterPlan[score].reply}
 }
 function drawPartner(a,id,palette,step,flinch=0){
  shadow(a)
@@ -4440,22 +4443,26 @@ function drawDoubleHit(t){
 }
 
 const hunterTips={
- brace:'BOSS GUARD  •  Wait for the white glow',
- shield:'SHIELD  •  First hit breaks it. Tap again!',
- pair:'PAIR  •  Punch twice or use one power',
- fake:'FAKE-OUT  •  Wait for the white glow',
- guardBreak:'GUARD BROKEN  •  Tap again on the glow'
+ guardStart:'GOLD ARROWS  •  Wait for white + chime',
+ preview:'The boss uses this opening beat',
+ shieldUp:'SHIELD  •  Hit before it rises again',
+ pair:'PAIR  •  Two punches or one power',
+ reply:'PARTNER  •  Watch for a second guard',
+ feint:'FAKE  •  Silent rise? Keep waiting',
+ elite:'BLACK COAT  •  Two hits on white',
+ security:'Every other green guard blocks',
+ blocked:'Blocked taps cost a hit and bring them closer'
 }
 let hunterTip='',hunterTipUntil=0
 function showHunterTip(id){
- if(!hunterTips[id]||learnedPerks.has(id)||rampage||executiveFloor)return
+ if(!hunterTips[id]||learnedPerks.has(id)||rampage)return
  hunterTip=id
  hunterTipUntil=time+2
  rememberPerk(id)
 }
 function drawHunterTip(){
  const left=hunterTipUntil-time
- if(!hunterTip||left<=0||state!=='run'||boss||crossing||arrival||rampage||executiveFloor)return
+ if(!hunterTip||left<=0||state!=='run'||boss||crossing||arrival||rampage)return
  c.save()
  c.globalAlpha=Math.min(1,left*5)
  const accent=hunterTip==='pair'?gold:cyan
@@ -4468,47 +4475,20 @@ function drawHunterTip(){
 }
 function planOpponent(){
  partner=null
- tactic='';tell=0
- if(rampage||executiveFloor||score>=stageGoal())return
- if(score===stageGoal()-1){tactic='brace';return}
- if(inside){
-  if(!labFloor)return
-  const roll=Math.random()
-  if(roll<.10){
-   tactic='elite'
-   for(const [base,color] of [[0xf4f7ff,0x242339],[0xf4f9ff,0x202137],[0xb3ccdc,0x48506a],[0xa0c5dc,0x555f7d],[0xa5cfdf,0x393951],[0x277d89,0xbf1b39]])hair.set(base,color)
-  }else if(roll<.30)tactic='fake'
- }else{
-  tactic=streetPlan[score]?.kind||''
-  if(tactic==='pair')partner=pairHunter()
+ beginHunter(rampage?null:hunterPlan[score])
+ if(tactic==='pair')partner=pairHunter()
+ if(tactic==='elite'){
+  for(const [base,color] of [[0xf4f7ff,0x242339],[0xf4f9ff,0x202137],[0xb3ccdc,0x48506a],[0xa0c5dc,0x555f7d],[0xa5cfdf,0x393951],[0x277d89,0xbf1b39]])hair.set(base,color)
  }
-}
-function advanceHunter(dt,v){
- if(tactic!=='fake'||(!tell&&x>147)){x-=dt*v;return}
- if(!tell)sound(610,320,.15,'triangle')
- tell+=dt
- if(tell<=feintWarning){
-  x=147+22*easeExit(tell/.37)
-  foeStride=7.5-Math.min(tell,.37)*9
- }else x-=dt*v
 }
 function drawHunter(step,idle=null){
- const waiting=tactic==='fake'&&tell>0&&tell<=feintWarning
- if(waiting){
-  const a=x,y=231+Math.sin(time*18)*1.4
-  for(const size of [10,8])ribbon(size===10?ink:cyan,0,a-size,y,a,y-size,a+size,y,a,y+size)
-  hudLabel('!',a,y+4,11,ink,8)
- }
  c.save()
- if(waiting){
-  c.translate(x,321)
-  c.rotate(.15*Math.sin(tell*5.3))
-  c.translate(-x,-321)
- }
  // Use the final stride to wind up without changing the contact deadline.
- const wind=idle!==null||training()||guardHit||finishing()?0:easeExit((118-x)/33)*(jabTarget?1-easeExit((jabTime-jabContact)/.09):1)
+ const wind=idle!==null||training()||guardHit||finishing()||hunterClosed()?0:easeExit((118-x)/33)*(jabTarget?1-easeExit((jabTime-jabContact)/.09):1)
  const alarm=held&&!guardHit&&!jabTarget?Math.floor(charge*12+1e-8)/12:0
- const brace=tactic==='brace'?easeExit((255-x)/46):tell<0?easeExit(-tell/.14):0
+ const tuck=hunterPose()
+ const walking=hunterGuard&&(hunterGuard.phase==='step'||hunterGuard.phase==='approach'&&x>206)
+ const brace=walking?.7*tuck:tuck
  sprite(cast[enemy].walk+step,x,321,true,1,hair,idle,wind,alarm,brace)
  const y=281-1.5*Math.sin(step*Math.PI/6)**2*(1-wind)+2*wind
  if(tactic==='elite'){
@@ -4520,7 +4500,14 @@ function drawHunter(step,idle=null){
   ribbon('#ffedad',1,x-12,b,x-8,b+.5);c.restore()
  }
  injector(x,step,-1,1,wind)
- if(tactic==='shield')drawShield(x,y,shieldType())
+ if(tactic==='shield')drawShield(x,y,hunterGuard.shield,tuck)
+ if(hunterClosed()&&!finishing()){
+  // A closed gold guard stays visible through a silent feint.
+  for(const [color,width] of [[ink,4],[gold,2]]){
+   ribbon(color,width,x-7,239,x,243,x+7,239)
+   ribbon(color,width,x-7,234,x,238,x+7,234)
+  }
+ }
  c.restore()
 }
 // Finish the attack first. Only the last spent charge triggers recovery.
@@ -4582,44 +4569,37 @@ function drawPowerDown(){
   aura(62,286+18*bend,16*k,serumBlue)
  }
 }
-function breakGuard(){
- victim=x;guardHit={age:0,blocked:tactic==='brace',blockX:x+followOffset,move:power||'punch',elite:tactic==='elite',shield:tactic==='shield'?shieldType():-1}
+function guardImpact(blocked){
+ victim=x
+ guardHit={age:0,blocked,blockX:x+followOffset,move:power||'punch'}
  fx=0;kind=''
  if(power){powerSound(power);spendCharge()}
  else sound(85,240,.18,'triangle')
 }
 function advanceGuard(dt){
- const t=guardHit.age+=dt,d=t-contact
+ const hit=guardHit,t=hit.age+=dt,d=t-contact
  if(d>=0&&d<dt){
-  if(guardHit.blocked){tell=-.14;hunterTip='';showMiss('BLOCKED!')}
-  tactic='';freeze=.055
-  noiseBurst(7000,800,.22,.45);sound(guardHit.elite?1600:820,135,.2,'triangle')
+  freeze=.055
+  if(hit.blocked){
+   hunterTip='';showMiss('BLOCKED!')
+   hunterGuard.phase='approach'
+   hunterGuard.penalty=hunterGuard.distance
+  }else{
+   // The first clean hit knocks a black coat back to his second mark.
+   beginHunter({kind:'second',beat:.65})
+  }
+  noiseBurst(7000,800,.22,.45);sound(hit.blocked?820:1600,135,.2,'triangle')
  }
- if(guardHit.blocked){
-  if(tell<0)tell=Math.min(0,tell+dt)
-  x=guardHit.blockX-followOffset
-  if(t>=.665)guardHit=null
-  return
- }
- if(t>=.65)showHunterTip('guardBreak')
- if(d>0)x=victim+Math.min(59,255-victim)*easeExit(d/.39)
- if(t>=(guardHit.shield>=0?.88:.65))guardHit=null
+ x=hit.blockX-followOffset
+ if(!hit.blocked&&d>0)x+=(206-hit.blockX)*easeExit(d/.39)
+ if(t>=.665)guardHit=null
 }
 function drawGuardHit(){
- const t=guardHit.age,d=t-contact,r=guardHit.blocked?0:Math.sin(Math.PI*easeExit(d/.42))
+ const t=guardHit.age,r=guardHit.blocked?0:Math.sin(Math.PI*easeExit((t-contact)/.42))
  c.save();c.translate(x,321-7*r);c.rotate(.31*r);c.translate(-x,-321)
  drawHunter(walkStep(foeStride))
  c.restore()
  drawStaggerAttack(t,guardHit.move)
- if(d<0||guardHit.blocked)return
- if(guardHit.shield>=0)drawShield(victim,280,guardHit.shield,d)
- for(let j=0;j<18;j++){
-  const py=(guardHit.elite?266:278)-d*(48+j%7*15)+340*d*d
-  if(py>323)continue
-  c.save();c.translate(victim-7+Math.cos(j*7)*d*91,py);c.rotate(j+d*12)
-  c.globalAlpha=1-d/.44
-  rect(-2,-2,5,4,guardHit.elite?red:'#6d8da6');rect(-2,-2,5,1,white);c.restore()
- }
 }
 const hqThreshold=15,labGoal=10,arrivalLength=3.8
 // Street checkpoints share the campaign's revival inventory.
@@ -4639,7 +4619,7 @@ function nextStreet(){
  boss=null;exitTime=null;score=scroll=routeProgress=best=0
  try{best=Math.min(hqThreshold,+localStorage[streetKey()]||0)}catch{}
  enemy=rollEnemy();hair=pickHair(enemy);x=245;foeStride=0
- parts=[];pools=[];streaks=[];kind=tactic='';held=false;charge=cool=tell=0
+ parts=[];pools=[];streaks=[];kind=tactic='';held=false;charge=cool=0
  planStreet();planOpponent()
  sound(340,680,.52,'triangle')
 }
@@ -5288,30 +5268,120 @@ function fireJet(x,y,t){
  }
 }
 
-// Schedule by encounter, then index by KOs so a double KO and two
-// individual punches both land on the same next encounter.
-let streetPlan=[]
-function planStreet(){
- streetPlan=[]
- if(rampage||!street)return
- const pairs=street===2?5:0
- // Euclid: 5 unshielded, 10 shields. E. 9th: split the five solo slots
- // evenly over runs, keeping the last unshielded hunter for boss practice.
- const shields=street===1?10:Math.random()<.5?2:3
- const normal=hqThreshold-2*pairs-shields-1
- const deck=[...Array(normal).fill(''),...Array(shields).fill('shield'),...Array(pairs).fill('pair')]
- for(let i=deck.length-1;i>0;i--){
+// Plans are indexed by KOs, so punching twice and a double KO stay in sync.
+let hunterPlan=[],hunterGuard=null,greenCount=0
+function shuffled(items){
+ for(let i=items.length-1;i>0;i--){
   const j=Math.floor(Math.random()*(i+1))
-  ;[deck[i],deck[j]]=[deck[j],deck[i]]
+  ;[items[i],items[j]]=[items[j],items[i]]
  }
- let ko=0,prop=Math.floor(Math.random()*3)
+ return items
+}
+function planStreet(){
+ hunterPlan=[]
+ if(rampage)return
+ hunterPlan[hqThreshold-1]={kind:'preview',beat:rhythm(streets[street]).beats[0]}
+ if(!street){
+  for(const ko of [7,11])hunterPlan[ko]={kind:'brace',beat:.45}
+  return
+ }
+ const pairs=street===2?5:0
+ const shields=street===1?10:Math.random()<.5?2:3
+ const plain=hqThreshold-2*pairs-shields-2
+ const deck=shuffled([...Array(plain).fill(''),...Array(shields).fill('shield'),...Array(pairs).fill('pair')])
+ const replies=pairs?pairReplies():[]
+ let ko=1,prop=Math.floor(Math.random()*3),shieldIndex=0
  for(const kind of deck){
-  streetPlan[ko]={kind,shield:kind==='shield'?prop++%3:-1}
+  if(kind==='pair')hunterPlan[ko]={kind,reply:replies.pop()}
+  if(kind==='shield'){
+   const beat=street===1?(shieldIndex++%2?.70:.50):.60
+   hunterPlan[ko]={kind,beat,shield:prop++%3,window:.60}
+  }
   ko+=kind==='pair'?2:1
  }
 }
-function shieldType(){
- return streetPlan[score]?.shield??-1
+function planLab(){
+ const fake={kind:'feint',beat:labFloor?.55:.60,fake:true}
+ const special=labFloor?{kind:'elite',beat:.35}:{kind:'brace',beat:.40}
+ const deck=shuffled([fake,fake,special,special,labFloor?special:fake])
+ const preview={kind:'preview',beat:(labFloor?rhythms.rock:rhythms.swarm).beats[0]}
+ // Four plain techs anchor four groups. Each group has at most two
+ // guards and the final slot is always the upcoming boss's preview.
+ hunterPlan=[]
+ for(const count of shuffled([1,1,2,2])){
+  hunterPlan.push(null)
+  for(let i=0;i<count;i++)hunterPlan.push(deck.pop()||preview)
+ }
+}
+function nextGreen(){
+ greenCount++
+ if(greenCount%2)return null
+ return greenCount%4?{kind:'brace',beat:.35}:{kind:'feint',beat:.55,fake:true}
+}
+function beginHunter(spec){
+ hunterGuard=null
+ tactic=spec?.kind||''
+ if(!spec?.beat)return
+ // Sprite IDs are independent of roster order.
+ const adjustment=inside||tactic==='preview'?0:({1:.10,6:-.10,9:.10}[enemy]??0)
+ hunterGuard={...spec,beat:spec.beat+adjustment,phase:'approach',remaining:0,
+  distance:tactic==='reply'?20:inside?32:street?28:24}
+}
+function hunterClosed(){
+ return !!hunterGuard&&hunterGuard.phase!=='open'
+}
+function hunterBlocksTap(){
+ return hunterClosed()&&!(hunterGuard.phase==='hold'&&hunterGuard.remaining<=earlyTap+1e-8)
+}
+function holdHunter(h){
+ h.phase='hold';h.remaining=h.beat
+ guardCue('block')
+}
+function hunterPose(){
+ const h=hunterGuard
+ if(!h)return 0
+ if(h.phase==='open')return 1-easeExit(h.age/.14)
+ if(h.phase==='hold'&&h.fake){
+  return .6+.4*easeExit(Math.abs(h.remaining-h.beat/2)*2/fakeDuration)
+ }
+ return 1
+}
+// Return ground travel only. Cooldown, pickup and attack animations never
+// consume a beat. Step onto the next mark before repeating a blocked beat.
+function hunterTravel(dt,v){
+ const h=hunterGuard
+ if(!h)return dt*v
+ if(h.phase==='approach'&&x>206)return Math.min(dt*v,x-206)
+ if(cool>0||spentPower||approach)return 0
+ if(h.phase==='approach'){
+  if(h.penalty)h.phase='step'
+  else holdHunter(h)
+  return 0
+ }
+ if(h.phase==='step'){
+  const distance=Math.min(h.penalty,dt*v)
+  h.penalty-=distance
+  if(h.penalty<=1e-8&&x-distance>81){
+   h.penalty=0
+   holdHunter(h)
+  }
+  return distance
+ }
+ if(h.phase==='hold'){
+  h.remaining-=dt
+  if(h.remaining<=1e-8){
+   h.phase='open';h.age=0
+   guardCue('open')
+  }
+  return 0
+ }
+ const elapsed=h.window?Math.min(dt,h.window-h.age):dt
+ h.age+=elapsed
+ if(h.window&&h.age>=h.window-1e-8&&x-v*elapsed>81){
+  h.beat=secondGuard
+  holdHunter(h)
+ }
+ return v*elapsed
 }
 
 function shieldArt(type){
@@ -5351,20 +5421,13 @@ function shieldArt(type){
   }
  }
 }
-function drawShield(a,y,type,t=0){
- const pieces=t>0?4:1
- for(let j=0;j<pieces;j++){
-  const dx=j%2?1:-1,dy=j<2?-1:1
-  c.save()
-  c.translate(a-19+dx*t*(44+j*12),y+7+dy*t*66-90*t+430*t*t)
-  c.rotate(-.14+dx*(j+3)*t)
-  if(t>0){
-   c.globalAlpha=1-easeExit((t-.3)/.12)
-   c.beginPath();c.rect(0,0,dx*20,dy*20);c.clip()
-  }
-  shieldArt(type)
-  c.restore()
- }
+function drawShield(a,y,type,raised){
+ c.save()
+ c.translate(a-12-7*raised,y+25-23*raised)
+ c.rotate(-1.3+1.16*raised)
+ c.scale(.83+.17*raised,.44+.56*raised)
+ shieldArt(type)
+ c.restore()
 }
 
 // Short embedded samples also work in the offline build.
@@ -5398,11 +5461,6 @@ const earlyTap=.08,secondGuard=.35,counterDistance=14,fakeDuration=.18
 function rhythm(b){
  return rhythms[b.chair?'chair':b.goon?'goon':b.swarm?'swarm':b.rock?'rock':
   b.cryo?'cryo':b.inferno?'inferno':'brute']
-}
-function previewBeat(){
- // Keep the street rehearsal at its original duration.
- if(!inside&&street===0)return .45
- return (inside?(labFloor?rhythms.rock:rhythms.swarm):rhythm(streets[street])).beats[0]
 }
 function guardUp(){
  return boss.phase==='walk'&&boss.cadence!=='open'
@@ -5657,12 +5715,14 @@ let executiveFloor=false,goonDown=false
 const goonPace=()=>76+27*score/(goonCount-1)
 function nextGoon(){
  goonDown=false
+ beginHunter(null)
  if(score>=goonCount){
   showOffer()
   sound(115,42,1.4,'sine')
- }else if(score===goonCount-1||Math.random()<.5)meetBoss()
+ }else if(score===goonCount-1||score>0&&Math.random()<.5)meetBoss()
  else{
   boss=null;enemy=0;hair=pickHair(enemy);x=260
+  beginHunter(nextGreen())
   foeStride=3;missTimer=0;toastStart=-10
  }
 }
@@ -5671,6 +5731,7 @@ const stageGoal=()=>executiveFloor?goonCount:inside?labGoal:hqThreshold
 let inside=false,arrival=0,lastStaff=-1
 let boss=null
 function enterExecutiveFloor(){
+ greenCount=0
  executiveFloor=true;state='run';score=scroll=best=0
  try{best=Math.min(goonCount,Number(localStorage.goonBest)||0)}catch{}
  document.querySelector('#pause').hidden=false
@@ -5704,7 +5765,7 @@ function entranceStep(){
  return walkStep(24*Math.max(0,1-boss.enter/entranceWalk))
 }
 function meetBoss(savedLook){
- tactic='';tell=0
+ beginHunter(null)
  const goon=rampage?wave()%4===3:executiveFloor,swarm=!rampage&&inside&&!goon&&!labFloor,rock=inside&&!goon&&!swarm
  const target=!rampage&&!inside?streets[street]:null
  const human=goon?0:inside?7:4,maxHp=goon?2:inside?4:target?.hp||3
@@ -6534,11 +6595,11 @@ function labStaff(){
  return palette
 }
 function beginMeridian(retry=false,floor=retry?labFloor:0){
- labFloor=floor;tactic='';tell=0;guardHit=null
+ labFloor=floor;beginHunter(null);guardHit=null
  if(retry)scroll=0
  boss=null;arrival=retry?0:.001;x=260;enemy=7;hair=labStaff()
  score=0;best=0
- if(labFloor)planOpponent()
+ planLab();planOpponent()
  try{best=Math.min(labGoal,Number(localStorage[currentLab().key])||0)}catch{}
  if(!retry)sound(75,155,.8,'triangle')
 }
@@ -7598,7 +7659,7 @@ function retryStage(){
  partner=secondKO=null;survivor=false
  approach=null;followOffset=0
  hunterTip=''
- tactic='';tell=0;guardHit=null
+ beginHunter(null);guardHit=null
  heroStride=0;foeStride=3
  if(!inside||rampage)streetOffset=(streetOffset+7)%shopSlots.length
  if(rampage){inside=false;waveStart=-10}
@@ -7693,7 +7754,8 @@ if(state==='dead'){
 state='run';syncAmbience()
 }
 function attackAvailable(){
- if(approach||(!boss&&x>(partner?180:240))||cool>0||crossing||(!inside&&!boss&&exitTime!==null&&exitTime<exitDuration))return false
+ if(!boss&&(hunterGuard?.penalty||goonDown||x>(partner?180:240)))return false
+ if(approach||cool>0||crossing||(!inside&&!boss&&exitTime!==null&&exitTime<exitDuration))return false
  return state==='run'&&!starting&&!arrival&&!fin&&!pickup&&!guardHit&&!spentPower&&(!unstable||uses>0)&&
   (!boss||boss.phase==='walk'&&boss.cadence!=='step'&&boss.cadence!=='recovery')
 }
@@ -7715,30 +7777,25 @@ function impactDelay(move){
 let rechargeDuration=rechargeTimes.fist
 // Offscreen spawns cannot be targeted.
 let approach=null,followOffset=0,followStart=0,followAge=0
-function dodging(){
- return !boss&&tactic==='fake'&&tell<=feintWarning&&range()<240
-}
 function tapReady(){
- return attackAvailable()&&(boss?!guardUp():tactic!=='brace'&&!dodging())
+ return attackAvailable()&&(boss?!guardUp():!hunterClosed())
 }
 function engage(){
  const reach=range()
- const blocked=!!boss&&blocksTap()
- if(reach===240){tapAttack(false,blocked);return}
- const dodge=dodging()
- if(!dodge&&(power==='SPEED'||x<=reach)){tapAttack(false,blocked);return}
- // A fake-out backs away once. Don't chase the backstep.
- const target=dodge?147:!power?(boss?114:101):power==='CLAW'?116:140
- if(x<=target||dodge&&tell){tapAttack(dodge);return}
+ // Resolve at the tap. Running to the target cannot change the verdict.
+ const blocked=boss?blocksTap():hunterBlocksTap()
+ if(reach===240||power==='SPEED'||x<=reach){tapAttack(blocked);return}
+ const target=!power?(boss?114:101):power==='CLAW'?116:140
+ if(x<=target){tapAttack(blocked);return}
  const distance=x-target
- approach={from:x,target,distance,dodge,blocked,age:0,duration:.15+.2*distance/139}
+ approach={from:x,target,distance,blocked,age:0,duration:.15+.2*distance/139}
  noiseBurst(560,2600,.13,.11)
 }
 function advanceApproach(dt){
  const a=approach
  a.age+=dt
  const u=Math.min(1,a.age/a.duration),travel=a.distance*u*(1.4-.4*u)
- const planted=boss||tactic==='brace'
+ const planted=boss||a.blocked||tactic==='elite'
  const offset=planted?travel:Math.min(57,a.distance*.52)*travel/a.distance
  const prev=x
  x=a.from-travel
@@ -7751,7 +7808,7 @@ function advanceApproach(dt){
  if(u>=1){
   approach=null;heroStride=0;x=a.target
   followStart=followOffset;followAge=0
-  tapAttack(a.dodge,a.blocked)
+  tapAttack(a.blocked)
  }
 }
 function drawApproach(){
@@ -7770,29 +7827,20 @@ function drawApproach(){
  }
 }
 function release(){starting=false}
-function tapAttack(dodge=false,blocked=false){
+function tapAttack(blocked=false){
  const reach=range()
  const rates=boss?bossRechargeTimes:rechargeTimes
  rechargeDuration=!power?rates.fist:reach===240?rates.long:reach===196?rates.mid:rates.short
  cool=rechargeDuration
  fx=.24;kind='miss';missedPower=''
-if(!power||dodge)sound(280,45,.15,'sawtooth')
+if(!power)sound(280,45,.15,'sawtooth')
 music?.duck()
-if(dodge){
- showMiss('DODGED!')
- if(!power){missTimer=.5;fx=0;noiseBurst(620,3500,.24,.18)}
- else{
-  if(reach<240){missedPower=power;powerSound(power)}
-  spendCharge()
- }
- return
-}
 missTimer=0
 missLeft=0
 if(training())completeLesson()
 if(boss){cool+=contact;hitBoss(blocked);return}
 // The automatic run and windup don't consume recovery time.
-if(tactic==='brace'||tactic==='shield'||tactic==='elite'){cool+=contact;breakGuard();return}
+if(blocked||tactic==='elite'){cool+=contact;guardImpact(blocked);return}
 cool+=impactDelay(power)
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch'
 survivor=!!partner&&!power
@@ -7818,14 +7866,15 @@ if(kind==='CLAW'||kind==='ACID'||kind==='SPIKE'||kind==='METAL'||kind==='BREATH'
 }
 if(survivor){
  enemy=partner.id;hair=partner.palette
- partner=null;tactic='';foeStride=0
+ beginHunter(partner.reply?{kind:'reply',beat:.55}:null)
+ partner=null;foeStride=0
  // Leave a short follow-up window after the fist has recharged.
  x=Math.max(148,victim+pairGap+6)
  return
 }
 if(power)spendCharge()
 x=260
-if(executiveFloor){goonDown=true;return}
+if(executiveFloor){beginHunter(null);goonDown=true;return}
 if(inside){enemy=7;hair=labStaff()}
 else{enemy=rollEnemy();hair=pickHair(enemy)}
 planOpponent()
@@ -7976,7 +8025,7 @@ if(followOffset>0){
  // Hold the framing through contact, then settle as Jack recovers.
  followAge+=dt
  const next=followStart*(1-easeExit((followAge-.13)/.43))
- if(!boss&&!guardHit?.blocked)scroll+=followOffset-next
+ if(!boss&&!guardHit)scroll+=followOffset-next
  followOffset=next
 }
 if(fin>0){
@@ -8034,27 +8083,21 @@ if(state==='run'&&(rampage?score%16===15:score===stageGoal())&&fin<=0&&pickup<=0
  meetBoss()
  return
 }
-// The final solo opponent demonstrates the next boss's first guard.
-if(moving&&tactic==='brace'&&x<=206){
- if(!cool){
-  if(!tell)guardCue('block')
-  tell+=dt
- }
- if(tell>=previewBeat()){tactic='';tell=-.14;hunterTip='';guardCue('open')}
- advanceParticles(dt,0)
- return
-}
 if(moving&&!(training()&&x<=105)){
+ if(tactic&&x<=(partner?204:240)){
+  const tip=executiveFloor?'security':tactic==='shield'?'shieldUp':tactic==='brace'?'guardStart':tactic
+  if(!missLeft&&hunterGuard?.penalty)showHunterTip('blocked')
+  else showHunterTip(tip)
+ }
+ const travel=rampageRecovery?0:hunterTravel(dt,v)
+ if(!travel&&!rampageRecovery){advanceParticles(dt,0);return}
 // Follow ground travel at walking speed, limiting cadence as encounters accelerate.
 const prevFoot=Math.floor(heroStride/6)
 heroStride=(heroStride+dt*Math.min(15,v*.61*6/14))%12
 foeStride=(foeStride+dt*Math.min(16,7+v*.39*6/28))%12
 if(Math.floor(heroStride/6)!==prevFoot)noiseBurst(380,140,.09,.1)
 scroll+=dt*v*.61+(kind==='SPEED'&&fx>0?dt*490:0)
-// Wait until the opponent approaches, after any KO, vial or recovery animation.
-if(tactic&&(!partner||x<204)&&(tactic!=='brace'||x<=240))showHunterTip(tactic)
-if(tell<0)tell=Math.min(0,tell+dt) // Unfold over the same .14s as the boss.
-if(!rampageRecovery)advanceHunter(dt,v)
+x-=travel
 if(training())x=Math.max(105,x)
 else if(x<=81)beginDefeat()}
 advanceParticles(dt,v)
