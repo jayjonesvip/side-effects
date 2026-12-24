@@ -6,7 +6,7 @@ const crossJoints=[[-1,1,-1,-8,42],[-4,2,-3,-13,41],[-7,3,-5,-19,39],
  [17,3,10,34,27],[17,3,10,34,27],[16,4,9,33,28],[14,5,8,29,32],[12,5,7,22,36],
  [10,5,6,14,39],[8,4,5,6,41],[6,3,4,0,42],[4,2,3,-4,42],[2,2,2,-6,42],[1,1,1,-7,42],[0,0,0,-8,42]]
 // Continuous walk poses from the original AniCraft character paths. One cycle = 12 phase units.
-function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0,alarm=0,shake=0,running=false){
+function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0,alarm=0,shake=0,running=false,brace=0){
 const ink='100f24',navy='262842',blue='49547b',gold='ffbd16',light='fff7dd',red='f22f42',wine='931838',skin='ffbc84',tan='bc5a41',metal='b4cde0',cyan='50faff'
 
 let ox=0,oy=0,grip
@@ -58,6 +58,7 @@ if(stumble>=0){
  if(stumble>11){const settle=(stumble-11)/6;hip+=9*settle;x-=3*settle}
 }
 if(wind){hip-=2*wind;x-=5*wind;y+=(2+1.5*rise*rise)*wind}
+if(brace){hip-=4*brace;x+=2*brace;y+=9*brace}
 if(jab){hip+=jab*3;y+=jab*2}
 if(recoil){x-=8*recoil;hip-=3*recoil;y+=3*recoil}
 if(detail&&fall){x-=5*fall;y+=2*fall}
@@ -129,6 +130,10 @@ if(hero&&frame>=12&&!flex){
 if(flex){
  knee+=flex*(side>0?7:4)
  ky+=flex*2.3
+}
+if(brace){
+ up*=1-brace;foot+=(40+side*10-foot)*brace
+ knee+=(hip+side*7+10-knee)*brace;ky+=(56-ky)*brace
 }
 if(wind){up*=1-wind;foot+=(40+side*10-foot)*wind;knee+=(hip+side*6+5-knee)*wind;ky+=(57-ky)*wind}
 if(jab){knee+=jab*(side>0?6:2);foot+=side*4*jab;ky+=jab*2}
@@ -306,6 +311,15 @@ if(!hero){
   // Keep the needle below the mouth even when the hunter cocks the wrist.
   fy+=(carry?2+wind*3:-5)*alarm
   fx+=(carry?1:3)*alarm
+ }
+ if(brace){
+  // Cover the jaw with the free forearm and tuck the injector under it.
+  ax+=(x+(carry?-6:3)-ax)*brace
+  ay-=2*brace
+  ex+=(ax+(carry?4:10)-ex)*brace
+  ey+=(ay+(carry?10:4)-ey)*brace
+  fx+=(ax+(carry?13:12)-fx)*brace
+  fy+=(ay+(carry?4:-7)-fy)*brace
  }
  if(carry)grip=[fx-40,bodyY(fy)-72]
  ox=oy=0

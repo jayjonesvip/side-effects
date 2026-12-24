@@ -1850,21 +1850,25 @@ function oddsPanel(){
   label(boss?boss.name+'  /  '+boss.hp+' hits left':(15-score%16)+' more before the boss',120,212,11,cyan)
  }else if(boss){
   hudLabel(boss.name.toUpperCase(),120,121,17,boss.glow,192)
-  label(boss.hp+' / '+boss.maxHp+' HP. Watch them rise.',120,150,10)
-  label('A guarded hit costs an attack.',120,175,10)
+  label(boss.hp+' / '+boss.maxHp+' HP. First hit is open.',120,143,10)
+  label('Thump: guard. Tap on white + chime.',120,163,10)
+  label('Silent rises can be fakes. Wait for white.',120,183,9)
+  label('Block costs a tap. They step closer.',120,203,9)
  }else if(executiveFloor){
   hudLabel('EXECUTIVE FLOOR',120,119,17,gold,190)
   label('Beat all '+goonCount+' security guards.',120,147,10)
   label('Green: 1 hit. Orange: 2.',120,167,10)
-  label('Green resets the floor. Orange retries the fight.',120,193,9)
+  label('Green resets the floor. Orange retries the fight.',120,189,9)
+  label('Watch for the white glow after each hit.',120,209,9,gold)
  }else if(inside){
   hudLabel(currentLab().name,120,119,18,cyan,190)
   label(labFloor?'Black coats take two hits. Watch for feints.':'Clear the clinic to reach Tissue Engineering.',120,144,9)
   label('Defeat '+labGoal+' Lab Techs to face '+currentLab().boss+'.',120,177,10)
   label('Retry here with zero Lab Tech KOs.',120,194,10)
+  label('The last tech guards like the boss.',120,211,9,gold)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),81,'ENEMY','CHANCE',false)
-  label('Tap to close the gap. Time your boss hits.',120,188,9,gold)
+  label('Watch the last hunter for the boss’s guard.',120,188,9,gold)
   label(street===1?'Shields absorb one hit, even a power.':street===2?'Solo shields block once. Powers clear pairs.':'Powers drop in red vials.',120,201,9)
   hudLabel(streets[street].label+'   /   15 KOs   /   '+streets[street].name.toUpperCase(),120,215,10,white,202)
  }
@@ -2104,15 +2108,15 @@ cast.forEach(({walk,kneel,fall,head},id)=>{
 const enemySurface=cellCanvas(artScale)
 const enemyCtx=enemySurface.getContext('2d')
 let lastEnemyPalette,lastEnemyPose
-function enemyFrame(n,palette,idle=null,wind=0,alarm=0){
+function enemyFrame(n,palette,idle=null,wind=0,alarm=0,brace=0){
  const [id,pose]=enemyPoses.get(Math.floor(n))
  const step=pose<12?pose+n-Math.floor(n):0
  const t=Math.min(1,Math.max(0,(jabTime-jabContact)/(jabDuration-jabContact)))
  const recoil=jabTarget&&palette===hair&&pose<12?Math.round(12*Math.sin(Math.PI*Math.sqrt(t)))/12:0
- const key=n+':'+idle+':'+recoil+':'+wind+':'+alarm
+ const key=n+':'+idle+':'+recoil+':'+wind+':'+alarm+':'+brace
  if(lastEnemyPalette!==palette||lastEnemyPose!==key){
   enemyCtx.clearRect(0,0,enemySurface.width,enemySurface.height)
-  grips[n]=walkPose(enemyCtx,id,step,0,palette,pose,0,idle,null,'',recoil,wind,alarm)
+  grips[n]=walkPose(enemyCtx,id,step,0,palette,pose,0,idle,null,'',recoil,wind,alarm,0,false,brace)
   lastEnemyPalette=palette;lastEnemyPose=key
  }
  return enemySurface
@@ -2129,6 +2133,7 @@ function pickStreetTactic(index,kos){
  return ''
 }
 const hunterTips={
+ brace:'BOSS GUARD  •  Wait for the white glow',
  shield:'SHIELD  •  First hit breaks it. Tap again!',
  pair:'PAIR  •  Punch twice or use one power',
  fake:'FAKE-OUT  •  Wait for the white glow',
@@ -2158,6 +2163,7 @@ function planOpponent(){
  partner=null
  tactic='';tell=0
  if(rampage||executiveFloor||score>=stageGoal())return
+ if(score===stageGoal()-1){tactic='brace';return}
  if(inside){
   if(!labFloor)return
   const roll=Math.random()
@@ -2195,7 +2201,8 @@ function drawHunter(step,idle=null){
  // Use the final stride to wind up without changing the contact deadline.
  const wind=idle!==null||training()||guardHit||finishing()?0:easeExit((118-x)/33)*(jabTarget?1-easeExit((jabTime-jabContact)/.09):1)
  const alarm=held&&!guardHit&&!jabTarget?Math.floor(charge*12+1e-8)/12:0
- sprite(cast[enemy].walk+step,x,321,true,1,hair,idle,wind,alarm)
+ const brace=tactic==='brace'?easeExit((255-x)/46):tell<0?easeExit(-tell/.14):0
+ sprite(cast[enemy].walk+step,x,321,true,1,hair,idle,wind,alarm,brace)
  const y=281-1.5*Math.sin(step*Math.PI/6)**2*(1-wind)+2*wind
  if(tactic==='elite'){
   const b=y-14
@@ -2269,7 +2276,7 @@ function drawPowerDown(){
  }
 }
 function breakGuard(){
- victim=x;guardHit={age:0,move:power||'punch',elite:tactic==='elite',shield:tactic==='shield'?shieldType():-1}
+ victim=x;guardHit={age:0,blocked:tactic==='brace',blockX:x+followOffset,move:power||'punch',elite:tactic==='elite',shield:tactic==='shield'?shieldType():-1}
  fx=0;kind=''
  if(power){powerSound(power);spendCharge()}
  else sound(85,240,.18,'triangle')
@@ -2277,20 +2284,27 @@ function breakGuard(){
 function advanceGuard(dt){
  const t=guardHit.age+=dt,d=t-contact
  if(d>=0&&d<dt){
+  if(guardHit.blocked){tell=-.14;hunterTip='';showMiss('BLOCKED!')}
   tactic='';freeze=.055
   noiseBurst(7000,800,.22,.45);sound(guardHit.elite?1600:820,135,.2,'triangle')
+ }
+ if(guardHit.blocked){
+  if(tell<0)tell=Math.min(0,tell+dt)
+  x=guardHit.blockX-followOffset
+  if(t>=.665)guardHit=null
+  return
  }
  if(t>=.65)showHunterTip('guardBreak')
  if(d>0)x=victim+Math.min(59,255-victim)*easeExit(d/.39)
  if(t>=(guardHit.shield>=0?.88:.65))guardHit=null
 }
 function drawGuardHit(){
- const t=guardHit.age,d=t-contact,r=Math.sin(Math.PI*easeExit(d/.42))
+ const t=guardHit.age,d=t-contact,r=guardHit.blocked?0:Math.sin(Math.PI*easeExit(d/.42))
  c.save();c.translate(x,321-7*r);c.rotate(.31*r);c.translate(-x,-321)
  drawHunter(walkStep(foeStride))
  c.restore()
  drawStaggerAttack(t,guardHit.move)
- if(d<0)return
+ if(d<0||guardHit.blocked)return
  if(guardHit.shield>=0)drawShield(victim,280,guardHit.shield,d)
  for(let j=0;j<18;j++){
   const py=(guardHit.elite?266:278)-d*(48+j%7*15)+340*d*d
@@ -2388,13 +2402,7 @@ function bossPhase(phase){
  boss.phase=phase;boss.age=0;boss.retryDelay=0
  if(phase==='walk'){
   boss.dialogue=0
-  const b=boss,damage=b.maxHp-b.hp
-  // A clean hit earns a defensive beat. A deflected hit triggers a counter.
-  b.counter=!!b.blocked
-  b.launch=damage>0&&!b.counter
-  b.braceLeft=b.launch?(spentPower?0:cool)+guardBeat(b):0
-  b.windup=.12
-  b.blocked=false
+  beginCadence(boss)
  }
 }
 function hitBoss(blocked){
@@ -2420,11 +2428,6 @@ function advanceBoss(dt){
   if(!b.enter&&!b.chair)b.age=.86
   return
  }
- if(guardUp()){
-  b.braceLeft=Math.max(0,b.braceLeft-dt)
-  // Use a full input frame for the first opening, even at low frame rates.
-  return
- }
  // Give the Chairman a moment to settle on retry.
  if(b.retryDelay>0){
   const wait=Math.min(dt,b.retryDelay)
@@ -2435,7 +2438,9 @@ function advanceBoss(dt){
   if(b.phase==='intro'&&!b.cinematic)dt*=score===0?1.28:1.85
   if(b.phase==='ash')dt*=2.4
  }
- const t=b.age+=dt
+ if(b.phase==='walk'&&!jabTarget)advanceCadence(b,dt)
+ else if(b.phase!=='walk')b.age+=dt
+ const t=b.age
  const crossed=at=>t>=at&&t-dt<at
  if(b.phase==='intro'){
   x=b.chair?chairmanStart:175+85*(1-easeExit(t/.86))
@@ -2450,7 +2455,7 @@ function advanceBoss(dt){
     showMiss('BLOCKED!')
     noiseBurst(7200,1400,.19,.48);sound(1160,310,.18,'triangle')
    }else{
-   if(b.hp<b.maxHp&&!learnedPerks.has('bossCadence'))rememberPerk('bossCadence')
+   if(b.hp<b.maxHp&&!learnedPerks.has('bossCadence2'))rememberPerk('bossCadence2')
    b.hp--
    // Telegraph rage during recoil, before the final approach begins.
    if(!rampage&&!b.goon&&b.hp===1){
@@ -2486,7 +2491,10 @@ function advanceBoss(dt){
    if(street<2)return nextStreet()
    beginMeridian()
   }
- }else if(!jabTarget){
+ }
+ if(b.chair)for(const p of b.debris){p.x+=dt*p.vx;p.y+=dt*p.vy;p.vy+=dt*500;p.r-=dt*4}
+}
+function walkBoss(b,dt){
   const contactX=bossContact(b)
   const pace=bossWalkSpeed,prior=b.stride
   x-=dt*pace
@@ -2496,9 +2504,7 @@ function advanceBoss(dt){
    noiseBurst(260,80,.12,b.rock?.33:.16);sound(77,36,b.rock?.24:.14,'sine')
   }
   if(b.inferno&&x<130&&x+dt*pace>=130)noiseBurst(260,1450,.45,.18)
-  if(x<=contactX)beginDefeat()
- }
- if(b.chair)for(const p of b.debris){p.x+=dt*p.vx;p.y+=dt*p.vy;p.vy+=dt*500;p.r-=dt*4}
+  if(x<=contactX+1e-8)beginDefeat()
 }
 // Draw in local coordinates with both feet on the baseline. The raised
 // shoulder and dorsal spikes put the silhouette at Jack's standing height.
@@ -3986,7 +3992,7 @@ function newCampaign(){
  x=194;exitTime=0;foeStride=0
 }
 function enableAudio(){
- try{ac??=new AudioContext();ac.resume();ambience??=createAmbience(ac);music??=createScore(ac)}catch{}
+ try{if(!ac){ac=new AudioContext();loadGuardCues()}ac.resume();ambience??=createAmbience(ac);music??=createScore(ac)}catch{}
 }
 let starting=false
 function start(){
@@ -4053,7 +4059,7 @@ state='run';syncAmbience()
 function attackAvailable(){
  if(approach||(!boss&&x>(partner?180:240))||cool>0||crossing||(!inside&&!boss&&exitTime!==null&&exitTime<exitDuration))return false
  return state==='run'&&!starting&&!arrival&&!fin&&!pickup&&!guardHit&&!spentPower&&(!unstable||uses>0)&&
-  (!boss||boss.phase==='walk')
+  (!boss||boss.phase==='walk'&&boss.cadence!=='step'&&boss.cadence!=='recovery')
 }
 const rechargeTimes={fist:.85,short:.80,mid:.90,long:1}
 const bossRechargeTimes={fist:.65,short:.60,mid:.75,long:.90}
@@ -4077,11 +4083,11 @@ function dodging(){
  return !boss&&tactic==='fake'&&tell<=feintWarning&&range()<240
 }
 function tapReady(){
- return attackAvailable()&&(boss?!guardUp():!dodging())
+ return attackAvailable()&&(boss?!guardUp():tactic!=='brace'&&!dodging())
 }
 function engage(){
  const reach=range()
- const blocked=!!boss&&guardUp()
+ const blocked=!!boss&&blocksTap()
  if(reach===240){tapAttack(false,blocked);return}
  const dodge=dodging()
  if(!dodge&&(power==='SPEED'||x<=reach)){tapAttack(false,blocked);return}
@@ -4096,11 +4102,12 @@ function advanceApproach(dt){
  const a=approach
  a.age+=dt
  const u=Math.min(1,a.age/a.duration),travel=a.distance*u*(1.4-.4*u)
- const offset=boss?travel:Math.min(57,a.distance*.52)*travel/a.distance
+ const planted=boss||tactic==='brace'
+ const offset=planted?travel:Math.min(57,a.distance*.52)*travel/a.distance
  const prev=x
  x=a.from-travel
  // Split the travel between Jack and the tracking camera.
- if(!boss)scroll+=prev-x+followOffset-offset
+ if(!planted)scroll+=prev-x+followOffset-offset
  followOffset=offset
  advanceParticles(dt,dt>0?(prev-x)/(.61*dt):0)
  heroStride=travel*12/64
@@ -4149,7 +4156,7 @@ missLeft=0
 if(training())completeLesson()
 if(boss){cool+=contact;hitBoss(blocked);return}
 // The automatic run and windup don't consume recovery time.
-if(tactic==='shield'||tactic==='elite'){cool+=contact;breakGuard();return}
+if(tactic==='brace'||tactic==='shield'||tactic==='elite'){cool+=contact;breakGuard();return}
 cool+=impactDelay(power)
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch'
 survivor=!!partner&&!power
@@ -4295,9 +4302,7 @@ missLeft=Math.max(0,missLeft-dt)
 if(state==='defeat'){advanceDefeat(dt);return}
 if(freeze>0){freeze-=dt;return}
 time+=dt;fx-=dt;missTimer=Math.max(0,missTimer-dt)
-// Power-down pauses the boss. Pause the counter's remaining cooldown too,
-// so spending the last dose doesn't accidentally buy a longer opening.
-if(!(spentPower&&boss?.phase==='walk'&&boss.counter))cool=cool>dt+1e-8?cool-dt:0
+cool=cool>dt+1e-8?cool-dt:0
 if(state==='ending')return
 if(state==='executive'){officeTime+=dt;return}
 if(state==='decision'){
@@ -4335,7 +4340,7 @@ if(followOffset>0){
  // Hold the framing through contact, then settle as Jack recovers.
  followAge+=dt
  const next=followStart*(1-easeExit((followAge-.13)/.43))
- if(!boss)scroll+=followOffset-next
+ if(!boss&&!guardHit?.blocked)scroll+=followOffset-next
  followOffset=next
 }
 if(fin>0){
@@ -4393,6 +4398,16 @@ if(state==='run'&&(rampage?score%16===15:score===stageGoal())&&fin<=0&&pickup<=0
  meetBoss()
  return
 }
+// The final solo opponent demonstrates the next boss's first guard.
+if(moving&&tactic==='brace'&&x<=206){
+ if(!cool){
+  if(!tell)guardCue('block')
+  tell+=dt
+ }
+ if(tell>=previewBeat()){tactic='';tell=-.14;hunterTip='';guardCue('open')}
+ advanceParticles(dt,0)
+ return
+}
 if(moving&&!(training()&&x<=105)){
 // Follow ground travel at walking speed, limiting cadence as encounters accelerate.
 const prevFoot=Math.floor(heroStride/6)
@@ -4401,7 +4416,8 @@ foeStride=(foeStride+dt*Math.min(16,7+v*.39*6/28))%12
 if(Math.floor(heroStride/6)!==prevFoot)noiseBurst(380,140,.09,.1)
 scroll+=dt*v*.61+(kind==='SPEED'&&fx>0?dt*490:0)
 // Wait until the opponent approaches, after any KO, vial or recovery animation.
-if(tactic&&(!partner||x<204))showHunterTip(tactic)
+if(tactic&&(!partner||x<204)&&(tactic!=='brace'||x<=240))showHunterTip(tactic)
+if(tell<0)tell=Math.min(0,tell+dt) // Unfold over the same .14s as the boss.
 if(!rampageRecovery)advanceHunter(dt,v)
 if(training())x=Math.max(105,x)
 else if(x<=81)beginDefeat()}
@@ -4415,9 +4431,9 @@ for(let a of parts){
 if(a.y>323){a.y=323;a.vy=0;a.vx=0}}
 parts=parts.filter(a=>a.life>0)
 }
-function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null,wind=0,alarm=0){
+function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null,wind=0,alarm=0,brace=0){
 c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
-const img=flip?enemyFrame(n,palette,idle,wind,alarm):outfit(n,'')
+const img=flip?enemyFrame(n,palette,idle,wind,alarm,brace):outfit(n,'')
 c.imageSmoothingEnabled=true;fighterRim(img,-40,-72)
 c.drawImage(img,-40,-72,112,76);lightFighter(img,-40,-72);c.restore()}
 function shadow(a){
@@ -4933,6 +4949,7 @@ if(pickup>1.15)vial()
 else if(pickup>0&&pickup<=.59)surge()
 c.restore()
 if(state==='run'&&boss?.enter&&!pickup){
+ btn.classList.remove('in-range')
  btn.hidden=fileButton.hidden=true
  document.querySelector('#pause').hidden=false
  rect(206,10,25,25,ink)
@@ -5064,9 +5081,9 @@ if(state==='ready'){
  hudLabel('PRESS TO SKIP',120,378,10,gold,99)
 }
 if(!coaching&&!missLeft)drawHunterTip()
-if(state==='run'&&boss&&guardUp()&&!missLeft&&!perkCard&&!learnedPerks.has('bossCadence')){
+if(state==='run'&&boss&&guardUp()&&!missLeft&&!perkCard&&!learnedPerks.has('bossCadence2')){
  rect(16,340,208,23,ink)
- hudLabel('Wait for them to rise. Tap on white.',120,355,10,cyan,194)
+ hudLabel('Wait for white + chime. Ignore fakes.',120,355,10,cyan,194)
 }
 if(coaching)drawCoach(readyToHit)
 else if(perkCard&&state==='run'&&!missLeft)drawPerkCard()

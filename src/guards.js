@@ -57,24 +57,124 @@ function drawShield(a,y,type,t=0){
  }
 }
 
-// Commit the outcome at the tap, before Jack closes the gap.
-function guardUp(){
- return boss.phase==='walk'&&boss.braceLeft>0
+// Short embedded samples also work in the offline build.
+const guardClips={}
+function loadGuardCues(){
+ for(const [key,data] of Object.entries({block:'GUARD_AUDIO_block',open:'GUARD_AUDIO_open'})){
+  const bytes=Uint8Array.from(atob(data),ch=>ch.charCodeAt(0))
+  ac.decodeAudioData(bytes.buffer,clip=>{guardClips[key]=clip})
+ }
 }
-// Fold during recoil, stay tucked through recovery, then spring out.
+function guardCue(key){
+ if(!ac||!guardClips[key])return
+ const source=ac.createBufferSource(),gain=ac.createGain()
+ source.buffer=guardClips[key]
+ gain.gain.value=key==='block'?.85:.42
+ source.connect(gain);gain.connect(ac.destination);source.start()
+}
+
+// One row per fight. Fake indices count clean hits, starting at one.
+// Loop the same pattern if a Rampage variant has more health.
+const rhythms={
+ cryo:    {beats:[.45,.45],         window:.60},
+ inferno: {beats:[.35,.65,.35],     window:.54},
+ brute:   {beats:[.60,.60,.30,.30], window:.50},
+ swarm:   {beats:[.45,.55,.30],     window:.46,fakes:[2]},
+ rock:    {beats:[.85,.35,.85],     window:.43,fakes:[3]},
+ chair:   {beats:[.35,.75,.35,.60], window:.40,fakes:[2,4]},
+ goon:    {beats:[.40],             window:.50}
+}
+const earlyTap=.08,secondGuard=.35,counterDistance=14,fakeDuration=.18
+function rhythm(b){
+ return rhythms[b.chair?'chair':b.goon?'goon':b.swarm?'swarm':b.rock?'rock':
+  b.cryo?'cryo':b.inferno?'inferno':'brute']
+}
+function previewBeat(){
+ return (inside?(labFloor?rhythms.rock:rhythms.swarm):rhythm(streets[street])).beats[0]
+}
+function guardUp(){
+ return boss.phase==='walk'&&boss.cadence!=='open'
+}
+// Grace applies to the input only. Neither the ring nor the sound fires early.
+function blocksTap(){
+ return guardUp()&&!(boss.cadence==='guard'&&boss.remaining<=earlyTap+1e-8)
+}
+function beginCadence(b){
+ b.windup=.12
+ b.cadence='recovery'
+ b.stepLeft=b.blocked?counterDistance:0
+ if(!b.blocked){
+  const row=rhythm(b),damage=b.maxHp-b.hp
+  const index=(damage-1)%row.beats.length
+  b.beat=damage?row.beats[index]:0
+  b.fake=!!row.fakes?.includes(index+1)
+ }
+ b.blocked=false
+ if(!cool&&!spentPower)finishRecovery(b)
+}
+function finishRecovery(b){
+ if(b.stepLeft)b.cadence='step'
+ else if(b.beat)startGuard(b)
+ else openGuard(b)
+}
+function startGuard(b){
+ b.cadence='guard'
+ b.remaining=b.beat
+ guardCue('block')
+}
+function openGuard(b){
+ b.cadence='open'
+ b.remaining=b.beat?rhythm(b).window:Infinity
+ b.age=0
+ guardCue('open')
+}
+// Carry fractional frames across boundaries so 30 and 60 Hz cover the
+// same ground. Only open windows and the 14px penalty move the boss.
+function advanceCadence(b,dt){
+ if(b.cadence==='recovery'){
+  if(!cool&&!spentPower)finishRecovery(b)
+  return
+ }
+ if(b.cadence==='step'){
+  const distance=Math.min(b.stepLeft,dt*bossWalkSpeed)
+  walkBoss(b,distance/bossWalkSpeed)
+  b.stepLeft-=distance
+  if(b.stepLeft>1e-8||state!=='run')return
+  dt-=distance/bossWalkSpeed
+  startGuard(b)
+ }
+ while(dt>1e-8&&state==='run'){
+  const elapsed=Math.min(dt,b.remaining)
+  if(b.cadence==='open'){
+   walkBoss(b,elapsed)
+   b.age+=elapsed
+  }
+  b.remaining-=elapsed
+  dt-=elapsed
+  if(b.remaining>1e-8||state!=='run')return
+  if(b.cadence==='guard')openGuard(b)
+  else{
+   b.beat=secondGuard
+   b.fake=false
+   startGuard(b)
+  }
+ }
+}
 function guardPose(){
  if(!boss||finishing())return 0
  if(boss.phase==='strike'){
   if(boss.blocked)return 1-easeExit((boss.age-contact)/.35)
   return boss.hp>0?easeExit((boss.age-.36)/.30):0
  }
+ if(boss.phase!=='walk')return 0
+ if(boss.cadence==='guard'&&boss.fake){
+  const offset=boss.remaining-boss.beat/2
+  return .6+.4*easeExit(Math.abs(offset)*2/fakeDuration)
+ }
+ if(boss.cadence==='step'||boss.cadence==='recovery'&&boss.stepLeft)return 0
  if(guardUp())return 1
- if(boss.phase==='walk'&&boss.launch)return 1-easeExit((boss.age+(approach?.age||0))/.14)
- return 0
+ return boss.beat?1-easeExit((boss.age+(approach?.age||0))/.14):0
 }
 function bossContact(b){
  return b.chair?chairmanContact:b.rock||b.inferno?98:88
-}
-function guardBeat(b){
- return (b.goon?.24:b.swarm?.36:b.rock?.39:b.chair?.32:b.inferno?.28:.34)-(b.rage?.04:0)
 }

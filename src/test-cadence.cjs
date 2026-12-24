@@ -1,0 +1,99 @@
+// Run after node src/build.cjs with playwright-core and Chrome installed.
+const {chromium}=require('playwright-core')
+const {pathToFileURL}=require('node:url')
+const path=require('node:path')
+
+async function main(){
+ const browser=await chromium.launch({channel:'chrome'})
+ try{
+  const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true})
+  await page.addInitScript(()=>{
+   window.requestAnimationFrame=()=>0
+   window.AudioContext=undefined
+  })
+  await page.goto(pathToFileURL(path.resolve(__dirname,'../play.html')).href)
+  await page.waitForFunction(()=>loading.hidden,null,{polling:30,timeout:5000})
+  const rows=await page.evaluate(simulate)
+  console.table(rows)
+ }finally{await browser.close()}
+}
+
+function simulate(){
+ function check(ok,message){if(!ok)throw Error(message)}
+ function setup(i,move){
+  state='run';boss=null;exitTime=null
+  inside=i>=3;executiveFloor=i>=5;labFloor=i===4?1:0;street=Math.min(2,i)
+  score=executiveFloor?goonCount-1:stageGoal()
+  kind=drop=spentPower=perkCard=''
+  guardHit=approach=null
+  fin=pickup=cool=freeze=fx=followOffset=0
+  if(i===6){outcome=1;startChairman()}else meetBoss()
+  x=boss.chair?chairmanStart:175
+  power=move;uses=move?4:0
+  bossPhase('walk')
+ }
+ function fight(i,fps,move,mode,at){
+  setup(i,move)
+  const tag=[boss.name,fps,move||'fist',mode,at].join(' ')
+  let elapsed=0,skip=false,blocked=false,stepX=null,stepped=false
+  for(let frame=0;frame<fps*55;frame++){
+   if(state!=='run'||!boss.hp){
+    check(mode==='mash'?state==='defeat':!boss.hp,tag)
+    if(mode==='block')check(blocked&&stepped&&stepX===null,tag+' step')
+    if(mode==='miss')check(skip,tag+' miss')
+    return
+   }
+   const hit=boss.maxHp-boss.hp
+   const cadence=boss.phase==='walk'?boss.cadence:''
+   if(cadence==='step'&&stepX===null)stepX=x
+   if(stepX!==null&&cadence==='guard'){
+    check(Math.abs(stepX-x-14)<1e-6,tag+' penalty')
+    stepX=null;stepped=true
+   }
+   let press=mode==='mash'&&frame%(fps/5)===0
+   if(mode!=='mash'){
+    if(mode==='block'&&hit===at&&!blocked&&cadence==='guard'&&boss.beat-boss.remaining>=.1){
+     press=true;blocked=true
+    }
+    const skipOpening=mode==='miss'&&hit===at&&!skip
+    if(!tapReady()||skipOpening)elapsed=0
+    else if(elapsed++>=.25*fps)press=true
+   }
+   if(press){start();release()}
+   const before=x
+   update(1/fps)
+   if(mode==='miss'&&hit===at&&cadence==='open'&&boss.phase==='walk'&&boss.cadence==='guard'){
+    check(boss.beat===.35,tag+' repeat')
+    skip=true
+   }
+   if(cadence==='guard'&&!approach&&boss.phase==='walk'&&boss.cadence==='guard')check(x===before,tag+' guard drift')
+  }
+  throw Error('Timeout '+tag)
+ }
+ let previous=Infinity
+ const rows=[]
+ for(const i of [0,1,2,3,4,6,5]){
+  setup(i,'')
+  const hp=boss.hp,row={boss:boss.name,window:rhythm(boss).window,clean:0,miss:0,block:0,mashLoss:0}
+  boss.cadence='guard'
+  boss.remaining=.08
+  check(!blocksTap()&&!tapReady(),boss.name+' silent grace')
+  boss.remaining=.081
+  check(blocksTap(),boss.name+' grace limit')
+  if(!boss.goon){
+   check(row.window<previous,boss.name+' window progression')
+   previous=row.window
+  }
+  for(const fps of [30,60])for(const move of ['','LASER']){
+   fight(i,fps,move,'clean');row.clean++
+   fight(i,fps,move,'mash');row.mashLoss++
+   for(let hit=1;hit<hp;hit++){
+    fight(i,fps,move,'miss',hit);row.miss++
+    fight(i,fps,move,'block',hit);row.block++
+   }
+  }
+  rows.push(row)
+ }
+ return rows
+}
+main().catch(error=>{console.error(error);process.exitCode=1})
