@@ -4,6 +4,7 @@ function swarmBody(g,stride,recoil){
  const t=time,ash=boss.phase==='ash'?boss.age:0
  const spread=easeExit(ash/1.48),step=Math.sin(stride),bob=2*Math.cos(stride*2)
  const lean=recoil*13,top=-80+bob+recoil*5,black='#090818',shell='#302743'
+ const curl=guardPose()
  const nests=[]
  function oval(x,y,w,h,color,a=0){
   g.fillStyle=color;g.beginPath();g.ellipse(x,y,w,h,a,0,Math.PI*2);g.fill()
@@ -21,7 +22,8 @@ function swarmBody(g,stride,recoil){
   for(let j=0;j<4;j++)nests.push([x+(u-x)*j/4,y+(v-y)*j/4,r])
  }
  g.save()
- g.globalAlpha=1-easeExit(ash/.53)
+ g.globalAlpha=(1-easeExit(ash/.53))*(1-curl)
+ g.translate(0,-33*curl);g.scale(1-.6*curl,1-.6*curl)
  for(const s of [-1,1]){
   const foot=14*s+step*9*s,lift=Math.max(0,s*Math.cos(stride))*7
   const knee=foot*.86-9,ky=-26-lift
@@ -53,11 +55,22 @@ function swarmBody(g,stride,recoil){
  plate('#e3feff',-15,20,-6,22,-8,29,-17,26)
  plate('#237899',-15,21,-12,22,-13,25,-16,24)
  g.restore();g.restore()
+ if(curl){
+  g.save();g.globalAlpha=curl
+  oval(0,-32,32,31,black);oval(-4,-37,26,22,shell)
+  for(let j=0;j<3;j++){
+   g.strokeStyle=j===1?'#ffc230':'#906120';g.lineWidth=1.4
+   g.beginPath();g.ellipse(0,-32,33,10,t*3+j*2,0,Math.PI*1.4);g.stroke()
+  }
+  g.restore()
+ }
  for(let i=0;i<205;i++){
   const [a,b,r]=nests[i%nests.length],angle=i*17.73+t*(i%2?2:-2)
   const fly=i%8===0?9+7*Math.sin(i+t*5):0
   const d=r*(.3+(i*71%83)/99)+fly+recoil*(i%4?i%13:39)+spread*(29+i%54)
-  const u=a+Math.cos(angle)*d,v=b+Math.sin(angle)*d-spread*65
+  const orbit=t*(2+i%4)+i*2.4,radius=Math.sqrt(i/205)*33+2*Math.sin(9*t+i)
+  const u=(a+Math.cos(angle)*d)*(1-curl)+curl*radius*Math.cos(orbit)
+  const v=(b+Math.sin(angle)*d-spread*65)*(1-curl)+curl*(-33+radius*Math.sin(orbit))
   const k=(1-easeExit((ash-.55-i%9*.06)/.65))*(1.3+i%4*.31)
   if(!k)continue
   if(fly||ash||recoil>.3){
@@ -69,7 +82,7 @@ function swarmBody(g,stride,recoil){
   oval(u-.6,v-.53,k*.88,k*.37,i%5?'#4f415c':'#ec9f19',angle)
   if(i%3===0)oval(u-k*.7,v,.55,.55,'#fff177')
  }
- g.save();g.globalAlpha=1-easeExit(ash/.69)
+ g.save();g.globalAlpha=(1-curl)*(1-easeExit(ash/.69));g.translate(0,57*curl)
  g.translate(lean-10,top-11);g.rotate(.09-recoil*.43)
  oval(0,0,18,18,black)
  plate(shell,-16,-7,-11,-16,1,-19,14,-13,17,-6,9,-10,0,-6,-6,-12)

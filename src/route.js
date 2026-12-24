@@ -58,6 +58,7 @@ function drawSubject(g,stride,recoil,mutant){
  const light=ice?'#d4ffff':'#fff085',mid=ice?'#54ddff':'#ff7a17',dark=ice?'#2574bc':'#b32112'
  const glaze=bossLight(g,-6,-49,32,ice?'#bafaff':'#ffa12c',ice?'#408acb':'#c13923',ice?'#163b79':'#66182c')
  const coat=ice?'#283d63':'#282338',trim=ice?'#567a9e':'#695169'
+ const curl=mutant?guardPose():0
  const fatal=mutant&&finishing()
  const brace=fatal?easeExit(koTime/.27):0
  const swing=Math.sin(stride),bob=swing*swing*2,breath=Math.sin((finishing()?koTime:time)*4)
@@ -77,8 +78,8 @@ function drawSubject(g,stride,recoil,mutant){
   }
  }
  for(const side of [1,-1]){
-  const f=side*(7+8*swing+brace*4),lift=Math.max(0,side*Math.cos(stride))*5*Math.abs(swing),k=f*.55-4-6*recoil
-  limb(side>0?'#202237':'#374469',10,side*4,-26-bob,k,-16-lift,f,-5-lift)
+  const f=side*(7+8*swing+brace*4+5*curl),lift=Math.max(0,side*Math.cos(stride))*5*Math.abs(swing),k=f*.55-4-6*recoil-7*curl
+  limb(side>0?'#202237':'#374469',10,side*4,-26-bob+10*curl,k,-16-lift,f,-5-lift)
   line('#62759a',1.5,k-3,-17-lift,f-3,-7-lift)
   line('#12172f',1.6,k-3,-13-lift,k+3,-15-lift,k+4,-18-lift)
   line('#586888',1.3,k-3,-18-lift,k+1,-17-lift)
@@ -89,7 +90,7 @@ function drawSubject(g,stride,recoil,mutant){
   line('#c39a87',1.2,-11,-2,4,-2);line('#997779',.8,-5,-7,-2,-6)
   g.restore()
  }
- g.translate(0,-25);g.rotate(recoil*.32);g.translate(3*recoil,25-bob+breath*.7+4*recoil)
+ g.translate(5*curl,-25+11*curl);g.rotate(recoil*.32-.32*curl);g.translate(3*recoil,25-bob+breath*.7+4*recoil)
  function fist(x,y){
   g.save();g.translate(x,y)
   if(mutant&&ice){
@@ -116,8 +117,8 @@ function drawSubject(g,stride,recoil,mutant){
   g.restore()
  }
  const arm=mutant?(ice?dark:'#8e2530'):ice?coat:skin
- const farX=-22+brace*12+recoil*7,farY=-39+swing*4+brace*8-6*recoil
- limb(arm,10,-8,-43,-17,-32,farX,farY)
+ const farX=-22+brace*12+recoil*7-3*curl,farY=-39+swing*4+brace*8-6*recoil-13*curl
+ limb(arm,10,-8,-43,-17-6*curl,-32-3*curl,farX,farY)
  fist(farX,farY)
  path(mutant?glaze:coat,'M-14 -46 Q-10 -56 7 -52 Q20 -51 15 -37 L12 -22 L-10 -22 Z',2)
  if(mutant){
@@ -138,7 +139,7 @@ function drawSubject(g,stride,recoil,mutant){
   line('#ffc039',2.2,-11,-48,-5,-40,7,-49)
   for(let k=-2;k<=2;k++)oval('#fff0bc',-4+k*3,-40-Math.abs(k)*2,.7,.8,0)
  }
- g.save();g.translate(-5,-58+breath*.5);g.rotate(.21*recoil)
+ g.save();g.translate(-5+2*curl,-58+breath*.5+6*curl);g.rotate(.21*recoil-.43*curl)
  if(mutant&&!ice){
   path('#952031','M-15 -3 L-10 -12 L1 -12 L16 -22 L11 -9 L21 -10 L12 0 L9 10 L-10 13 L-23 9 L-20 5 L-25 3 L-23 -3 Z',2)
   path('#fa6030','M-23 -2 L-14 -4 L-9 -10 L1 -8 L-1 -4 L-13 2 L-23 2 Z',0)
@@ -205,10 +206,10 @@ function drawSubject(g,stride,recoil,mutant){
  const hit=finishingNow&&ice?easeExit((koTime-1.06)/.22)*(1-easeExit((koTime-1.46)/.42)):0
  const wind=finishingNow&&ice?easeExit((koTime-.53)/.48)*(1-hit):0
  const reach=finishingNow&&!ice?danGrip(koTime):0
- const fx=-7-4*swing+22*wind-26*hit-26*reach+7*recoil,fy=-34+3*swing+6*wind-5*hit-10*reach-6*recoil
+ const fx=-7-4*swing+22*wind-26*hit-26*reach+7*recoil-(ice?8:13)*curl,fy=-34+3*swing+6*wind-5*hit-10*reach-6*recoil-19*curl
  // Rotate the shoulder into the strike. Bend the elbow below the wrist
  // using the projected lengths of the upper arm and forearm.
- const extension=hit+reach,sx=10-extension*7,sy=-44+wind*3
+ const extension=hit+reach,sx=10-extension*7-5*curl,sy=-44+wind*3+2*curl
  const dx=fx-sx,dy=fy-sy,d=Math.hypot(dx,dy)
  const bend=Math.sqrt(Math.max(0,(14+extension*4.3)**2-d*d/4))
  const elbow=(sx+fx)*.5+dy/d*bend,ey=(sy+fy)*.5-dx/d*bend
