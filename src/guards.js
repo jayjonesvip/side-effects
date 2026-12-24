@@ -81,21 +81,17 @@ function hunterPose(){
 function hunterTravel(dt,v){
  const h=hunterGuard
  if(!h)return dt*v
- if(h.phase==='approach'&&x>206)return Math.min(dt*v,x-206)
- if(cool>0||spentPower||approach)return 0
- if(h.phase==='approach'){
-  if(h.penalty)h.phase='step'
-  else holdHunter(h)
-  return 0
- }
  if(h.phase==='step'){
   const distance=Math.min(h.penalty,dt*v)
   h.penalty-=distance
-  if(h.penalty<=1e-8&&x-distance>81){
-   h.penalty=0
-   holdHunter(h)
-  }
+  if(h.penalty<=1e-8){h.penalty=0;h.phase='approach'}
   return distance
+ }
+ if(h.phase==='approach'&&x>206)return Math.min(dt*v,x-206)
+ if(cool>0||spentPower||approach)return 0
+ if(h.phase==='approach'){
+  holdHunter(h)
+  return 0
  }
  if(h.phase==='hold'){
   h.remaining-=dt
@@ -163,7 +159,7 @@ function drawShield(a,y,type,raised){
 // Short embedded samples also work in the offline build.
 const guardClips={}
 function loadGuardCues(){
- for(const [key,data] of Object.entries({block:'GUARD_AUDIO_block',open:'GUARD_AUDIO_open'})){
+ for(const [key,data] of Object.entries({block:'GUARD_AUDIO_block',open:'GUARD_AUDIO_open',scuff:'GUARD_AUDIO_scuff'})){
   const bytes=Uint8Array.from(atob(data),ch=>ch.charCodeAt(0))
   ac.decodeAudioData(bytes.buffer,clip=>{guardClips[key]=clip})
  }
@@ -172,7 +168,7 @@ function guardCue(key){
  if(!ac||!guardClips[key])return
  const source=ac.createBufferSource(),gain=ac.createGain()
  source.buffer=guardClips[key]
- gain.gain.value=key==='block'?.85:.42
+ gain.gain.value=key==='block'?.85:key==='scuff'?.53:.42
  source.connect(gain);gain.connect(ac.destination);source.start()
 }
 
@@ -187,7 +183,7 @@ const rhythms={
  chair:   {beats:[.35,.75,.35,.60], window:.40,fakes:[2,4]},
  goon:    {beats:[.55],             window:.50}
 }
-const earlyTap=.08,secondGuard=.35,counterDistance=14,fakeDuration=.18
+const earlyTap=.08,secondGuard=.35,counterDistance=20,fakeDuration=.18
 function rhythm(b){
  return rhythms[b.chair?'chair':b.goon?'goon':b.swarm?'swarm':b.rock?'rock':
   b.cryo?'cryo':b.inferno?'inferno':'brute']
@@ -201,8 +197,9 @@ function blocksTap(){
 }
 function beginCadence(b){
  b.windup=.12
- b.cadence='recovery'
- b.stepLeft=b.blocked?counterDistance:0
+ b.cadence=b.blocked?'step':'recovery'
+ b.counter=!!b.blocked
+ b.stepLeft=b.counter?counterDistance:0
  if(!b.blocked){
   const row=rhythm(b),damage=b.maxHp-b.hp
   const index=(damage-1)%row.beats.length
@@ -213,8 +210,7 @@ function beginCadence(b){
  if(!cool&&!spentPower)finishRecovery(b)
 }
 function finishRecovery(b){
- if(b.stepLeft)b.cadence='step'
- else if(b.beat)startGuard(b)
+ if(b.beat)startGuard(b,b.counter?blockedTuck:1)
  else openGuard(b)
 }
 const blockedTuck=.75,foldDuration=.08
@@ -231,7 +227,7 @@ function openGuard(b){
  guardCue('open')
 }
 // Carry fractional frames across boundaries so 30 and 60 Hz cover the
-// same ground. Only open windows and the 14px penalty move the boss.
+// same ground. Only open windows and the 20px penalty move the boss.
 function advanceCadence(b,dt){
  if(b.cadence==='recovery'){
   if(!cool&&!spentPower)finishRecovery(b)
@@ -241,9 +237,8 @@ function advanceCadence(b,dt){
   const distance=Math.min(b.stepLeft,dt*bossWalkSpeed)
   walkBoss(b,distance/bossWalkSpeed)
   b.stepLeft-=distance
-  if(b.stepLeft>1e-8||state!=='run')return
-  dt-=distance/bossWalkSpeed
-  startGuard(b,blockedTuck)
+  if(b.stepLeft<=1e-8){b.stepLeft=0;b.cadence='recovery'}
+  return
  }
  while(dt>1e-8&&state==='run'){
   const elapsed=Math.min(dt,b.remaining)
@@ -277,14 +272,14 @@ function guardPose(){
   const pose=boss.fake?tuck-.4*(1-easeExit(Math.abs(offset)*2/fakeDuration)):tuck
   return approach?.blocked?Math.max(blockedTuck,pose):pose
  }
- if(boss.stepLeft)return blockedTuck
+ if(boss.counter&&boss.cadence==='recovery'||boss.stepLeft)return blockedTuck
  if(guardUp())return 1
  return boss.beat?1-easeExit((boss.age+(approach?.age||0))/.14):0
 }
 // Hold the stance through the end of the step. Only the upper body
 // finishes folding when the repeated guard begins.
 function counterStance(){
- return boss&&!finishing()&&(boss.blocked||boss.stepLeft||
+ return boss&&!finishing()&&(boss.blocked||boss.stepLeft||boss.counter&&boss.cadence==='recovery'||
   boss.phase==='walk'&&boss.cadence==='guard'&&boss.foldFrom===blockedTuck&&boss.beat-boss.remaining<foldDuration)
 }
 // Advance the front foot, then the rear. Cancel body translation on
@@ -292,9 +287,12 @@ function counterStance(){
 function counterFoot(side,scale=1){
  if(!counterStance())return null
  if(boss.cadence!=='step')return {offset:0,lift:0}
- const progress=1-boss.stepLeft/counterDistance
+ return penaltyFoot(side,counterDistance,boss.stepLeft,scale)
+}
+function penaltyFoot(side,distance,left,scale=1){
+ const progress=1-left/distance
  const swing=Math.max(0,Math.min(1,2*progress-(side>0?1:0)))
- return {offset:counterDistance*(progress-easeExit(swing))/scale,lift:6*Math.sin(Math.PI*swing)}
+ return {offset:distance*(progress-easeExit(swing))/scale,lift:6*Math.sin(Math.PI*swing)}
 }
 function bossContact(b){
  return b.chair?chairmanContact:b.rock||b.inferno?98:88

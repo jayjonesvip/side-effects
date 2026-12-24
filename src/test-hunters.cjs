@@ -83,9 +83,20 @@ function simulate({stage,runs,fixed}){
    }else if(tapReady()){
     if(frames++>=delay*fps){press=true;frames=0}
    }else frames=0
+   const recoil=blockStumble,age=recoil?.age
+   if(recoil){
+    if(!rate&&!early)throw Error('Stumble on a clean hit')
+    if(attackAvailable()||meterCharge()!==0||cool!==rechargeDuration)throw Error('Stumble recharged early')
+    if(early){
+     const charges=uses
+     start();release()
+     if(blockStumble!==recoil||age!==recoil.age||uses!==charges||approach)throw Error('Tap changed stumble')
+    }
+   }
    const before=score,wasPickup=pickup,wasDown=downAge
    if(press){start();release()}
    update(1/fps)
+   if(recoil&&state==='run'&&!!blockStumble!==(age+1/fps<.35-1e-8))throw Error('Wrong stumble duration')
    if(score-before===2)coverage.doubles++
    if(score-before===1&&survivor)coverage.pairs++
    if(!wasPickup&&pickup)coverage.pickups++

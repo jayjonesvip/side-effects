@@ -6,7 +6,7 @@ const crossJoints=[[-1,1,-1,-8,42],[-4,2,-3,-13,41],[-7,3,-5,-19,39],
  [17,3,10,34,27],[17,3,10,34,27],[16,4,9,33,28],[14,5,8,29,32],[12,5,7,22,36],
  [10,5,6,14,39],[8,4,5,6,41],[6,3,4,0,42],[4,2,3,-4,42],[2,2,2,-6,42],[1,1,1,-7,42],[0,0,0,-8,42]]
 // Continuous walk poses from the original AniCraft character paths. One cycle = 12 phase units.
-function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0,alarm=0,shake=0,running=false,brace=0){
+function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0,alarm=0,shake=0,running=false,brace=0,guardStep=null){
 const ink='100f24',navy='262842',blue='49547b',gold='ffbd16',light='fff7dd',red='f22f42',wine='931838',skin='ffbc84',tan='bc5a41',metal='b4cde0',cyan='50faff'
 
 let ox=0,oy=0,grip
@@ -32,6 +32,9 @@ const joints=hero?{}:null
 const cross=hero&&crossJoints[frame-206],strike=cross||hero&&rakePoses[frame-150]
 const bow=hero&&frame>=40&&frame<48?(frame-39)/8:0
 const retch=hero&&frame>=143&&frame<150?(frame-142)/7:0
+// Frames 60–80 are an upright guard recoil, separate from the defeat fall.
+const shuffle=hero&&frame>=60&&frame<=80?(frame-60)/20:-1
+const flail=shuffle<0?0:Math.sin(Math.PI*(.08+.92*Math.sqrt(shuffle)))
 const stumble=hero&&frame>=362?frame-362:-1,drop=Math.min(1,Math.max(0,stumble/12))
 const hit=hero&&frame===14
 const hurt=recoil||fall||stumble>=0,ko=headOnly||fall>.67||kneel>.85||stumble>=12
@@ -50,6 +53,7 @@ if(coil){
 if(running){x+=8;y+=4-3*rise*rise}
 if(alarm)x-=4.5*alarm
 if(hit){x+=10;hip+=5;y+=2}
+if(flail){x-=6*flail;hip-=2*flail;y+=2*flail}
 if(bow){x+=7*bow;y+=15*bow}
 if(retch){x+=8*retch;y+=5*retch;hip-=3*retch}
 if(stumble>=0){
@@ -73,7 +77,7 @@ function path(fill,d,w=0){
  if(fitted&&headLayer){
   g.setTransform(1.6*scale,0,0,1.6*scale,ox*2*scale,(2*bodyY(oy+18)-28.8)*scale)
   if(detail){
-   g.translate(0,16);g.rotate(.58*bow+.36*kneel-.36*recoil-.33*fall+(stumble>=0?-.28+.45*drop:0));g.translate(0,-16)
+   g.translate(0,16);g.rotate(-.15*flail+.58*bow+.36*kneel-.36*recoil-.33*fall+(stumble>=0?-.28+.45*drop:0));g.translate(0,-16)
   }
  }else g.setTransform(2*scale,0,0,(fitted?2.212:2)*scale,ox*2*scale,bodyY(oy)*2*scale)
  g.fillStyle=color(fill);g.fill(p)
@@ -127,6 +131,12 @@ if(hero&&frame>=12&&!flex){
   if(stumble>11){foot+=11*(stumble-11)/6;knee+=3*(stumble-11)/6}
  }
 }
+if(shuffle>=0){
+ const phase=Math.min(1,Math.max(0,shuffle*2-(side>0?1:0)))
+ up=6*Math.sin(phase*Math.PI)
+ foot=40+side*(12-5*shuffle)-4*Math.sin(phase*Math.PI)
+ knee=hip+(foot-hip)*.53+4+up*.7;ky=55-up*.7
+}
 if(flex){
  knee+=flex*(side>0?7:4)
  ky+=flex*2.3
@@ -134,6 +144,12 @@ if(flex){
 if(brace){
  up*=1-brace;foot+=(40+side*10-foot)*brace
  knee+=(hip+side*7+10-knee)*brace;ky+=(56-ky)*brace
+}
+if(guardStep){
+ // The sprite faces left in world space, so reverse the local X offset.
+ const plant=penaltyFoot(-side,guardStep.distance,guardStep.penalty)
+ foot-=plant.offset;up=plant.lift
+ knee-=plant.offset*.55;ky-=up*.7
 }
 if(wind){up*=1-wind;foot+=(40+side*10-foot)*wind;knee+=(hip+side*6+5-knee)*wind;ky+=(57-ky)*wind}
 if(jab){knee+=jab*(side>0?6:2);foot+=side*4*jab;ky+=jab*2}
@@ -247,6 +263,10 @@ if(hero&&frame>=12&&!flex){
  }
  if(retch){ex-=8*retch;fy+=11*retch;fx-=(near?6:12)*retch}
  if(bow){ex+=bow*(near?-1:0);ey+=bow*(near?2:-1);fx+=bow*(near?10:2);fy+=bow*(near?4:15)}
+ if(flail){
+  ex+=(ax+side*10-ex)*flail;ey+=(ay+(near?5:2)-ey)*flail
+  fx+=(ax+side*(near?18:16)-fx)*flail;fy+=(ay+(near?1:-7)-fy)*flail
+ }
  if(stumble>=0){
   ex=ax+side*(9-6*drop);ey=ay+11
   fx=ex+side*5*(1-drop)+Math.sin(stumble)*3;fy=ey+10
