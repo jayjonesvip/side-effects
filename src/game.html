@@ -138,6 +138,7 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 <p>Cyan · Spend one S9 Revival to restart the current street, floor or boss fight. Three per run. Lose again with none left and Jack starts over at the hospital.</p>
 <p>Meridian sent the original three back with stronger doses. Kline got S9 Cryo. Russo got S9 Inferno. Heller got S9 Brute. They think they’re hunting Jack. Voss is testing Subject 04 against the first three.</p>
 <p>Wade Heller signed up for Meridian’s prison release program. They gave him a blue syringe.</p>
+<p>Dr. Elias Rusk heads Clinical Research. Ten techs stand between Jack and Rusk.</p>
 <p>Dr. Graham Holt runs the tissue lab. His own name is on the next consent form.</p></details>
 <small id="collection"></small><div id="shelf"></div>
 <div class="links"><a href="index.html">MAIN MENU</a><a href="story.html">COMIC</a></div>
@@ -822,7 +823,22 @@ function corridor(){
    }
   }
  })
+ if(containment()){
+  rect(0,0,240,134,'#140e32bf')
+  tiles(182,.78,u=>{
+   for(const y of [46,88,121]){
+    rect(u,y,182,9,'#0e0d22');rect(u,y+1,182,3,'#594872')
+    for(let j=0;j<4;j++)rect(u+j*46,y-1,5,11,'#322e4d')
+   }
+   for(const x of [u+9,u+99]){
+    rect(x,62,72,14,'#100f21');rect(x+4,65,64,3,'#fa405b');rect(x+4,70,64,2,'#ffb1bd')
+    streetGlow(x+36,68,59,27,'#ff2045',.32+.13*Math.sin(time*4))
+   }
+  })
+ }
  tiles(182,.78,labBay)
+ if(containment())wash(292,188,'#18102a','#5a456f','#302950','#170e31','#181634')
+ else
  wash(292,188,'#325575','#97c2d5','#82a6c2','#304561','#15243d')
  // Reflect the actual moving walls and fluorescent fixtures in the tile.
  c.save();c.translate(0,292);c.scale(1,-.59);c.globalAlpha=.35
@@ -832,7 +848,7 @@ function corridor(){
  }
  tiles(53,.78,u=>line(u,292,u+(u-120)*1.8,480,'#466b8355'))
  tiles(182,.78,(u,i)=>{
-  const col=labRooms[(i%6+6)%6][1]
+  const col=labRooms[bayRoom(i)][1]
   streetGlow(u+54,322,49,32,col,.23)
   for(let j=0;j<7;j++){
    const x=u+113+j*9

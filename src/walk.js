@@ -585,7 +585,10 @@ if(staff===1||staff===3){
  path('d3155b','M3 14 L10 13 L7 16 Z')
  path(gold,'M-7 12 L-4 12 L-5 17 L-7 16 Z',.5)
 }else{
-if(staff===2){
+if(palette?.rusk){
+ path('171526','M-10 14 Q-19 -3 -6 -5 Q9 -9 12 -1 Q13 4 6 3 Q-3 0 -5 13 Z',1.3)
+ path('504766','M-12 3 Q-9 -6 7 -3 Q-5 -2 -12 3 M-10 7 Q-8 0 0 0 Q-7 3 -10 7')
+}else if(staff===2){
  path('d7ebf8','M-9 12 Q-16 -5 -2 -4 L9 -6 L7 -3 L12 -4 Q11 3 5 3 L-3 2 L-5 12 Z',1.3)
  path('7292bc','M-9 5 Q-10 -1 2 -2 L-6 2 L-6 6 Z')
  path('d7ebf8','M-6 12 L3 16 L10 14 L9 19 L3 21 L-5 17 Z',1)

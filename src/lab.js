@@ -1,8 +1,38 @@
 // Each room owns a window, a numbered airlock and the lights reflected below it.
 const labRooms=[
  ['SERUM-9','#39e7ff'],['RESEARCH','#65ffd1'],['COLD STORAGE','#ffa056'],
- ['DIAGNOSTICS','#6acbff'],['SUBJECT 04','#d492ff'],['QUARANTINE','#ff5764']
+ ['DIAGNOSTICS','#6acbff'],['SUBJECT 04','#d492ff'],['QUARANTINE','#ff5764'],
+ ['RECOVERY','#57ffe6'],['IMAGING','#6cdcff'],['CONTAINMENT','#ff4158']
+
 ]
+const containment=()=>!rampage&&labFloor===1
+function bayRoom(i){
+ const slot=(i%6+6)%6
+ return rampage?slot:(labFloor?[8,4,5,8,0,4]:[6,3,7,1,6,2])[slot]
+}
+function treatmentRoom(scan){
+ rect(0,5,90,54,'#427b92')
+ for(let j=0;j<10;j++)rect(j*10,5,2,53,'#699bad')
+ if(scan){
+  for(const [r,color] of [[26,labSteel],[24,labIce],[19,'#8caec9'],[16,cyan],[14,labDark]])disc(61,33,r,color)
+  rect(46,31,30,1,'#ff5d69')
+ }else{
+  ribbon(labIce,2,70,57,70,10,82,10)
+  rect(76,11,7,13,labIce);rect(77,15,5,8,'#fd4163')
+  ribbon('#dbfaff',1,79,24,79,34,72,38,49,39)
+  labStatus(55,12,'#7affee')
+ }
+ labMonitor(6,11,26,15,'#6affbc')
+ for(const x of [20,54]){
+  rect(x,46,4,13,labSteel);disc(x+2,59,4,labDark);disc(x+2,59,2,labIce)
+ }
+ rect(8,43,60,6,labDark);rect(10,44,56,2,labIce)
+ shape(labIce,10,42,11,35,25,32,33,42)
+ blob(22,34,6,5,'#c88470');blob(19,33,4,5,labDark)
+ shape('#8bedee',21,39,33,32,43,34,65,39,66,44,26,44)
+ shape('#41aab9',28,43,36,35,34,41,54,39,62,44)
+ ribbon(labIce,2,26,44,26,39,56,39,56,44)
+}
 const labSteel='#345273',labDark='#0a1a31',labIce='#ddfcff'
 function labStatus(x,y,color,w=8){
  rect(x-1,y-1,w+2,4,labDark);rect(x,y,w,2,color)
@@ -92,6 +122,8 @@ function labInterior(room,col){
  rect(0,59,90,10,'#386379')
  rect(6,2,78,2,labIce)
  streetGlow(45,5,55,24,col,.28)
+ if(room===6||room===7)return treatmentRoom(room===7)
+ if(room===8){labTank(22,col,false);labTank(68,'#b76cff',true);return}
  if(room===0||room===4){
   labTank(room?57:31,col,room===4)
   const x=room?4:56
@@ -142,8 +174,8 @@ function labInterior(room,col){
 
 function labBay(a,i){
  if(a+182<0||a>240)return
- const room=(i%6+6)%6,[title,col]=labRooms[room]
- const alert=room===5||(!rampage&&score>=officeThreshold-5)
+ const room=bayRoom(i),[title,col]=labRooms[room]
+ const alert=room===5||containment()
  const lamp=alert?'#ff364b':col
  const pulse=alert?.45+.45*Math.sin(time*4):.4
  c.save();c.translate(a,0)
@@ -211,6 +243,23 @@ function labBay(a,i){
  rect(0,286,182,6,labDark);rect(0,287,182,1,'#b7dcf0')
  for(let x of [8,110]){
   rect(x,289,42,1,lamp);streetGlow(x+22,290,36,6,lamp,.53)
+ }
+ if(containment()){
+  // Keep the light from the tanks visible through the observation glass.
+  c.save();c.beginPath();c.rect(0,134,182,158);c.rect(8,172,90,68);c.clip('evenodd')
+  rect(0,134,182,158,'#160c33a6');c.restore()
+  for(const y of [143,256,279]){
+   rect(0,y,103,5,labDark);rect(0,y,103,1,'#876689')
+  }
+  for(const y of [183,265]){
+   rect(111,y,64,6,labDark)
+   for(let k=112;k<170;k+=8)shape('#ffab39',k,y+5,k+4,y,k+8,y,k+4,y+5)
+  }
+  for(const x of [109,174])rect(x,192,1,68,'#ff6074')
+  labStatus(129,159,lamp,28)
+  streetGlow(143,160,52,29,lamp,pulse)
+  hudLabel(title,43,161,8,labIce,66)
+  streetGlow(52,206,50,42,col,.33)
  }
  if(alert)streetGlow(143,168,78,110,lamp,pulse*.41)
  sceneLights.push([a+54,col,64,.26],[a+143,alert?lamp:'#c2faff',63,alert?.52*pulse:.3])

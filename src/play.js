@@ -1858,9 +1858,9 @@ function oddsPanel(){
   label('Green: 1 charged hit. Orange: 2.',120,167,10)
   label('Green resets the floor. Orange retries the fight.',120,193,9)
  }else if(inside){
-  hudLabel('MERIDIAN HQ',120,119,18,cyan,190)
-  label('Black coats take two hits. Watch for feints.',120,144,9)
-  label('Defeat '+officeThreshold+' Lab Techs to face Bedrock.',120,177,10)
+  hudLabel(currentLab().name,120,119,18,cyan,190)
+  label(labFloor?'Black coats take two hits. Watch for feints.':'Clear the clinic to reach Tissue Engineering.',120,144,9)
+  label('Defeat '+labGoal+' Lab Techs to face '+currentLab().boss+'.',120,177,10)
   label('Retry here with zero Lab Tech KOs.',120,194,10)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),81,'ENEMY','CHANCE',false)
@@ -2168,6 +2168,7 @@ function planOpponent(){
  tactic='';tell=0
  if(rampage||executiveFloor||score>=stageGoal())return
  if(inside){
+  if(!labFloor)return
   const roll=Math.random()
   if(roll<.10){
    tactic='elite'
@@ -2321,8 +2322,15 @@ function drawGuardHit(){
   rect(-2,-2,5,4,guardHit.elite?red:'#6d8da6');rect(-2,-2,5,1,white);c.restore()
  }
 }
-const hqThreshold=15,officeThreshold=25,arrivalLength=3.8
+const hqThreshold=15,labGoal=10,arrivalLength=3.8
 // ROUTE_SOURCE
+// SWARM_SOURCE
+let labFloor=0
+const labFloors=[
+ {name:'CLINICAL RESEARCH',boss:'The Swarm',key:'clinicalBest'},
+ {name:'TISSUE ENGINEERING',boss:'Bedrock',key:'tissueBest'}
+]
+const currentLab=()=>labFloors[labFloor]
 const goonCount=15
 let executiveFloor=false,goonDown=false
 const goonPace=()=>76+27*score/(goonCount-1)
@@ -2338,7 +2346,7 @@ function nextGoon(){
  }
 }
 const stageName=()=>executiveFloor?'EXECUTIVE SECURITY':inside?'LAB TECHS':'BOUNTY HUNTERS'
-const stageGoal=()=>executiveFloor?goonCount:inside?officeThreshold:hqThreshold
+const stageGoal=()=>executiveFloor?goonCount:inside?labGoal:hqThreshold
 let inside=false,arrival=0,lastStaff=-1
 let boss=null
 function enterExecutiveFloor(){
@@ -2354,7 +2362,7 @@ const rampageGoonPace=()=>103+8*Math.floor((wave()-3)/4)
 function recordBest(){
  if(score<=best)return
  best=score
- try{localStorage[rampage?'rampageBest':executiveFloor?'goonBest':inside?'labTechBest':streetKey()]=best}catch{}
+ try{localStorage[rampage?'rampageBest':executiveFloor?'goonBest':inside?currentLab().key:streetKey()]=best}catch{}
 }
 function nextWave(){
  score++;recordBest()
@@ -2377,12 +2385,16 @@ function entranceStep(){
 }
 function meetBoss(savedLook){
  tactic='';tell=0
- const goon=rampage?wave()%4===3:executiveFloor,rock=inside&&!goon
+ const goon=rampage?wave()%4===3:executiveFloor,swarm=!rampage&&inside&&!goon&&!labFloor,rock=inside&&!goon&&!swarm
  const target=!rampage&&!inside?streets[street]:null
- const human=goon?0:rock?7:4,maxHp=goon?2:rock?4:target?.hp||3
+ const human=goon?0:inside?7:4,maxHp=goon?2:inside?4:target?.hp||3
  boss={phase:'intro',age:0,hp:maxHp,maxHp,rock,goon,human,stride:0,entry:{power,uses,scroll},
   name:goon?'Scales':rock?'Bedrock':'Boneback',glow:goon?'#ffab34':rock?'#e398ff':cyan,
-  body:goon?lizardBody:rock?rockBody:bruteBody,look:savedLook??(rock?look(7,0,0):pickHair(human))}
+  body:goon?lizardBody:rock?rockBody:bruteBody,look:savedLook??(inside?look(7,0,0):pickHair(human))}
+ if(swarm){
+  Object.assign(boss,{swarm,body:swarmBody,name:currentLab().boss,subject:'DR. ELIAS RUSK',formula:'S9 SWARM',glow:'#fff481',fluid:'#ffc600'})
+  boss.look.rusk=true
+ }
  if(target){
   Object.assign(boss,target)
   boss.dialogue=2.65
@@ -2406,6 +2418,7 @@ function bossPhase(phase){
   // The Chairman starts farther back after ranged hits. Keep his fists-only route beatable.
   if(b.chair)pace=power?110+damage*25:70+damage*7
   else if(b.goon)pace=(rampage?rampageGoonPace():goonPace())+damage*11
+  else if(b.swarm)pace=59+damage*7
   else if(b.rock)pace=62+damage*8
   else if(b.cryo)pace=58+damage*9
   else if(b.inferno)pace=68+damage*9
@@ -2453,7 +2466,7 @@ function advanceBoss(dt){
  if(b.phase==='intro'){
   x=b.chair?chairmanStart:175+85*(1-easeExit(t/.86))
   if(crossed(1.38)){noiseBurst(4100,920,.35,.2);sound(290,1040,.42)}
-  if(crossed(1.9)){sound(76,32,.92,'sawtooth');noiseBurst(270,1400,.55,.26)}
+  if(crossed(1.9)){if(b.swarm)powerSound('SWARM');sound(76,32,.92,'sawtooth');noiseBurst(270,1400,.55,.26)}
   if(crossed(2.39)){noiseBurst(890,95,.6,.56);sound(120,30,.69,'triangle')}
   if(t>3.15)bossPhase('walk')
  }else if(b.phase==='strike'){
@@ -2485,7 +2498,7 @@ function advanceBoss(dt){
    if(rampage){nextWave();return}
    if(b.chair){finishEnding();return}
    if(b.goon)return nextGoon()
-   if(b.rock){
+   if(b.rock||b.swarm){
     boss=null;state='office';officeTime=0
     sound(310,620,.38,'sine')
     return
@@ -2973,6 +2986,7 @@ function drawBrute(a,stride,recoil,growth=1){
  c.save();c.translate(a,321);paintBrute(stride,recoil,growth);c.restore()
 }
 function ashCloud(t){
+ if(boss.swarm)return drawBrute(x,0,0)
  if(boss.cryo)return shatterFreddy(t)
  if(!boss.ash){
   const cell=document.createElement('canvas')
@@ -3003,7 +3017,7 @@ function ashCloud(t){
  c.restore()
 }
 function bossIntro(t){
- const {rock,glow,goon,chair}=boss,fluid=boss.fluid|| (chair?'#ff1988':goon?'#ff6500':rock?'#a300ff':'#006fff')
+ const {rock,glow,goon,chair,swarm}=boss,coat=rock||swarm,fluid=boss.fluid|| (chair?'#ff1988':goon?'#ff6500':rock?'#a300ff':'#006fff')
  const lift=easeExit((t-.86)/.52),dose=easeExit((t-1.38)/.47)
  const burst=easeExit((t-1.87)/.65)
  c.save()
@@ -3025,8 +3039,8 @@ function bossIntro(t){
    blob(hx+6,hy+4+lift,3,4,'#ffca61')
   }else if(lift>0){
    ribbon(ink,10,5,-45,4,-31,hx,hy)
-   ribbon(boss.cryo?'#384b70':boss.inferno?'#ce795d':rock?'#f4f9ff':goon?'#30334f':'#ff771a',7,5,-45,4,-31,hx,hy)
-   ribbon(rock||goon?'#707fa2':'#ffb645',1,6,-33,hx,hy-2)
+   ribbon(boss.cryo?'#384b70':boss.inferno?'#ce795d':coat?'#f4f9ff':goon?'#30334f':'#ff771a',7,5,-45,4,-31,hx,hy)
+   ribbon(coat||goon?'#707fa2':'#ffb645',1,6,-33,hx,hy-2)
   }
   c.save();c.translate(hx,hy);c.rotate(-.83+.66*lift)
   aura(0,0,18,fluid)
@@ -3043,7 +3057,7 @@ function bossIntro(t){
   const rise=easeExit((t-2.24)/.61)
   c.translate(x,321)
   if(chair)c.scale(.48+.52*rise,.45+.55*rise)
-  else c.scale(rock?.56+.44*rise:.72+.28*burst,rock?.4+.6*rise:.76+.24*burst)
+  else c.scale(coat?.56+.44*rise:.72+.28*burst,coat?.4+.6*rise:.76+.24*burst)
   paintBrute(0,0,burst)
  }
  c.restore()
@@ -3059,11 +3073,11 @@ function bossIntro(t){
   if(d>0)for(let i=0;i<26;i++){
    const dx=Math.cos(i*2.4),dy=Math.sin(i*2.4)
    let u=x+dx*(12+d*97),v=278+dy*(12+d*85)+90*d*d
-   const scrap=rock?'#ecfaff':goon||chair?(i%3?'#16152f':'#657099'):(i%3?'#ff7522':'#ffcb71')
+   const scrap=coat?'#ecfaff':goon||chair?(i%3?'#16152f':'#657099'):(i%3?'#ff7522':'#ffcb71')
    shape(scrap,u,v,u+dx*9,v+dy*7,u+4,v-4)
    if(!goon&&i%2){
     const tipX=u+dx*12,tipY=v+dy*12
-    shape(chair?fluid:rock?'#8427e5':'#145bcc',u-dy*3,v+dx*3,tipX,tipY,u+dy*3,v-dx*3)
+    shape(chair||swarm?fluid:rock?'#8427e5':'#145bcc',u-dy*3,v+dx*3,tipX,tipY,u+dy*3,v-dx*3)
     shape(glow,u,v,tipX,tipY,u+dy*3,v-dx*3)
    }
   }
@@ -3165,7 +3179,7 @@ function drawBossFight(step){
  else if(missTimer>0&&!held)sprite(206+Math.min(23,Math.floor((.5-missTimer)*48)),50,321)
  else heroForm(held?170+step:phase==='walk'?step:0,50)
  if((phase!=='intro'||t>2.48)&&phase!=='ash'){
-  const a=Math.round(Math.min(188,x)),y=boss.goon?197:boss.chair?168:boss.rock?139:boss.inferno||boss.cryo?184:211,w=92/boss.maxHp
+  const a=Math.round(Math.min(188,x)),y=boss.goon?197:boss.chair?168:boss.rock?139:boss.swarm?165:boss.inferno||boss.cryo?184:211,w=92/boss.maxHp
   rect(a-49,y,98,25,ink)
   hudLabel(boss.name.toUpperCase()+(boss.rage?' / RAGE':''),a,y+12,10,boss.rage?'#ff6262':white,90)
   for(let i=0;i<boss.maxHp;i++){
@@ -3184,10 +3198,13 @@ function labStaff(){
  }
  return palette
 }
-function beginMeridian(retry=false){
+function beginMeridian(retry=false,floor=retry?labFloor:0){
+ labFloor=floor;tactic='';tell=0;guardHit=null
+ if(retry)scroll=0
  boss=null;arrival=retry?0:.001;x=260;enemy=7;hair=labStaff()
  score=0;best=0
- try{best=Math.min(officeThreshold,Number(localStorage.labTechBest)||0)}catch{}
+ if(labFloor)planOpponent()
+ try{best=Math.min(labGoal,Number(localStorage[currentLab().key])||0)}catch{}
  if(!retry)sound(75,155,.8,'triangle')
 }
 function enterHQ(dt){
@@ -3553,6 +3570,10 @@ function fatalCues(t){
    noiseBurst(7500,2200,.65,.54)
    for(let i=0;i<6;i++)sound(1940+i*484,820+i*260,.26+i*.06,'sine')
   }
+ }else if(boss.swarm){
+  if(hit(.05))powerSound('SWARM')
+  if(hit(.52)||hit(.94))tear()
+  if(hit(2.1))slam()
  }else if(boss.rock){
   if(hit(.32)){sound(54,235,.6,'triangle');noiseBurst(230,950,.63,.2)}
   if(hit(1.14)){slam();sound(75,22,.8,'triangle')}
@@ -3592,6 +3613,7 @@ function defeatScene(){
  if(boss){
   if(boss.cryo||boss.inferno)return streetFatality(koTime)
   if(boss.chair)return windowKick(koTime)
+  if(boss.swarm)return swarmFatality(koTime)
   if(boss.rock)return rockCrush(koTime)
   if(boss.goon)return tailCut(koTime)
   return heartRip(koTime)
@@ -3904,7 +3926,7 @@ g.gain.value=.055;g.gain.exponentialRampToValueAtTime(.0001,t+d)
 a.connect(g);g.connect(ac.destination);a.start();a.stop(t+d)}
 function speed(){
  if(rampage)return Math.min(5,2.2+score*.035)
- if(inside)return Math.min(3.55,3.25+score*.01)
+ if(inside)return Math.min(3.55,3.25+(score+labFloor*labGoal)*.01)
  // Keep the opening pace, then ease the climb to 2.6x at Meridian.
  const total=street*hqThreshold+score
  return total<=20?1+total*.05:2+(total-20)*.024
@@ -3957,7 +3979,7 @@ function retryStage(){
  }
 }
 function newCampaign(){
- street=0
+ street=labFloor=0
  inside=executiveFloor=goonDown=false
  arrival=crossing=officeTime=0
  outcome=-1;lastShift=missedPower=spentPower='';downAge=-1
@@ -4221,7 +4243,10 @@ if(state==='office'){
  if(last<.94&&officeTime>=.94){
   sound(600,1120,.18,'sine');noiseBurst(700,2200,1.2,.15)
  }
- if(officeTime>=3.45)enterExecutiveFloor()
+ if(officeTime>=3.45){
+  if(labFloor)enterExecutiveFloor()
+  else{state='run';beginMeridian(true,1)}
+ }
  return
 }
 if(crossing>0){advanceCrossing(dt);return}
@@ -4331,7 +4356,7 @@ function revivalIcon(x,y,size){
 }
 function checkpointPanel(){
  const active=revivals>0,accent=active?cyan:red
- const location=boss?boss.name.toUpperCase():executiveFloor?'EXECUTIVE FLOOR':inside?'MERIDIAN LAB':streets[street].label
+ const location=boss?boss.name.toUpperCase():executiveFloor?'EXECUTIVE FLOOR':inside?currentLab().name:streets[street].label
  rect(0,0,240,480,'#09091b80')
  rect(12,57,216,157,ink);rect(12,57,216,3,accent)
  hudLabel(active?(boss?'DEAD':'KNOCKED OUT!'):'GAME OVER',120,95,28,white,194)
@@ -4650,10 +4675,13 @@ function officeScene(){
  rect(-3,138,138,152,'#14233c')
  rect(0,141,132,2,'#f3ca86')
  insignia(66,156,.72,gold)
- hudLabel('VOSS • OFFICE',66,181,16,white,116)
+ hudLabel(labFloor?'VOSS • OFFICE':'TISSUE ENG.',66,181,16,white,116)
  rect(6,187,120,103,'#b4875e')
  rect(9,190,114,100,'#201c34')
  c.save();c.beginPath();c.rect(11,192,110,98);c.clip()
+ if(!labFloor){
+  rect(10,192,112,98,'#1c1532');c.save();c.translate(16,198);c.scale(1.12,1.35);labTank(24,'#ff5674',false);labTank(65,'#bf83ff',true);c.restore()
+ }else{
  wash(192,98,'#352352','#cf637d','#ffce88')
  disc(77,232,16,'#ffeab2')
  for(let i=0;i<12;i++){
@@ -4663,6 +4691,7 @@ function officeScene(){
  }
  for(let u of [34,64,94])rect(u,190,3,96,'#281c35')
  rect(10,277,115,14,'#773946');rect(10,277,115,2,'#ffd899')
+ }
  for(let side of [-1,1]){
   const u=66+(side<0?-55:0)+side*55*open
   rect(u,192,55,98,'#232338');rect(u+3,195,49,91,'#393049')
@@ -4840,8 +4869,8 @@ else if(state==='run'&&executiveFloor&&!score&&(!boss||boss.phase==='intro')){
 }
 else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
  rect(13,57,214,37,ink);rect(13,57,3,37,gold)
- label(inside?'Defeat '+officeThreshold+' Lab Techs.':street?'Clear the street. Face '+streets[street].name+'.':'Candice is fighting for her life.',120,71,10)
- hudLabel(inside?'REACH VOSS’S OFFICE':'GET TO MERIDIAN HQ',120,87,12,gold,196)
+ label(inside?'Defeat '+labGoal+' Lab Techs.':street?'Clear the street. Face '+streets[street].name+'.':'Candice is fighting for her life.',120,71,10)
+ hudLabel(inside?currentLab().name:'GET TO MERIDIAN HQ',120,87,12,gold,196)
 }
 else if(state==='run'&&pickup<=0){
  const p=fin?kind:visiblePower()||'punch'
@@ -4888,8 +4917,8 @@ if(executiveFloor)hudLabel(boss?.chair?boss.hp+'/5 HP':boss?.goon?'2 HITS':'1 HI
 else{bolt(156,17,gold);hudLabel(speed().toFixed(1)+'×',178,27,12,white,39)}
 if(labHud){
  rect(89,10,52,25,ink)
- hudLabel('MERIDIAN',115,21,8,white,48)
- hudLabel('HQ',115,31,10,cyan,45)
+ hudLabel('FLOOR 0'+(labFloor+1),115,21,8,white,48)
+ hudLabel(labFloor?'TISSUE':'CLINIC',115,31,10,cyan,45)
 }
 }
 if(state==='paused'){for(let i=0;i<6;i++)rect(214+i,17+i,1,12-i*2,white)}
