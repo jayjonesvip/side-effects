@@ -27,6 +27,9 @@ h1{font:normal clamp(46px,5.6vw,82px)/1.04 Georgia;letter-spacing:-.045em}
 h1 em{color:#00696d}
 .eyebrow{color:#00666b;text-transform:uppercase;letter-spacing:.16em;font-size:12px;font-weight:bold;margin-bottom:17px}
 .hero p:last-child{margin-top:24px;max-width:min(46%,450px)}
+.trials{background:#005760;color:white;padding:20px 0;font-size:16px}
+.trials .wrap{display:flex;align-items:center;gap:28px}
+.trials strong{color:#a8f3e7;white-space:nowrap}
 section{padding-block:52px;scroll-margin-top:6px}
 h2{display:flex;align-items:center;gap:22px;font-size:clamp(32px,4vw,45px);letter-spacing:-.04em;line-height:1.15;color:#005760}
 h2:after{content:"";height:3px;background:#12737c;flex:1}
@@ -45,6 +48,8 @@ footer{padding:35px 0;font-size:14px}
 footer p{margin-top:22px;color:#a6c2cf;font-size:13px}
 .links a{font-weight:bold;color:#96eee3}
 @media(max-width:760px){
+ .trials .wrap{display:block}
+ .trials strong{display:block;margin-bottom:5px}
  header .row,footer .row{flex-direction:column;align-items:flex-start;gap:16px;padding-block:18px}
  nav,.links{width:100%;gap:8px;flex-wrap:wrap}
  nav a{font-size:14px}
@@ -90,6 +95,10 @@ footer p{margin-top:22px;color:#a6c2cf;font-size:13px}
 <path fill="#123d53" d="M0 390h42v-33h44v23h86v-24h74v-30h32v55h35v-91h51v40h60v44h125v-94h67v67h44v63H0Z"/>
 <g fill="none" stroke="#e8ffff" stroke-width="4"><path d="M0 368h351M75 397V300m205 98v-98M0 357q47-10 75-51 105 100 205 0 25 37 71 46"/><path stroke-width="2" d="M28 347v20m20-32v32m52-43v43m30-21v21m30-14v14m30-14v14m30-20v20m30-36v36m60-31v31"/></g>
 </svg></div>
+<aside class="trials" aria-label="Clinical trial recruitment"><div class="wrap">
+<strong>Now accepting applications</strong>
+<p>Morbigen is seeking adult volunteers for the next phase of the <a href="#research">Project Continuum</a> clinical trial. Dr. Elias Rusk’s team will screen applicants at our Cleveland research center.</p>
+</div></aside>
 <section class="wrap" id="leadership">
 <h2>Leadership</h2>
 <div class="people">
