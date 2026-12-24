@@ -34,18 +34,18 @@ function battleWear(){
 // WALK_SOURCE
 let heroStride=0,foeStride=3
 const walkStep=phase=>Math.floor(phase*4)%48/4
-function outfit(n,p,wear=battleWear()){
+function outfit(n,p,wear=battleWear(),running=false){
  const charging=n>=170&&n<206
  const flex=charging?Math.floor(16*charge+1e-8)/16:0
  const shake=flex===1?Math.round(2*Math.sin(time*64))*.28:0
- const key=[wear,p,n,flex,shake].join(':')
+ const key=[wear,p,n,flex,shake,running].join(':')
  if(outfits.has(key))return outfits.get(key)
  const cell=cellCanvas(artScale),ctx=cell.getContext('2d')
  const step=charging?(n-170)%12:n<12?n:0
  let tones={VENOM:[0x071b21,0x195444,0x92ce35,0xffee31],VOID:[0x090715,0x281950,0x8d44e6,0xdcbaff],SWARM:[0x0b0916,0x342633,0xe9a51b,0xffe672],MICRO:[0x29132e,0x721b48,0xff4376,0xffc558],METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
  // Recolor paths before rasterization, including antialiased edge pixels.
  const palette=tones?new Map([...hoodieTones].map(([k,v])=>[k,tones[v]])):null
- cell.joints=walkPose(ctx,-1,step,flex,palette,0,wear,null,charging?step:n,p,0,0,0,shake)
+ cell.joints=walkPose(ctx,-1,step,flex,palette,0,wear,null,charging?step:n,p,0,0,0,shake,running)
  if(p==='SHADOW'){
   ctx.globalCompositeOperation='source-atop'
   ctx.fillStyle='#040311f4';ctx.fillRect(0,0,cell.width,cell.height)
@@ -212,7 +212,7 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  c.scale(1,.18);c.beginPath();c.arc(0,0,25+10*Math.sin(time*13),0,7);c.strokeStyle=hue;c.lineWidth=4;c.stroke();c.restore()
  }
  c.save();c.imageSmoothingEnabled=true
- let img=outfit(frame,p,portrait?0:battleWear())
+ let img=outfit(frame,p,portrait?0:battleWear(),!!approach&&!portrait)
  if(flex){
   hx=img.joints.eye[0]-4
   hy=img.joints.eye[1]-9
@@ -1865,7 +1865,7 @@ function oddsPanel(){
   label('Retry here with zero Lab Tech KOs.',120,194,10)
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),81,'ENEMY','CHANCE',false)
-  label('Strike when the button glows white.',120,188,9,gold)
+  label('Tap to close the gap. Time your boss hits.',120,188,9,gold)
   label('Vests block one punch. Powers bypass them.',120,201,9)
   hudLabel(streets[street].label+'   /   15 KOs   /   '+streets[street].name.toUpperCase(),120,215,10,white,202)
  }
@@ -2142,7 +2142,7 @@ function pickStreetTactic(index,kos){
 }
 const hunterTips={
  armor:'ARMOR  •  2 punches or 1 power',
- fake:'FAKE-OUT  •  Tap on the glow',
+ fake:'FAKE-OUT  •  Wait for the white glow',
  guardBreak:'GUARD BROKEN  •  Tap again on the glow'
 }
 let hunterTip='',hunterTipUntil=0
@@ -3671,10 +3671,12 @@ function completeLesson(){
 }
 function drawCoach(ready){
  let title='TAP TO ATTACK',detail='Wait for the white glow',accent=cyan
- if(lessonSuccess>0){
+ if(approach){
+  title='CLOSING IN!';detail='Jack runs into striking distance'
+ }else if(lessonSuccess>0){
   title='NICE HIT!';detail='The button recharges on its own';accent=gold
  }else if(ready){
-  title='TAP NOW!';detail='The glow means you’re in range';accent='#80ffad'
+  title='TAP NOW!';detail='Jack closes the gap for you';accent='#80ffad'
  }else if(missLeft>0){
   title=missText;detail='Wait for the glow, then tap';accent='#ff8673'
  }
@@ -3963,6 +3965,7 @@ function retryBoss(){
  else meetBoss(look)
 }
 function retryStage(){
+ approach=null;followOffset=0
  hunterTip=''
  tactic='';tell=0;guardHit=null
  heroStride=0;foeStride=3
@@ -4012,7 +4015,7 @@ if(state==='run'){
  }
  if(hunterTip==='guardBreak')hunterTip=''
  if(training())missLeft=0
- tapAttack()
+ engage()
  return
 }
 if(state!=='ready'&&state!=='dead')return
@@ -4058,25 +4061,91 @@ if(state==='dead'){
 state='run';syncAmbience()
 }
 function attackAvailable(){
- if(cool>0||crossing||(!inside&&!boss&&exitTime!==null&&exitTime<exitDuration))return false
+ if(approach||(!boss&&x>240)||cool>0||crossing||(!inside&&!boss&&exitTime!==null&&exitTime<exitDuration))return false
  return state==='run'&&!starting&&!arrival&&!fin&&!pickup&&!guardHit&&!spentPower&&(!unstable||uses>0)&&
   (!boss||boss.phase==='walk')
 }
-const rechargeTimes={fist:.65,short:.60,mid:.75,long:.90}
+const rechargeTimes={fist:.85,short:.80,mid:.90,long:1}
+const bossRechargeTimes={fist:.65,short:.60,mid:.75,long:.90}
+// First contact, in seconds from the start of each regular attack animation.
+function impactDelay(move){
+ switch(move){
+  case '':return contact
+  case 'SPEED':case 'LASER':return 0
+  case 'BOLT':return .08
+  case 'METAL':return .21
+  case 'CLAW':return .26
+  case 'ACID':return .27
+  case 'SHADOW':return .65
+  default:return .24
+ }
+}
 let rechargeDuration=rechargeTimes.fist
+// Offscreen spawns cannot be targeted. Bosses keep their original range check.
+let approach=null,followOffset=0,followStart=0,followAge=0
+function dodging(){
+ return !boss&&tactic==='fake'&&tell<=feintWarning&&range()<240
+}
 function tapReady(){
- return attackAvailable()&&x<=range()
+ return attackAvailable()&&(boss?x<=range():!dodging())
+}
+function engage(){
+ const reach=range()
+ if(boss||reach===240){tapAttack();return}
+ const dodge=dodging()
+ if(!dodge&&(power==='SPEED'||x<=reach)){tapAttack();return}
+ // A fake-out backs away once. Don't chase the backstep.
+ const target=dodge?147:!power?101:power==='CLAW'?116:140
+ if(x<=target||dodge&&tell){tapAttack(dodge);return}
+ const distance=x-target
+ approach={from:x,target,distance,dodge,age:0,duration:.15+.2*distance/139}
+ noiseBurst(560,2600,.13,.11)
+}
+function advanceApproach(dt){
+ const a=approach
+ a.age+=dt
+ const u=Math.min(1,a.age/a.duration),travel=a.distance*u*(1.4-.4*u)
+ const offset=Math.min(57,a.distance*.52)*travel/a.distance
+ const prev=x
+ x=a.from-travel
+ // Split the travel between Jack and the tracking camera.
+ scroll+=prev-x+followOffset-offset
+ followOffset=offset
+ advanceParticles(dt,dt>0?(prev-x)/(.61*dt):0)
+ heroStride=travel*12/64
+ foeStride=(foeStride+dt*13)%12
+ if(u>=1){
+  approach=null;heroStride=0;x=a.target
+  followStart=followOffset;followAge=0
+  tapAttack(a.dodge)
+ }
+}
+function drawApproach(){
+ const u=approach.age/approach.duration
+ const lift=power==='CLAW'?18*Math.sin(Math.PI*u):0
+ c.save();c.translate(0,-lift)
+ for(let i=0;i<7;i++){
+  const p=(u*2+i*.63)%1,y=271+i*6
+  ribbon(i%3?'#e2fcff9c':colors[power]||serumBlue,1,34-p*24,y+2,40-p*15,y)
+ }
+ heroForm(walkStep(heroStride),50)
+ c.restore()
+ for(let i=0;i<9;i++){
+  const k=(i*.72+u*2)%1
+  blob(38-k*41,319-k*(4+i%4*3),4-3*k,2-k,'#eee4ce88')
+ }
 }
 function release(){starting=false}
-function tapAttack(){
+function tapAttack(dodge=false){
  const reach=range()
- rechargeDuration=!power?rechargeTimes.fist:reach===240?rechargeTimes.long:reach===196?rechargeTimes.mid:rechargeTimes.short
+ const rates=boss?bossRechargeTimes:rechargeTimes
+ rechargeDuration=!power?rates.fist:reach===240?rates.long:reach===196?rates.mid:rates.short
  cool=rechargeDuration
  fx=.24;kind='miss';missedPower=''
-if(!power||x>range())sound(280,45,.15,'sawtooth')
+if(!power||dodge)sound(280,45,.15,'sawtooth')
 music?.duck()
-if(x>range()){
- showMiss('TOO EARLY')
+if(dodge||(boss&&x>reach)){
+ showMiss(dodge?'DODGED!':'TOO EARLY')
  if(!power){missTimer=.5;fx=0;noiseBurst(620,3500,.24,.18)}
  else{
   if(reach<240){missedPower=power;powerSound(power)}
@@ -4088,7 +4157,9 @@ missTimer=0
 missLeft=0
 if(training())completeLesson()
 if(boss){hitBoss();return}
-if(tactic==='elite'||(tactic==='armor'&&!power)){breakGuard();return}
+// The automatic run and windup don't consume recovery time.
+if(tactic==='elite'||(tactic==='armor'&&!power)){cool+=contact;breakGuard();return}
+cool+=impactDelay(power)
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch';score++
 if(kind==='MICRO')brownEnemy()
 if(kind==='VENOM')poisonEnemy()
@@ -4126,7 +4197,7 @@ let btn=document.querySelector('#attack')
 const cue=document.querySelector('#cue')
 let vialTint=0
 function drawChargeMeters(){
- const charge=1-Math.max(0,cool)/rechargeDuration
+ const charge=approach?0:Math.max(0,1-Math.max(0,cool)/rechargeDuration)
  const mix=(blue,red)=>Math.round(blue+(red-blue)*vialTint)
  const hue=(a=1)=>'rgba('+mix(44,255)+','+mix(187,45)+','+mix(255,66)+','+a+')'
  const pulse=charge>=1?.5+.5*Math.sin(time*7):0
@@ -4251,6 +4322,13 @@ if(!inside&&!boss&&state==='run'){
   const target=score+Math.max(0,Math.min(1,(spawn-x)/Math.max(64,spawn-range())))
   routeProgress+=Math.min(Math.max(0,target-routeProgress),dt*speed()*.62)
 }
+if(approach){advanceApproach(dt);return}
+if(followOffset>0){
+ // Hold the framing through contact, then settle as Jack recovers.
+ followAge+=dt
+ const next=followStart*(1-easeExit((followAge-.13)/.43))
+ scroll+=followOffset-next;followOffset=next
+}
 if(fin>0){
 let last=fin;fin=Math.max(0,fin-dt)
 if(kind==='punch')stepPunch(last)
@@ -4263,6 +4341,9 @@ if(jabTime)advanceJab(dt)
 const recovering=advancePowerDown(dt)
 if(unstable)unstableRewards()
 if(!recovering&&goonDown&&fin<=0&&fx<=0){nextGoon();return}
+// At the Rampage speed cap, a new target can cross the screen in one
+// laser cooldown. Keep it offstage through the brief beam or dash.
+const rampageRecovery=rampage&&!boss&&fx>0&&(kind==='LASER'||kind==='SPEED')
 let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?(executiveFloor?goonPace():35*speed()):0
 if(recovering){advanceParticles(dt,0);return}
 if(pickup>0){
@@ -4306,7 +4387,7 @@ if(Math.floor(heroStride/6)!==prevFoot)noiseBurst(380,140,.09,.1)
 scroll+=dt*v*.61+(kind==='SPEED'&&fx>0?dt*490:0)
 // Wait until the opponent approaches, after any KO, vial or recovery animation.
 if(tactic)showHunterTip(tactic)
-advanceHunter(dt,v)
+if(!rampageRecovery)advanceHunter(dt,v)
 if(training())x=Math.max(105,x)
 else if(x<=81)beginDefeat()}
 advanceParticles(dt,v)
@@ -4753,6 +4834,7 @@ for(let pool of pools){
  if(pool.id!==undefined)venomShoes(pool.x-scroll,pool.id,pool.palette)
  else acidPool(pool.x-scroll,time-pool.born)
 }
+c.save();c.translate(followOffset,0)
 let down=state==='defeat'||state==='dead'
 if(down)defeatScene()
 else if(boss)drawBossFight(step)
@@ -4780,7 +4862,8 @@ if(leaving){
  c.globalAlpha=.73+.27*u
  shadow(50)
 }
-if(downAge>=0)drawPowerDown()
+if(approach)drawApproach()
+else if(downAge>=0)drawPowerDown()
 else if(guardHit)drawGuardHit()
 else if(jabTime&&jabTime<.34)drawJab()
 else if(powerMiss())drawPowerMiss()
@@ -4805,7 +4888,7 @@ else if(fin&&kind==='MICRO')microwaveImpact(phase)
 else if(fin&&kind==='SWARM')swarmImpact(phase)
 else if(fin>0&&kind!=='VOID'&&kind!=='VENOM'&&kind!=='SHADOW'){if(kind==='CLAW')clawAttack();else if(kind==='ACID')acidAttack();else if(kind==='SPIKE')spikeImpact();else{elementAttack();remnants()}}
 if(fin&&!boxing&&kind!=='SWARM'&&kind!=='VOID'&&kind!=='VENOM'&&kind!=='SHADOW'){
- const impact=kind==='BOLT'?.08:kind==='METAL'?.21:kind==='ACID'?.27:.24
+ const impact=impactDelay(kind)
  impactWave(victim,280,colors[kind],phase-impact,kind==='METAL'?19:31)
  if(kind==='ICE')impactWave(victim,281,cyan,phase-.83,48)
 }
@@ -4826,6 +4909,7 @@ if(a.head){c.save();c.translate(a.x,a.y-7);c.rotate((2.8-a.life)*10);cropCell(en
 else if(a.gore&&a.y<323)line(a.x,a.y,a.x-a.vx*.045,a.y-a.vy*.045,a.color,s);else rect(a.x,a.y,a.y===323?s*2:s,a.y===323?2:s,a.color)}
 }
 
+c.restore()
 if(inside||boss?.goon)reflectFighters()
 if(pickup>1.15)vial()
 else if(pickup>0&&pickup<=.59)surge()

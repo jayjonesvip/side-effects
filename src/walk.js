@@ -6,7 +6,7 @@ const crossJoints=[[-1,1,-1,-8,42],[-4,2,-3,-13,41],[-7,3,-5,-19,39],
  [17,3,10,34,27],[17,3,10,34,27],[16,4,9,33,28],[14,5,8,29,32],[12,5,7,22,36],
  [10,5,6,14,39],[8,4,5,6,41],[6,3,4,0,42],[4,2,3,-4,42],[2,2,2,-6,42],[1,1,1,-7,42],[0,0,0,-8,42]]
 // Continuous walk poses from the original AniCraft character paths. One cycle = 12 phase units.
-function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0,alarm=0,shake=0){
+function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0,alarm=0,shake=0,running=false){
 const ink='100f24',navy='262842',blue='49547b',gold='ffbd16',light='fff7dd',red='f22f42',wine='931838',skin='ffbc84',tan='bc5a41',metal='b4cde0',cyan='50faff'
 
 let ox=0,oy=0,grip
@@ -47,6 +47,7 @@ if(coil){
  x+=(-10+shake)*coil
  y+=(5+1.5*rise*rise+.36*shake)*coil
 }
+if(running){x+=8;y+=4-3*rise*rise}
 if(alarm)x-=4.5*alarm
 if(hit){x+=10;hip+=5;y+=2}
 if(bow){x+=7*bow;y+=15*bow}
@@ -106,6 +107,12 @@ function leg(side){
  let up=4.5*lift*lift+fall*(side===1?10:3)
  let knee=hip+(foot-hip)*.52+2.6+up*.83+kneel*14+fall*4
  let ky=55-up*.64-.7*rise*rise+11*kneel
+ if(running){
+  foot=40+(foot-40)*1.85-4*lift
+  up=10*lift+2*rise*rise
+  knee=hip+(foot-hip)*.58+3+9*lift
+  ky=56-up*.72
+ }
 if(hero&&frame>=12&&!flex){
  const reach=strike?Math.abs(strike[2]):0
  foot=40+side*(12+reach);up=0
@@ -199,6 +206,11 @@ if(punk){ey-=1;fy=ey-6;fx+=1}
 
 if(bruiser){ax+=side*5;ex+=side*7;ey+=1;fy-=4;fx+=side*6}
 
+if(running){
+ const pump=-side*swing
+ ex=ax-4+pump*10;ey=ay+10-3*pump*pump
+ fx=ex+9;fy=ey-6-pump*5
+}
 if(hero&&frame>=12&&!flex){
  ex=ax+side*4;fx=ex+6;fy=ay-1
  if(hit){ex=near?x+15:x-9;ey=ay;fx=near?x+35:x-13;fy=ay-2}
