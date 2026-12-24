@@ -22,16 +22,23 @@ function swarmBody(g,stride,recoil){
   for(let j=0;j<4;j++)nests.push([x+(u-x)*j/4,y+(v-y)*j/4,r])
  }
  g.save()
- g.globalAlpha=(1-easeExit(ash/.53))*(1-curl)
- g.translate(0,-33*curl);g.scale(1-.6*curl,1-.6*curl)
+ function contract(){
+  g.globalAlpha=(1-easeExit(ash/.53))*(1-curl)
+  g.translate(0,-33*curl);g.scale(1-.6*curl,1-.6*curl)
+ }
+ const stepping=counterFoot(-1)
+ if(!stepping)contract()
  for(const s of [-1,1]){
-  const foot=14*s+step*9*s,lift=Math.max(0,s*Math.cos(stride))*7
+  const walk=counterFoot(s)
+  // The swarm contracts towards its core. Keep the stepping legs on the floor.
+  const foot=14*s+step*9*s+(walk?.offset??0),lift=walk?.lift??Math.max(0,s*Math.cos(stride))*7
   const knee=foot*.86-9,ky=-26-lift
   segment(10*s,-43+bob,knee,ky,10)
   segment(knee,ky,foot,-8-lift,7)
   oval(foot-4,-5-lift,13,5,black)
   plate('#765c48',foot-16,-3-lift,foot-7,-9-lift,foot-10,-4-lift)
  }
+ if(stepping)contract()
  segment(1,-46+bob,lean,top+9,18)
  segment(lean-18,top,lean+20,top+1,15)
  for(const s of [-1,1]){

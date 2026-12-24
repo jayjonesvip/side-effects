@@ -32,15 +32,35 @@ function simulate(){
   power=move;uses=move?4:0
   bossPhase('walk')
  }
+ function slowTaps(i){
+  // Seeded random phase and independent uniform +/-15% interval jitter.
+  let seed=20261222,wins=0
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)
+  for(let run=0;run<400;run++){
+   setup(i,'')
+   let next=random()*.5
+   for(let frame=0;state==='run'&&boss.hp&&frame<60*55;frame++){
+    if(frame/60>=next){
+     start();release()
+     next+=.5*(.85+.30*random())
+    }
+    update(1/60)
+   }
+   check(!boss.hp||state==='defeat',boss.name+' slow tap timeout')
+   if(!boss.hp)wins++
+  }
+  return wins
+ }
  function fight(i,fps,move,mode,at){
   setup(i,move)
   const tag=[boss.name,fps,move||'fist',mode,at].join(' ')
   let elapsed=0,skip=false,blocked=false,stepX=null,stepped=false
+  let folding=false,partial=false,lifted=0
   for(let frame=0;frame<fps*55;frame++){
    if(state!=='run'||!boss.hp){
     check(mode==='mash'?state==='defeat':!boss.hp,tag)
-    if(mode==='block')check(blocked&&stepped&&stepX===null,tag+' step')
-    if(mode==='miss')check(skip,tag+' miss')
+    if(mode==='block')check(blocked&&stepped&&stepX===null&&lifted===3,tag+' step')
+    if(mode==='miss')check(skip&&partial&&!folding,tag+' miss')
     return
    }
    const hit=boss.maxHp-boss.hp
@@ -60,11 +80,26 @@ function simulate(){
     else if(elapsed++>=.25*fps)press=true
    }
    if(press){start();release()}
+   const pose=guardPose()
+   if(blocked&&!stepped)check(pose>=.70,tag+' exposed after block '+pose)
+   if(folding){
+    if(pose>0&&pose<1)partial=true
+    if(pose===1){check(partial,tag+' instant tuck');folding=false}
+   }
+   if(cadence==='step'){
+    for(const side of [-1,1]){
+     const scale=boss.chair?chairmanScale:boss.cryo||boss.inferno?1.14:1
+     const foot=counterFoot(side,scale)
+     if(foot.lift>.01)lifted|=side<0?1:2
+     else check(Math.abs(x+foot.offset*scale-(stepX-(side<0&&boss.stepLeft<7?14:0)))<1e-6,tag+' sliding foot')
+    }
+   }
    const before=x
    update(1/fps)
    if(mode==='miss'&&hit===at&&cadence==='open'&&boss.phase==='walk'&&boss.cadence==='guard'){
     check(boss.beat===.35,tag+' repeat')
-    skip=true
+    check(pose<1&&guardPose()<1&&!tapReady()&&blocksTap(),tag+' fold start')
+    folding=true;skip=true
    }
    if(cadence==='guard'&&!approach&&boss.phase==='walk'&&boss.cadence==='guard')check(x===before,tag+' guard drift')
   }
@@ -91,6 +126,11 @@ function simulate(){
     fight(i,fps,move,'miss',hit);row.miss++
     fight(i,fps,move,'block',hit);row.block++
    }
+  }
+  if(i===0||i===5){
+   const wins=slowTaps(i)
+   check(wins<(i===0?40:100),row.boss+' slow tap wins '+wins+'/400')
+   row.slowWins=wins+'/400'
   }
   rows.push(row)
  }

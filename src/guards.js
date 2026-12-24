@@ -96,13 +96,13 @@ function guardCue(key){
 // One row per fight. Fake indices count clean hits, starting at one.
 // Loop the same pattern if a Rampage variant has more health.
 const rhythms={
- cryo:    {beats:[.45,.45],         window:.60},
+ cryo:    {beats:[.55,.55],         window:.60},
  inferno: {beats:[.35,.65,.35],     window:.54},
  brute:   {beats:[.60,.60,.30,.30], window:.50},
  swarm:   {beats:[.45,.55,.30],     window:.46,fakes:[2]},
  rock:    {beats:[.85,.35,.85],     window:.43,fakes:[3]},
  chair:   {beats:[.35,.75,.35,.60], window:.40,fakes:[2,4]},
- goon:    {beats:[.40],             window:.50}
+ goon:    {beats:[.55],             window:.50}
 }
 const earlyTap=.08,secondGuard=.35,counterDistance=14,fakeDuration=.18
 function rhythm(b){
@@ -110,6 +110,8 @@ function rhythm(b){
   b.cryo?'cryo':b.inferno?'inferno':'brute']
 }
 function previewBeat(){
+ // Keep the street rehearsal at its original duration.
+ if(!inside&&street===0)return .45
  return (inside?(labFloor?rhythms.rock:rhythms.swarm):rhythm(streets[street])).beats[0]
 }
 function guardUp(){
@@ -137,7 +139,9 @@ function finishRecovery(b){
  else if(b.beat)startGuard(b)
  else openGuard(b)
 }
-function startGuard(b){
+const blockedTuck=.75,foldDuration=.08
+function startGuard(b,from=1){
+ b.foldFrom=from
  b.cadence='guard'
  b.remaining=b.beat
  guardCue('block')
@@ -161,7 +165,7 @@ function advanceCadence(b,dt){
   b.stepLeft-=distance
   if(b.stepLeft>1e-8||state!=='run')return
   dt-=distance/bossWalkSpeed
-  startGuard(b)
+  startGuard(b,blockedTuck)
  }
  while(dt>1e-8&&state==='run'){
   const elapsed=Math.min(dt,b.remaining)
@@ -174,26 +178,45 @@ function advanceCadence(b,dt){
   if(b.remaining>1e-8||state!=='run')return
   if(b.cadence==='guard')openGuard(b)
   else{
+   const from=guardPose()
    b.beat=secondGuard
    b.fake=false
-   startGuard(b)
+   startGuard(b,from)
   }
  }
 }
 function guardPose(){
  if(!boss||finishing())return 0
  if(boss.phase==='strike'){
-  if(boss.blocked)return 1-easeExit((boss.age-contact)/.35)
+  if(boss.blocked)return boss.blockFrom+(blockedTuck-boss.blockFrom)*easeExit((boss.age-contact)/.16)
   return boss.hp>0?easeExit((boss.age-.36)/.30):0
  }
  if(boss.phase!=='walk')return 0
- if(boss.cadence==='guard'&&boss.fake){
+ if(boss.cadence==='guard'){
+  const fold=easeExit((boss.beat-boss.remaining)/foldDuration)
+  const tuck=boss.foldFrom+(1-boss.foldFrom)*fold
   const offset=boss.remaining-boss.beat/2
-  return .6+.4*easeExit(Math.abs(offset)*2/fakeDuration)
+  const pose=boss.fake?tuck-.4*(1-easeExit(Math.abs(offset)*2/fakeDuration)):tuck
+  return approach?.blocked?Math.max(blockedTuck,pose):pose
  }
- if(boss.cadence==='step'||boss.cadence==='recovery'&&boss.stepLeft)return 0
+ if(boss.stepLeft)return blockedTuck
  if(guardUp())return 1
  return boss.beat?1-easeExit((boss.age+(approach?.age||0))/.14):0
+}
+// Hold the stance through the end of the step. Only the upper body
+// finishes folding when the repeated guard begins.
+function counterStance(){
+ return boss&&!finishing()&&(boss.blocked||boss.stepLeft||
+  boss.phase==='walk'&&boss.cadence==='guard'&&boss.foldFrom===blockedTuck&&boss.beat-boss.remaining<foldDuration)
+}
+// Advance the front foot, then the rear. Cancel body translation on
+// the planted side, accounting for each character's horizontal scale.
+function counterFoot(side,scale=1){
+ if(!counterStance())return null
+ if(boss.cadence!=='step')return {offset:0,lift:0}
+ const progress=1-boss.stepLeft/counterDistance
+ const swing=Math.max(0,Math.min(1,2*progress-(side>0?1:0)))
+ return {offset:counterDistance*(progress-easeExit(swing))/scale,lift:6*Math.sin(Math.PI*swing)}
 }
 function bossContact(b){
  return b.chair?chairmanContact:b.rock||b.inferno?98:88

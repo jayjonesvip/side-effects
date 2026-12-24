@@ -79,7 +79,10 @@ function drawSubject(g,stride,recoil,mutant){
   }
  }
  for(const side of [1,-1]){
-  const f=side*(7+8*swing+brace*4+5*curl),lift=Math.max(0,side*Math.cos(stride))*5*Math.abs(swing),k=f*.55-4-6*recoil-7*curl
+  const step=counterFoot(side,1.14)
+  const f=side*(7+8*swing+brace*4+5*(step?1:curl))+(step?.offset??0)
+  const lift=step?.lift??Math.max(0,side*Math.cos(stride))*5*Math.abs(swing)
+  const k=f*.55-4-6*recoil-7*curl
   limb(side>0?'#202237':'#374469',10,side*4,-26-bob+10*curl,k,-16-lift,f,-5-lift)
   line('#62759a',1.5,k-3,-17-lift,f-3,-7-lift)
   line('#12172f',1.6,k-3,-13-lift,k+3,-15-lift,k+4,-18-lift)

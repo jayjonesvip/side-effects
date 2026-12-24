@@ -4703,7 +4703,10 @@ function drawSubject(g,stride,recoil,mutant){
   }
  }
  for(const side of [1,-1]){
-  const f=side*(7+8*swing+brace*4+5*curl),lift=Math.max(0,side*Math.cos(stride))*5*Math.abs(swing),k=f*.55-4-6*recoil-7*curl
+  const step=counterFoot(side,1.14)
+  const f=side*(7+8*swing+brace*4+5*(step?1:curl))+(step?.offset??0)
+  const lift=step?.lift??Math.max(0,side*Math.cos(stride))*5*Math.abs(swing)
+  const k=f*.55-4-6*recoil-7*curl
   limb(side>0?'#202237':'#374469',10,side*4,-26-bob+10*curl,k,-16-lift,f,-5-lift)
   line('#62759a',1.5,k-3,-17-lift,f-3,-7-lift)
   line('#12172f',1.6,k-3,-13-lift,k+3,-15-lift,k+4,-18-lift)
@@ -5383,13 +5386,13 @@ function guardCue(key){
 // One row per fight. Fake indices count clean hits, starting at one.
 // Loop the same pattern if a Rampage variant has more health.
 const rhythms={
- cryo:    {beats:[.45,.45],         window:.60},
+ cryo:    {beats:[.55,.55],         window:.60},
  inferno: {beats:[.35,.65,.35],     window:.54},
  brute:   {beats:[.60,.60,.30,.30], window:.50},
  swarm:   {beats:[.45,.55,.30],     window:.46,fakes:[2]},
  rock:    {beats:[.85,.35,.85],     window:.43,fakes:[3]},
  chair:   {beats:[.35,.75,.35,.60], window:.40,fakes:[2,4]},
- goon:    {beats:[.40],             window:.50}
+ goon:    {beats:[.55],             window:.50}
 }
 const earlyTap=.08,secondGuard=.35,counterDistance=14,fakeDuration=.18
 function rhythm(b){
@@ -5397,6 +5400,8 @@ function rhythm(b){
   b.cryo?'cryo':b.inferno?'inferno':'brute']
 }
 function previewBeat(){
+ // Keep the street rehearsal at its original duration.
+ if(!inside&&street===0)return .45
  return (inside?(labFloor?rhythms.rock:rhythms.swarm):rhythm(streets[street])).beats[0]
 }
 function guardUp(){
@@ -5424,7 +5429,9 @@ function finishRecovery(b){
  else if(b.beat)startGuard(b)
  else openGuard(b)
 }
-function startGuard(b){
+const blockedTuck=.75,foldDuration=.08
+function startGuard(b,from=1){
+ b.foldFrom=from
  b.cadence='guard'
  b.remaining=b.beat
  guardCue('block')
@@ -5448,7 +5455,7 @@ function advanceCadence(b,dt){
   b.stepLeft-=distance
   if(b.stepLeft>1e-8||state!=='run')return
   dt-=distance/bossWalkSpeed
-  startGuard(b)
+  startGuard(b,blockedTuck)
  }
  while(dt>1e-8&&state==='run'){
   const elapsed=Math.min(dt,b.remaining)
@@ -5461,26 +5468,45 @@ function advanceCadence(b,dt){
   if(b.remaining>1e-8||state!=='run')return
   if(b.cadence==='guard')openGuard(b)
   else{
+   const from=guardPose()
    b.beat=secondGuard
    b.fake=false
-   startGuard(b)
+   startGuard(b,from)
   }
  }
 }
 function guardPose(){
  if(!boss||finishing())return 0
  if(boss.phase==='strike'){
-  if(boss.blocked)return 1-easeExit((boss.age-contact)/.35)
+  if(boss.blocked)return boss.blockFrom+(blockedTuck-boss.blockFrom)*easeExit((boss.age-contact)/.16)
   return boss.hp>0?easeExit((boss.age-.36)/.30):0
  }
  if(boss.phase!=='walk')return 0
- if(boss.cadence==='guard'&&boss.fake){
+ if(boss.cadence==='guard'){
+  const fold=easeExit((boss.beat-boss.remaining)/foldDuration)
+  const tuck=boss.foldFrom+(1-boss.foldFrom)*fold
   const offset=boss.remaining-boss.beat/2
-  return .6+.4*easeExit(Math.abs(offset)*2/fakeDuration)
+  const pose=boss.fake?tuck-.4*(1-easeExit(Math.abs(offset)*2/fakeDuration)):tuck
+  return approach?.blocked?Math.max(blockedTuck,pose):pose
  }
- if(boss.cadence==='step'||boss.cadence==='recovery'&&boss.stepLeft)return 0
+ if(boss.stepLeft)return blockedTuck
  if(guardUp())return 1
  return boss.beat?1-easeExit((boss.age+(approach?.age||0))/.14):0
+}
+// Hold the stance through the end of the step. Only the upper body
+// finishes folding when the repeated guard begins.
+function counterStance(){
+ return boss&&!finishing()&&(boss.blocked||boss.stepLeft||
+  boss.phase==='walk'&&boss.cadence==='guard'&&boss.foldFrom===blockedTuck&&boss.beat-boss.remaining<foldDuration)
+}
+// Advance the front foot, then the rear. Cancel body translation on
+// the planted side, accounting for each character's horizontal scale.
+function counterFoot(side,scale=1){
+ if(!counterStance())return null
+ if(boss.cadence!=='step')return {offset:0,lift:0}
+ const progress=1-boss.stepLeft/counterDistance
+ const swing=Math.max(0,Math.min(1,2*progress-(side>0?1:0)))
+ return {offset:counterDistance*(progress-easeExit(swing))/scale,lift:6*Math.sin(Math.PI*swing)}
 }
 function bossContact(b){
  return b.chair?chairmanContact:b.rock||b.inferno?98:88
@@ -5510,16 +5536,23 @@ function swarmBody(g,stride,recoil){
   for(let j=0;j<4;j++)nests.push([x+(u-x)*j/4,y+(v-y)*j/4,r])
  }
  g.save()
- g.globalAlpha=(1-easeExit(ash/.53))*(1-curl)
- g.translate(0,-33*curl);g.scale(1-.6*curl,1-.6*curl)
+ function contract(){
+  g.globalAlpha=(1-easeExit(ash/.53))*(1-curl)
+  g.translate(0,-33*curl);g.scale(1-.6*curl,1-.6*curl)
+ }
+ const stepping=counterFoot(-1)
+ if(!stepping)contract()
  for(const s of [-1,1]){
-  const foot=14*s+step*9*s,lift=Math.max(0,s*Math.cos(stride))*7
+  const walk=counterFoot(s)
+  // The swarm contracts towards its core. Keep the stepping legs on the floor.
+  const foot=14*s+step*9*s+(walk?.offset??0),lift=walk?.lift??Math.max(0,s*Math.cos(stride))*7
   const knee=foot*.86-9,ky=-26-lift
   segment(10*s,-43+bob,knee,ky,10)
   segment(knee,ky,foot,-8-lift,7)
   oval(foot-4,-5-lift,13,5,black)
   plate('#765c48',foot-16,-3-lift,foot-7,-9-lift,foot-10,-4-lift)
  }
+ if(stepping)contract()
  segment(1,-46+bob,lean,top+9,18)
  segment(lean-18,top,lean+20,top+1,15)
  for(const s of [-1,1]){
@@ -5701,6 +5734,7 @@ function bossPhase(phase){
  }
 }
 function hitBoss(blocked){
+ if(blocked)boss.blockFrom=Math.max(blockedTuck,guardPose())
  boss.blocked=blocked
  if(blocked)boss.blockX=x+followOffset // Stay planted while Jack steps back.
  victim=x;boss.move=power||'punch'
@@ -5821,7 +5855,9 @@ function bruteBody(g,stride,recoil,growth=1){
  const swing=Math.sin(stride)
  for(const side of [-1,1]){
   g.save()
-  const dx=side*(12+swing*6+5*curl),dy=Math.max(0,-side*Math.cos(stride))*4*(1-curl)
+  const step=counterFoot(side)
+  const dx=side*(12+swing*6+5*(step?1:curl))+(step?.offset??0)
+  const dy=step?.lift??Math.max(0,-side*Math.cos(stride))*4*(1-curl)
   g.translate(dx,-dy)
   g.rotate(-dx*.022-.17*recoil)
   paint(side<0?'#251e43':denim,'M-8 -29 L9 -29 8 -19 4 -15 6 -6 -6 -4 -9 -15 -12 -18Z',3)
@@ -5940,7 +5976,9 @@ function gorillaBody(g,stride,recoil){
  // Bent hind legs, toes and torn pinstripe trousers.
  for(const side of [-1,1]){
   if(side===-1&&finishing()&&koTime>1.48&&koTime<2.21)continue
-  g.save();g.translate(13+side*(14+9*swing+6*curl),-Math.max(0,side*Math.cos(stride))*6*(1-curl))
+  const step=counterFoot(side,chairmanScale)
+  const lift=step?.lift??Math.max(0,side*Math.cos(stride))*6*(1-curl)
+  g.save();g.translate(13+side*(14+9*swing+6*(step?1:curl))+(step?.offset??0),-lift)
   const knee=-9-10*recoil-3*side*swing-14*curl
   fur(wine,`M-12 -55Q${knee-20} -37 ${knee} -26L-5 -11 -19 -5 -19 -1 9 -1 12 -33 19 -47Z`,4)
   fur(dark,`M${knee} -39l13 4 -9 2 8 2 -10 2Z`)
@@ -6053,7 +6091,9 @@ function lizardBody(g,stride,recoil,growth=1){
  }
  if(!finishing()&&curl<.5)tail()
  for(const side of [-1,1]){
-  const dx=side*(10+swing*9+4*curl),lift=Math.max(0,-side*Math.cos(stride))*6*(1-curl)
+  const step=counterFoot(side)
+  const dx=side*(10+swing*9+4*(step?1:curl))+(step?.offset??0)
+  const lift=step?.lift??Math.max(0,-side*Math.cos(stride))*6*(1-curl)
   g.save();g.translate(dx,-lift);g.rotate(-dx*.026-.19*recoil)
   paint(side<0?shade:rust,'M-7 -33L9 -32 7 -20 -2 -16 3 -9 0 -4 -6 -4 -10 -16 -13 -20Z',3)
   paint(fire,'M-11 -20L2 -27 -5 -17 -2 -10 -7 -15Z')
@@ -6198,7 +6238,9 @@ function rockBody(g,stride,recoil,growth=1){
  }
  g.save();g.lineJoin='round'
  for(const side of [-1,1]){
-  const foot=side*(17+8*swing+6*curl),rise=Math.max(0,-side*Math.cos(stride))*6*(1-curl)
+  const step=counterFoot(side)
+  const foot=side*(17+8*swing+6*(step?1:curl))+(step?.offset??0)
+  const rise=step?.lift??Math.max(0,-side*Math.cos(stride))*6*(1-curl)
   const p=side===1?stone:shade
   slab(side*13,-46+rise*.35+13*curl,14,18,-side*.34-.6*curl,p)
   slab(foot,-21-rise,12,16,-.09,p)
@@ -6460,7 +6502,8 @@ function drawBossFight(step){
   }
   // Plant the feet at the nearest half-step without replaying earlier strides.
   const planted=Math.round(stride/Math.PI)*Math.PI
-  drawBrute(x,stride+(planted-stride)*guardPose(),recoil*(jabTarget?.55:1))
+  const weight=counterStance()?1:guardPose()
+  drawBrute(x,stride+(planted-stride)*weight,recoil*(jabTarget?.55:1))
   if(boss.rage)c.restore()
  }
  if(approach)drawApproach()

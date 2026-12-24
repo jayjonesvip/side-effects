@@ -2401,6 +2401,7 @@ function bossPhase(phase){
  }
 }
 function hitBoss(blocked){
+ if(blocked)boss.blockFrom=Math.max(blockedTuck,guardPose())
  boss.blocked=blocked
  if(blocked)boss.blockX=x+followOffset // Stay planted while Jack steps back.
  victim=x;boss.move=power||'punch'
@@ -2521,7 +2522,9 @@ function bruteBody(g,stride,recoil,growth=1){
  const swing=Math.sin(stride)
  for(const side of [-1,1]){
   g.save()
-  const dx=side*(12+swing*6+5*curl),dy=Math.max(0,-side*Math.cos(stride))*4*(1-curl)
+  const step=counterFoot(side)
+  const dx=side*(12+swing*6+5*(step?1:curl))+(step?.offset??0)
+  const dy=step?.lift??Math.max(0,-side*Math.cos(stride))*4*(1-curl)
   g.translate(dx,-dy)
   g.rotate(-dx*.022-.17*recoil)
   paint(side<0?'#251e43':denim,'M-8 -29 L9 -29 8 -19 4 -15 6 -6 -6 -4 -9 -15 -12 -18Z',3)
@@ -2640,7 +2643,9 @@ function gorillaBody(g,stride,recoil){
  // Bent hind legs, toes and torn pinstripe trousers.
  for(const side of [-1,1]){
   if(side===-1&&finishing()&&koTime>1.48&&koTime<2.21)continue
-  g.save();g.translate(13+side*(14+9*swing+6*curl),-Math.max(0,side*Math.cos(stride))*6*(1-curl))
+  const step=counterFoot(side,chairmanScale)
+  const lift=step?.lift??Math.max(0,side*Math.cos(stride))*6*(1-curl)
+  g.save();g.translate(13+side*(14+9*swing+6*(step?1:curl))+(step?.offset??0),-lift)
   const knee=-9-10*recoil-3*side*swing-14*curl
   fur(wine,`M-12 -55Q${knee-20} -37 ${knee} -26L-5 -11 -19 -5 -19 -1 9 -1 12 -33 19 -47Z`,4)
   fur(dark,`M${knee} -39l13 4 -9 2 8 2 -10 2Z`)
@@ -2753,7 +2758,9 @@ function lizardBody(g,stride,recoil,growth=1){
  }
  if(!finishing()&&curl<.5)tail()
  for(const side of [-1,1]){
-  const dx=side*(10+swing*9+4*curl),lift=Math.max(0,-side*Math.cos(stride))*6*(1-curl)
+  const step=counterFoot(side)
+  const dx=side*(10+swing*9+4*(step?1:curl))+(step?.offset??0)
+  const lift=step?.lift??Math.max(0,-side*Math.cos(stride))*6*(1-curl)
   g.save();g.translate(dx,-lift);g.rotate(-dx*.026-.19*recoil)
   paint(side<0?shade:rust,'M-7 -33L9 -32 7 -20 -2 -16 3 -9 0 -4 -6 -4 -10 -16 -13 -20Z',3)
   paint(fire,'M-11 -20L2 -27 -5 -17 -2 -10 -7 -15Z')
@@ -2898,7 +2905,9 @@ function rockBody(g,stride,recoil,growth=1){
  }
  g.save();g.lineJoin='round'
  for(const side of [-1,1]){
-  const foot=side*(17+8*swing+6*curl),rise=Math.max(0,-side*Math.cos(stride))*6*(1-curl)
+  const step=counterFoot(side)
+  const foot=side*(17+8*swing+6*(step?1:curl))+(step?.offset??0)
+  const rise=step?.lift??Math.max(0,-side*Math.cos(stride))*6*(1-curl)
   const p=side===1?stone:shade
   slab(side*13,-46+rise*.35+13*curl,14,18,-side*.34-.6*curl,p)
   slab(foot,-21-rise,12,16,-.09,p)
@@ -3160,7 +3169,8 @@ function drawBossFight(step){
   }
   // Plant the feet at the nearest half-step without replaying earlier strides.
   const planted=Math.round(stride/Math.PI)*Math.PI
-  drawBrute(x,stride+(planted-stride)*guardPose(),recoil*(jabTarget?.55:1))
+  const weight=counterStance()?1:guardPose()
+  drawBrute(x,stride+(planted-stride)*weight,recoil*(jabTarget?.55:1))
   if(boss.rage)c.restore()
  }
  if(approach)drawApproach()
