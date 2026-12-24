@@ -11,9 +11,18 @@ const hoodieTones=new Map([
  [0x454958,2],[0x343748,2],[0x353847,2],[0x414451,2],
  [0x515462,3],[0x9699a1,3],[0xb4b6b9,3]
 ])
-const heroMask=document.createElement('canvas')
-heroMask.width=224;heroMask.height=152
-const heroCtx=heroMask.getContext('2d',{willReadFrequently:true})
+// The atlas and effect masks use two samples per world unit. Vector art uses four.
+// Keep the atlas coordinate system for all source rectangles and attachment points.
+const cellW=224,cellH=152,artScale=2
+function cellCanvas(scale=1){
+ const img=document.createElement('canvas')
+ img.width=cellW*scale;img.height=cellH*scale
+ return img
+}
+function cropCell(img,sx,sy,sw,sh,...dest){
+ const scale=img.width/cellW
+ c.drawImage(img,sx*scale,sy*scale,sw*scale,sh*scale,...dest)
+}
 // Checkpoints restore the look of the current chapter. Rampage keeps its
 // cumulative count as it alternates between lab and street.
 function battleWear(){
@@ -22,154 +31,26 @@ function battleWear(){
  if(inside||arrival)return 2
  return street||score>=10?1:0
 }
-function finishHero(ctx,frame,eyeX,eyeY,p,n,wear){
- // Soften the silhouette once per cached pose. Preserve thin facial ink and shoe seams.
- const d=frame.data
- heroCtx.clearRect(0,0,224,152)
- heroCtx.filter='blur(1.6px)'
- heroCtx.drawImage(ctx.canvas,0,0)
- const soft=heroCtx.getImageData(0,0,224,152).data
- for(let j=0;j<d.length;j+=4){
-  const a=soft[j+3]
-  if(a<70){d[j+3]=0;continue}
-  const y=Math.floor(j/896),x=j/4%224
-  const rim=Math.max(0,Math.min(1,(a-(soft[j-1789]||0))/170))
-  const sheen=1+.12*Math.sin(x*.115+y*.052)-.075*y/152
-  for(let k=0;k<3;k++){
-   const base=d[j+3]<110?15:d[j+k]
-   const value=base+(soft[j+k]-base)*(a<220?.38:.13)
-   d[j+k]=value*(value<155?sheen:1)+rim*(18+k*12)
-  }
-  d[j+3]=(a-88)*3.3
- }
- ctx.putImageData(frame,0,0)
- if(!eyeX)return
- ctx.save();ctx.globalCompositeOperation='source-atop'
- // Older sheet poses have no joint coordinates. Find the front denim
- // section at knee height so the tear follows the extended punching stance.
- const sheetPose=n>=12&&(n<170||n>=206)
- if(wear>=2&&sheetPose){
-  const y=115
-  let span=0,count=0
-  for(let x=0;x<=224;x++){
-   const j=4*(224*y+x)
-   if(x<224&&d[j+3]>200&&d[j+2]>d[j]+34&&d[j+1]>d[j]+14){span++;continue}
-   if(span>=8&&count<(wear===3?2:1)){
-    const mid=x-span/2
-    ctx.fillStyle='#14213c';ctx.fillRect(mid-5,y-2,10,6)
-    ctx.fillStyle='#c48367';ctx.fillRect(mid-4,y,8,2)
-    ctx.fillStyle='#c6d8ea';ctx.fillRect(mid-4,y-2,7,1);ctx.fillRect(mid-2,y+3,6,1)
-    count++
-   }
-   span=0
-  }
- }
- ctx.translate(eyeX-100,eyeY-36)
- ctx.lineJoin=ctx.lineCap='round'
- function curve(col,w,x,y,a,b,u,v){
-  ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(a,b,u,v)
-  ctx.lineWidth=w;ctx.strokeStyle=col;ctx.stroke()
- }
- // Anchor swept hair, temple fade and brow to Jack's eye during the windup.
- curve('#100f23',3,72,25,75,4,104,9)
- curve('#443c46',2,74,20,82,8,103,12)
- curve('#766978',1.3,78,16,88,10,99,13)
- curve('#534655',1.5,87,7,102,6,109,15)
- curve('#99848a',1.1,77,33,78,28,81,25)
- curve('#34212b',2.3,90,29,98,33,108,33)
- curve('#ffffff',1.5,100,36,101,36,101,36)
- curve('#86483b',1.2,80,38,83,36,83,41)
- if(n<13||n>=170&&n<206){
-  // Hood piping, folded collar and double stitching on the elastic waistband.
-  curve('#080c1d',4,54,59,59,38,75,41)
-  curve('#93a4bd',1.6,54,57,62,40,74,42)
-  curve('#00061bb0',2,55,60,60,48,76,50)
-  curve('#a6bcd28f',1.4,63,49,70,44,80,50)
-  curve('#080b19',3,60,91,80,94,101,92)
-  curve('#94a5b28a',1,60,89,80,92,100,90)
-  ctx.fillStyle='#c94c42';ctx.fillRect(63,87,5,7)
-  ctx.fillStyle='#ffdca3';ctx.fillRect(64,89,3,1)
-  if(n<12){
-   const swing=Math.cos(n*Math.PI/6)
-   curve('#98b4d975',1.5,71,57,68+3*swing,65,71+4*swing,69)
-   curve('#142e48',1.5,69,97,72,102,79,102)
-   curve('#97c7e8',1.2,69,97,72,101,77,101)
-  }
- }
- if(p!=='ACID'&&p!=='BREATH'&&p!=='MICRO'&&p!=='SWARM'&&p!=='VOID'){
-  curve('#683e39',1.2,93,44,98,41,102,44)
-  for(let i=0;i<7;i++)curve('#cba28c99',1,89+i*3,46+Math.sin(i*.5)*4,90+i*3,47+Math.sin(i*.5)*4,90+i*3,48+Math.sin(i*.5)*4)
- }
- if(wear&&p!=='ICE'&&p!=='VENOM'&&p!=='SHADOW'){
-  if(sheetPose){
-   curve('#151122',7,67,60,73,55,81,56)
-   curve('#cc7959',3,67,60,74,57,78,56)
-   curve('#c6becd',1.5,66,58,73,54,80,54)
-   if(wear>=2){
-    curve('#98152a',5,63,51,71,46,79,52)
-    curve('#dc3640',2,70,49,76,52,73,66)
-   }
-  }
-  // Marks follow the eye, even when Jack leans into a punch.
-  curve('#713046c9',4,89,38,93,41,99,39)
-  curve('#a33235',2,87,36,90,39,92,42)
-  curve('#fff1bd',1,88,36,91,39,92,40)
-  if(wear>=2){
-   curve('#771932',3,83,24,87,27,93,27)
-   curve('#d53937',1.8,86,26,85,32,88,35)
-   curve('#951836',2,94,45,97,46,98,50)
-   if(n<13||n>=170&&n<206){
-    curve('#811635',5,64,48,74,45,80,51)
-    curve('#bc2935',2,73,48,77,57,76,63)
-    curve('#cf393d',2,68,47,65,51,66,55)
-    for(let j=0;j<11;j++){
-     ctx.fillStyle=j%2?'#a92030':'#e14a41'
-     ctx.fillRect(58+grit[j]*23,43+grit[j+32]*15,2+j%2,2)
-    }
-   }
-  }
-  if(wear===3){
-   curve('#521e36',3,95,38,101,40,106,38)
-   curve('#c62832',2,104,27,106,31,104,34)
-   curve('#7e1b2a',2,103,39,101,43,104,47)
-   curve('#8a2735',2,89,30,93,31,94,33)
-  }
- }
- ctx.restore()
-}
 // WALK_SOURCE
 let heroStride=0,foeStride=3
 const walkStep=phase=>Math.floor(phase*4)%48/4
 function outfit(n,p,wear=battleWear()){
  let key=wear+':'+p+n
  if(outfits.has(key))return outfits.get(key)
- let cell=document.createElement('canvas');cell.width=224;cell.height=152
- let ctx=cell.getContext('2d')
- if(n<12)walkPose(ctx,-1,n,0,null,0,wear)
- else if(n>=170&&n<206)walkPose(ctx,-1,(n-170)%12,(1+Math.floor((n-170)/12))/3,null,0,wear)
- else ctx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
- let frame=ctx.getImageData(0,0,224,152),d=frame.data
- let eyeX=0,eyeY=0
+ const cell=cellCanvas(artScale),ctx=cell.getContext('2d')
+ const flex=n>=170&&n<206
+ const step=flex?(n-170)%12:n<12?n:0
  let tones={VENOM:[0x071b21,0x195444,0x92ce35,0xffee31],VOID:[0x090715,0x281950,0x8d44e6,0xdcbaff],SWARM:[0x0b0916,0x342633,0xe9a51b,0xffe672],MICRO:[0x29132e,0x721b48,0xff4376,0xffc558],METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
- for(let i=0;i<d.length;i+=4){
- if(!d[i+3])continue
- let r=d[i],g=d[i+1],b=d[i+2]
- if(!eyeX&&r===36&&g===83&&b===129&&i<896*60){eyeX=i/4%224;eyeY=Math.floor(i/896)}
- if(!p||p==='SHADOW')continue
- let swatch=hoodieTones.get((r<<16)|(g<<8)|b)
- if(p==='ICE'&&r>170&&r>g+30&&g>b)swatch=r>230?2:1
- if(swatch===undefined)continue
- let rgb=tones[swatch]
- d[i]=rgb>>16;d[i+1]=(rgb>>8)&255;d[i+2]=rgb&255
- }
- if(p)ctx.putImageData(frame,0,0)
- finishHero(ctx,frame,eyeX,eyeY,p,n,wear)
+ // Recolor paths before rasterization, including antialiased edge pixels.
+ const palette=tones?new Map([...hoodieTones].map(([k,v])=>[k,tones[v]])):null
+ cell.joints=walkPose(ctx,-1,step,flex?(1+Math.floor((n-170)/12))/3:0,palette,0,wear,null,n,p)
  if(p==='SHADOW'){
   ctx.globalCompositeOperation='source-atop'
-  ctx.fillStyle='#040311f4';ctx.fillRect(0,0,224,152)
+  ctx.fillStyle='#040311f4';ctx.fillRect(0,0,cell.width,cell.height)
   ctx.globalCompositeOperation='source-over'
  }
- if(outfits.size>=160)outfits.delete(outfits.keys().next().value)
+ // Limit cached four-sample poses on phones. A full walk loop has 48 steps.
+ if(outfits.size>=56)outfits.delete(outfits.keys().next().value)
  outfits.set(key,cell);return cell
 }
 const glowMasks=new WeakMap()
@@ -182,7 +63,7 @@ function lightFighter(img,left,top){
  if(!sceneLights.length)return
  const tr=c.getTransform(),worldX=tr.e/2
  let total=0
- const g=lightLayer,w=img.width,h=img.height
+ const g=lightLayer,w=img.width/artScale,h=img.height/artScale
  for(const lamp of sceneLights){
   const strength=lamp[3]*(1-Math.abs(worldX-lamp[0])/lamp[2])
   if(strength<.025)continue
@@ -196,7 +77,7 @@ function lightFighter(img,left,top){
  }
  if(!total)return
  g.globalAlpha=1;g.globalCompositeOperation='destination-in'
- g.drawImage(img,0,0);g.globalCompositeOperation='source-over'
+ g.drawImage(img,0,0,w,h);g.globalCompositeOperation='source-over'
  c.save();c.shadowBlur=0;c.globalCompositeOperation='screen'
  c.drawImage(g.canvas,0,0,w,h,left,top,w/2,h/2);c.restore()
 }
@@ -228,17 +109,17 @@ function attackLighting(){
 // tint buffer changes in place, so reuse the canvas, not the previous mask.
 const rim=document.createElement('canvas').getContext('2d')
 const bruteLayer=document.createElement('canvas').getContext('2d')
-bruteLayer.canvas.width=400;bruteLayer.canvas.height=352
+bruteLayer.canvas.width=400*artScale;bruteLayer.canvas.height=352*artScale
 rim.canvas.width=404;rim.canvas.height=356
 const neonEdge=rim.createLinearGradient(12,14,152,116)
 neonEdge.addColorStop(0,'#ff6095');neonEdge.addColorStop(.5,'#ffe3ab');neonEdge.addColorStop(1,'#52cafa')
 const labEdge=rim.createLinearGradient(65,0,65,148)
 labEdge.addColorStop(0,'#edffff');labEdge.addColorStop(.58,'#91eaff');labEdge.addColorStop(1,'#77afda')
 function fighterRim(img,left,top){
- const w=img.width+4,h=img.height+4
+ const w=img.width/artScale+4,h=img.height/artScale+4
  rim.clearRect(0,0,w,h)
- rim.drawImage(img,0,2);rim.drawImage(img,4,2)
- rim.drawImage(img,2,0);rim.drawImage(img,2,4)
+ rim.drawImage(img,0,2,w-4,h-4);rim.drawImage(img,4,2,w-4,h-4)
+ rim.drawImage(img,2,0,w-4,h-4);rim.drawImage(img,2,4,w-4,h-4)
  rim.globalCompositeOperation='source-in'
  rim.fillStyle=!inside?neonEdge:executiveFloor?'#fff5dcbd':labEdge;rim.fillRect(0,0,w,h)
  rim.globalCompositeOperation='source-over'
@@ -247,9 +128,9 @@ function fighterRim(img,left,top){
 function chargeAura(img,col){
  let mask=glowMasks.get(img)
  if(!mask){
-  mask=document.createElement('canvas');mask.width=img.width;mask.height=img.height
+  mask=cellCanvas()
   const m=mask.getContext('2d')
-  m.drawImage(img,0,0);m.globalCompositeOperation='source-in'
+  m.drawImage(img,0,0,cellW,cellH);m.globalCompositeOperation='source-in'
   m.fillStyle=col;m.fillRect(0,0,mask.width,mask.height)
   glowMasks.set(img,mask)
  }
@@ -338,18 +219,15 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  if(!portrait&&p!=='SHADOW')lightFighter(img,-40,-72)
  c.restore()
  if(!p&&!change&&n<=12){
-  const swing=Math.cos(n*Math.PI/6),f=flex?(1+Math.floor((frame-170)/12))/3:0
-  const front=3+6*swing
-  const far=flex?21-swing*1.25:15-6*swing
-  const hands=hy-(n<12?3.5:0)
-  if(far-front>7||flex)serumFist(far,hands+(flex?24+Math.sin(n*Math.PI/6):27),.72)
-  serumFist(front+(11-front)*f,hands+27-6*f,1)
+  const {front,back}=img.joints
+  if(back[0]-front[0]>7||flex)serumFist(...back,.72)
+  serumFist(...front,1)
  }
- if(flex)glowingArm(frame,hy-4,colors[p]||serumBlue)
+ if(flex)glowingArm(...img.joints.front,colors[p]||serumBlue)
  if(p==='METAL'&&!change){
   const firing=fin>0||boss?.phase==='strike'||guardHit
-  const wrist=firing?30:flex?12:5+6*Math.cos(n*Math.PI/6)
-  const y=firing?-40:flex?-42:hy+27
+  const wrist=firing?30:img.joints.front[0]
+  const y=firing?-40:img.joints.front[1]
   const elbow=firing?12:wrist-11
   limb(-6,-39,elbow,y+7,10,'#526683')
   limb(elbow,y+7,wrist,y,11,'#96adca')
@@ -407,10 +285,8 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  disc(a-6+Math.sin(j*22)*10,b-25*z,1+j%2,slime)}
  }
  if(p==='SPIKE'&&!change){
-  const f=flex?(1+Math.floor((frame-170)/12))/3:0
-  const wrist=3+6*Math.cos(n*Math.PI/6)
   const growth=flex?charge:fin?Math.max(0,1-(1.25-fin)*7):0
-  spikeBranch(wrist+(11-wrist)*f,hy+27-6*f,growth)
+  spikeBranch(...img.joints.front,growth)
  }
  if(p==='FIRE'){
  aura(hx,hy-6,23,'#ff4a05')
@@ -441,8 +317,9 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  if(n===14)arc(3,-40,46,-42,seed)
  }
  if(p==='LASER'){
- aura(hx+8,hy+10,12,'#ff003b')
- ribbon(red,4,hx,hy+9,hx+12,hy+10);ribbon(white,1.5,hx+5,hy+10,hx+15,hy+10)}
+ const [eyeX,eyeY]=img.joints.eye
+ aura(eyeX,eyeY,12,'#ff003b')
+ ribbon(red,4,eyeX-4,eyeY,eyeX+6,eyeY);ribbon(white,1.5,eyeX,eyeY,eyeX+9,eyeY)}
  c.restore()
 }
 
@@ -486,11 +363,7 @@ function corona(x,y,r,t){
  }
  disc(x,y,Math.round(r*.42),'#eaffff')
 }
-function glowingArm(frame,hy,col){
- let flex=(1+Math.floor((frame-170)/12))/3
- let step=(frame-170)%12
- let x=11+(1-flex)*(-8+Math.cos(step*Math.PI/6)*6)
- let y=hy+21+6*(1-flex)
+function glowingArm(x,y,col){
  let pulse=charge===1?.5+.5*Math.sin(time*10):0
  c.save()
  c.globalCompositeOperation='lighter'
@@ -921,13 +794,15 @@ function energyShot(x,y,ice,t){
  c.restore()
 }
 function eyeBeam(x,y,t){
+ const [dx,dy]=outfit(12,'LASER').joints.eye
+ const a0=50+dx,b0=321+dy
  c.save();c.lineCap='round'
  c.shadowBlur=10;c.shadowColor='#ff133b'
- for(const [w,col] of [[8,'#ff003570'],[4,'#ff1744'],[1.45,'#fff7ec']])ribbon(col,w,63,268,x,y)
+ for(const [w,col] of [[8,'#ff003570'],[4,'#ff1744'],[1.45,'#fff7ec']])ribbon(col,w,a0,b0,x,y)
  c.globalCompositeOperation='lighter'
- aura(64,268,14,'#ff1c41')
+ aura(a0,b0,14,'#ff1c41')
  for(let i=0;i<8;i++){
-  const u=(i*.618+t*6)%1,a=64+(x-64)*u,b=268+(y-268)*u
+  const u=(i*.618+t*6)%1,a=a0+(x-a0)*u,b=b0+(y-b0)*u
   ribbon('#ff828e',.8,a,b-4+i%3*4,a+6,b-4+i%3*4)
  }
  c.restore()
@@ -1006,7 +881,7 @@ function acidPool(x,t){
  }
  c.restore()
 }
-const melt=document.createElement('canvas');melt.width=224;melt.height=152
+const melt=cellCanvas()
 function vomitPose(t){
  if(t>=.84)return 12
  let depth=Math.min(1,t/.14,(.84-t)/.21)
@@ -1018,13 +893,13 @@ function acidAttack(){
  acidPool(x,t)
  if(d<1){
   let m=melt.getContext('2d')
-  m.clearRect(0,0,224,152)
-  m.drawImage(enemyFrame(n,previousHair),0,0)
+  m.clearRect(0,0,cellW,cellH)
+  m.drawImage(enemyFrame(n,previousHair),0,0,cellW,cellH)
   m.globalCompositeOperation='source-atop'
-  let tint=m.createLinearGradient(0,0,0,152)
+  let tint=m.createLinearGradient(0,0,0,cellH)
   tint.addColorStop(0,slime);tint.addColorStop(1,'#339919')
   m.fillStyle=tint;m.globalAlpha=Math.min(.98,Math.max(0,(t-.27)*2.4))
-  m.fillRect(0,0,224,152);m.globalAlpha=1;m.globalCompositeOperation='source-over'
+  m.fillRect(0,0,cellW,cellH);m.globalAlpha=1;m.globalCompositeOperation='source-over'
   c.save();c.translate(x,321);c.scale(-1,1)
   for(let j=28;j<144;j+=2){
    let f=Math.max(0,1-d+Math.sin(j*.22)*.32*d*(1-d)*4)
@@ -1536,12 +1411,12 @@ function cobra(hx,hy,open){
  c.restore()
 }
 const poisoned=document.createElement('canvas')
-poisoned.width=224;poisoned.height=152
+poisoned.width=cellW;poisoned.height=cellH
 function poisonEnemy(){
  const g=poisoned.getContext('2d')
- g.clearRect(0,0,224,152)
- g.drawImage(enemyFrame(cast[previous].walk,previousHair),0,0)
- const frame=g.getImageData(0,0,224,152),d=frame.data
+ g.clearRect(0,0,cellW,cellH)
+ g.drawImage(enemyFrame(cast[previous].walk,previousHair),0,0,cellW,cellH)
+ const frame=g.getImageData(0,0,cellW,cellH),d=frame.data
  for(let i=0;i<d.length;i+=4){
   const l=.36*d[i]+.54*d[i+1]+.1*d[i+2]
   d[i]=l*1.46;d[i+1]=l*1.32;d[i+2]=12+l*.08
@@ -1553,7 +1428,7 @@ function venomShoes(a,id,palette){
  const img=enemyFrame(cast[id].walk,palette)
  for(const side of [-1,1]){
   c.save();c.translate(a+side*9,side===1?321:319);c.scale(-.86,1)
-  c.drawImage(img,44,130,80,17,-19,-7,40,8.5)
+  cropCell(img,44,130,80,17,-19,-7,40,8.5)
   blob(-1,-7,5,1.6,ink);blob(-1,-7,3.3,.7,'#974124')
   c.restore()
  }
@@ -1644,7 +1519,7 @@ function swallow(t,target,mx,my){
   if(len>.015&&d<.9999){
    const w=(1-d**1.7)*(1-.24*pull)
    c.save();c.translate(x,y);c.rotate(-Math.atan2(dx,dy));c.scale(-w,1)
-   c.drawImage(img,0,i*2,224,2,-40,-.55,112,len+1.15)
+   cropCell(img,0,i*2,cellW,2,-40,-.55,112,len+1.15)
    c.restore()
   }
   x=u;y=v;d=next
@@ -1780,12 +1655,12 @@ function heatWave(t,target){
 }
 // Bake a browned copy once per victim, leaving the shared enemy sprite intact.
 const roasted=document.createElement('canvas')
-roasted.width=224;roasted.height=152
+roasted.width=cellW;roasted.height=cellH
 function brownEnemy(){
  const g=roasted.getContext('2d')
- g.clearRect(0,0,224,152)
- g.drawImage(enemyFrame(cast[previous].walk,previousHair),0,0)
- const frame=g.getImageData(0,0,224,152),d=frame.data
+ g.clearRect(0,0,cellW,cellH)
+ g.drawImage(enemyFrame(cast[previous].walk,previousHair),0,0,cellW,cellH)
+ const frame=g.getImageData(0,0,cellW,cellH),d=frame.data
  for(let i=0;i<d.length;i+=4){
   if(!d[i+3])continue
   const skin=d[i]>d[i+1]*1.11&&d[i+1]>d[i+2]*1.05
@@ -2040,14 +1915,8 @@ function advanceJab(dt){
 }
 function staggeredEnemy(){
  const t=Math.max(0,jabTime-jabContact)
- const recoil=Math.sin(Math.PI*Math.sqrt(t/(jabDuration-jabContact)))
  const step=Math.floor(t*16)%12
- c.save()
- c.translate(x,321-4*recoil)
- c.rotate(.32*recoil)
- c.translate(-x,-321)
  drawHunter(step)
- c.restore()
  if(t>0&&t<.30){
   c.save();c.globalAlpha=1-t/.30
   for(let i=0;i<5;i++){
@@ -2108,7 +1977,12 @@ function punchFlight(t){
  }
  shadow(u)
  c.translate(u,h);c.rotate(rot)
- sprite(n,0,36,true)
+ const wind=d<0?easeExit((118-victim)/33):0
+ sprite(n,0,36,true,1,previousHair,null,wind)
+ if(d<0){
+  c.translate(0,36-321)
+  injector(0,0,-1,1,wind,idx)
+ }
  c.restore()
 }
 function punchFlash(t){
@@ -2211,178 +2085,29 @@ function look(id,hairIndex,outfitIndex){
 function pickHair(id){
  return look(id,Math.floor(Math.random()*hairColors[id].length),wardrobe[id]?Math.floor(Math.random()*fabrics.length):0)
 }
-const tintBuffer=document.createElement('canvas')
-tintBuffer.width=224;tintBuffer.height=152
-const tintCtx=tintBuffer.getContext('2d',{willReadFrequently:true})
-let lastTint,lastCell,lastIdle
-// Shade the recolored art once per sprite change, including the fall and injection poses.
-function shadeEnemy(d){
- const stride=160*4
- for(let j=0;j<d.length;j+=4){
-  if(d[j+3]<100)continue
-  const edge=!d[j-stride+3]||!d[j-1]
-  const low=!d[j+stride+3]||!d[j+7]
-  const light=d[j]+d[j+1]+d[j+2]
-  let scale=1.04-.14*Math.floor(j/stride)/152,shine=0
-  if(edge)shine=light<130?24:18
-  else if(low)scale=.7
-  else if(light>160){
-   if(d[j-stride]+d[j-stride+1]+d[j-stride+2]<light*.57)shine=32
-   else if(d[j+stride]+d[j+stride+1]+d[j+stride+2]<light*.57)scale=.73
-  }
-  d[j]=d[j]*scale+shine*.62
-  d[j+1]=d[j+1]*scale+shine*.92
-  d[j+2]=d[j+2]*scale+shine*1.28
+// Frame numbers also identify combat poses in the original, non-contiguous atlas.
+// Resolve them once so every animation can use the same vector rig and palette.
+const enemyPoses=new Map()
+cast.forEach(({walk,kneel,fall,head},id)=>{
+ for(const [first,count,offset] of [[walk,12,0],[kneel,9,12],[fall,8,21],[head,1,29],[injectionFrame(id),6,30]]){
+  for(let i=0;i<count;i++)enemyPoses.set(first+i,[id,offset+i])
  }
-}
-// Local coordinates follow the head and torso through the twelve walk poses.
-function costume(g,n,staff){
- const id=cast.findIndex(actor=>n>=actor.walk&&n<actor.walk+12)
- if(id<0||id>=8)return
- const step=n-cast[id].walk
- g.save();g.translate(140,-6-3*Math.sin(step*Math.PI/6)**2);g.scale(-1,1)
- if(id!==0&&id!==3){
-  g.translate(55,30);g.scale(.86,1.015);g.translate(-55,-35)
+})
+const enemySurface=cellCanvas(artScale)
+const enemyCtx=enemySurface.getContext('2d')
+let lastEnemyPalette,lastEnemyPose
+function enemyFrame(n,palette,idle=null,wind=0){
+ const [id,pose]=enemyPoses.get(Math.floor(n))
+ const step=pose<12?pose+n-Math.floor(n):0
+ const t=Math.min(1,Math.max(0,(jabTime-jabContact)/(jabDuration-jabContact)))
+ const recoil=jabTarget&&palette===hair&&pose<12?Math.round(12*Math.sin(Math.PI*Math.sqrt(t)))/12:0
+ const key=n+':'+idle+':'+recoil+':'+wind
+ if(lastEnemyPalette!==palette||lastEnemyPose!==key){
+  enemyCtx.clearRect(0,0,enemySurface.width,enemySurface.height)
+  grips[n]=walkPose(enemyCtx,id,step,0,palette,pose,0,idle,null,'',recoil,wind)
+  lastEnemyPalette=palette;lastEnemyPose=key
  }
- g.lineJoin='round';g.lineCap='round'
- const dark='#100e24',steel='#9dbee2',light='#fff9dc'
- function stroke(col,w,...pts){
-  g.beginPath();g.moveTo(pts[0],pts[1])
-  for(let i=2;i<pts.length;i+=2)g.lineTo(pts[i],pts[i+1])
-  g.lineWidth=w;g.strokeStyle=col;g.stroke()
- }
- function dot(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,7);g.fill()}
- function glass(x,y){
-  stroke('#ffffffbc',2,x,y,x+5,y-4)
-  stroke('#ffffff88',1,x+4,y,x+8,y-3)
- }
- function band(x,y,col){stroke(dark,5,x,y,x+10,y+3);stroke(col,2,x,y-1,x+10,y+2)}
- function sheen(x,y,cx,cy,dx,dy){
-  g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(cx,cy,dx,dy)
-  g.lineWidth=1.7;g.strokeStyle='#fffaff70';g.stroke()
- }
- if(id===0){
-  sheen(42,24,56,19,65,27)
-  glass(41,40)
-  stroke(steel,1.5,65,45,68,51,65,55,68,56)
-  dot(65,45,3,dark);dot(65,45,1.6,'#69edff')
-  stroke('#9cade1',1,61,56,57,62,61,63,56,72)
-  stroke('#b01839',2,54,64,52,74)
-  stroke('#646a93',1.5,66,91,76,90)
-  dot(62,58,1.6,gold)
- }else if(id===1){
-  sheen(33,19,40,12,46,17);sheen(46,17,53,12,61,19)
-  stroke(gold,1.8,38,61,47,71,57,65)
-  dot(47,71,3,dark);dot(47,71,1.8,gold)
-  for(let j=0;j<3;j++)dot(30+j,63+j*5,1.4,steel)
-  stroke('#54263a',2,64,65,70,62,76,66,69,67,65,73,73,70)
-  band(57,85,'#d98e41')
-  dot(63,51,2.2,gold)
- }else if(id===2){
-  stroke('#ffdbed',1.5,32,27,38,29,46,22)
-  stroke(dark,1.6,54,40,58,44);stroke(dark,1.4,51,42,55,46)
-  for(let j=0;j<3;j++)dot(56+j*6,63-j,1.6,steel)
-  band(56,79,'#ff367f')
-  stroke(steel,1.5,59,101,65,104,72,101)
- }else if(id===3){
-  sheen(39,25,46,17,56,22)
-  stroke('#ffde84',1.5,60,51,60,58);dot(60,58,2,'#ffe082')
-  stroke('#fff4cc',1.3,58,64,55,68,58,70,54,77)
-  dot(61,64,2,gold)
-  stroke('#ffdfab',2,54,83,53,89)
-  stroke('#ffadc4',1,62,94,71,93)
- }else if(id===4){
-  sheen(40,23,56,17,66,26)
-  stroke('#191629',2,61,34,68,32)
-  stroke('#191629',1.5,62,37,69,35)
-  stroke('#822936',2,51,62,49,74)
-  stroke('#f7dfbd',5,38,69,48,69)
-  for(let j=0;j<4;j++)stroke(dark,1,39+j*2,67,39+j*2,71)
-  stroke('#a33622',2,65,61,72,64,67,77)
-  stroke('#fff4b7',2,62,68,70,71)
- }else if(id===5){
-  stroke('#7784a4',1.6,41,58,46,63,44,72,50,68)
-  stroke('#b6d2df',2,32,59,36,69,37,63,41,78)
-  stroke('#ffffffaa',2,59,39,65,42,67,48)
-  stroke('#ecca82',1.6,54,68,51,81)
-  stroke('#ecca82',2,57,91,66,93)
- }else if(id===6){
-  sheen(39,23,47,17,55,24);sheen(76,28,88,15,94,31)
-  dot(64,44,3,dark);dot(64,44,1.6,cyan)
-  stroke('#fff2cc',1.7,40,61,50,68,56,62)
-  stroke('#ffffffcc',2,36,73,49,74)
-  band(53,79,cyan)
- }else{
-  if(!staff||staff===2){glass(38,41);glass(54,41)}
-  else sheen(38,26,46,18,60,24)
-  stroke('#3d6782',1.4,61,59,57,65,60,68,54,77)
-  stroke('#516e8f',1.4,69,85,68,97)
- }
- g.restore()
-}
-// Round the silhouette independently of the internal ink and the moving accessories.
-const softCell=document.createElement('canvas')
-softCell.width=160;softCell.height=152
-const softCtx=softCell.getContext('2d',{willReadFrequently:true})
-function polishFrame(image){
- softCtx.putImageData(image,0,0)
- tintCtx.save()
- tintCtx.filter='blur(1.5px)'
- tintCtx.clearRect(0,0,160,152)
- tintCtx.drawImage(softCell,0,0)
- tintCtx.restore()
- const blur=tintCtx.getImageData(0,0,160,152).data,d=image.data
- for(let i=0;i<d.length;i+=4){
-  const a=blur[i+3]
-  if(a<42){d[i+3]=0;continue}
-  const mix=a<217?.45:.16
-  for(let j=i;j<i+3;j++){
-   const base=d[i+3]<100?20:d[j]
-   d[j]=base+(blur[j]-base)*mix
-  }
-  d[i+3]=(a-81)*2.8
- }
-}
-function enemyFrame(n,palette,idle=null){
- const base=n
- if(n>=380&&palette.staff)n+=36*palette.staff
- if(n===lastCell&&palette===lastTint&&idle===lastIdle)return tintBuffer
- tintCtx.clearRect(0,0,224,152)
- const walker=cast.findIndex(actor=>base>=actor.walk&&base<actor.walk+12)
- const drawn=cast.findIndex(actor=>actor.jab&&base>=actor.walk&&base<actor.jab+6)
- if(drawn>=0){
-  const pose=base-cast[drawn].walk
-  grips[base]=walkPose(tintCtx,drawn,pose<12?pose:0,0,palette,pose,0,idle)
- }else if(walker>=0){
-  grips[base]=walkPose(tintCtx,walker,base-cast[walker].walk,0,palette,0,0,idle)
- }else tintCtx.drawImage(sheet,n%5*224,Math.floor(n/5)*152,224,152,0,0,224,152)
- let image=tintCtx.getImageData(0,0,160,152),d=image.data
- // Blend the antialiased boundaries with the same coverage as the source art.
- const src=new Uint8ClampedArray(d)
- const rgb=j=>(src[j]<<16)|(src[j+1]<<8)|src[j+2]
- if(walker<0&&drawn<0)for(let j=0;j<d.length;j+=4){
-  if(!d[j+3])continue
-  let original=rgb(j),color=palette.get(original)
-  if(color!==undefined){d[j]=color>>16;d[j+1]=(color>>8)&255;d[j+2]=color&255;continue}
-  if(original===0x100f24)continue
-  for(let dir of [4,640,636,644,8,1280]){
-   let a=j-dir,b=j+dir
-   if(a<0||b>=d.length||!src[a+3]||!src[b+3])continue
-   let u=rgb(a),v=rgb(b),U=palette.get(u),V=palette.get(v)
-   if((U===undefined&&V===undefined)||u===v)continue
-   let r=src[b]-src[a],g=src[b+1]-src[a+1],l=src[b+2]-src[a+2]
-   let t=((src[j]-src[a])*r+(src[j+1]-src[a+1])*g+(src[j+2]-src[a+2])*l)/(r*r+g*g+l*l)
-   if(t<=0||t>=1||Math.abs(src[a]+r*t-src[j])+Math.abs(src[a+1]+g*t-src[j+1])+Math.abs(src[a+2]+l*t-src[j+2])>6)continue
-   for(let k=0;k<3;k++){let shift=16-8*k;d[j+k]=(((U??u)>>shift)&255)*(1-t)+(((V??v)>>shift)&255)*t}
-   break
-  }
- }
- shadeEnemy(d)
- polishFrame(image)
- tintCtx.putImageData(image,0,0)
- if(!palette.chair)costume(tintCtx,base,palette.staff)
- lastCell=n;lastTint=palette;lastIdle=idle
- return tintBuffer
+ return enemySurface
 }
 let enemy=rollEnemy(),previous=enemy,koTime=0
 let hair=pickHair(enemy),previousHair=hair
@@ -2428,10 +2153,12 @@ function drawHunter(step,idle=null){
   c.rotate(.15*Math.sin(tell*5.3))
   c.translate(-x,-321)
  }
- sprite(cast[enemy].walk+step,x,321,true,1,hair,idle)
- const y=281-1.5*Math.sin(step*Math.PI/6)**2
+ // Use the final stride to wind up without changing the contact deadline.
+ const wind=idle!==null||training()||guardHit||finishing()?0:easeExit((118-x)/33)*(jabTarget?1-easeExit((jabTime-jabContact)/.09):1)
+ sprite(cast[enemy].walk+step,x,321,true,1,hair,idle,wind)
+ const y=281-1.5*Math.sin(step*Math.PI/6)**2*(1-wind)+2*wind
  if(tactic==='armor'){
-  c.save();c.translate(x,y)
+  c.save();c.translate(x+3*wind,y)
   const plate=new Path2D('M-17 -9 L-10 -13 L-5 -9 L3 -13 L9 -7 L7 11 L-9 13 L-16 7Z')
   c.strokeStyle=ink;c.lineWidth=3;c.stroke(plate);c.fillStyle='#425574';c.fill(plate)
   ribbon('#b6ddf7',1.6,-16,-7,-10,-10,-6,-6,4,-10,7,-7)
@@ -2443,12 +2170,13 @@ function drawHunter(step,idle=null){
   c.restore()
  }else if(tactic==='elite'){
   const b=y-14
+  c.save();c.translate(5*wind,0)
   aura(x-9,b,10,'#ff2626')
   ribbon(ink,5,x-13,b,x-6,b+1,x,b-2)
   ribbon('#f2132a',2.6,x-13,b,x-6,b+1,x,b-2)
-  ribbon('#ffedad',1,x-12,b,x-8,b+.5)
+  ribbon('#ffedad',1,x-12,b,x-8,b+.5);c.restore()
  }
- injector(x,step)
+ injector(x,step,-1,1,wind)
  c.restore()
 }
 // Finish the attack first. Only the last spent charge triggers recovery.
@@ -2746,20 +2474,21 @@ function bruteBody(g,stride,recoil,growth=1){
   g.save()
   const dx=side*(12+swing*6),dy=Math.max(0,-side*Math.cos(stride))*4
   g.translate(dx,-dy)
-  g.rotate(-dx*.022)
+  g.rotate(-dx*.022-.17*recoil)
   paint(side<0?'#251e43':denim,'M-8 -29 L9 -29 8 -19 4 -15 6 -6 -6 -4 -9 -15 -12 -18Z',3)
   paint('#6e6688','M-9 -22L4 -18 -8 -18 -5 -15 -7 -9Z')
   paint('#19162e','M-8 -17L3 -15 -4 -13 3 -12 -5 -9Z')
   paint('#eb742c','M3 -20L6 -21 4 -14 6 -8 3 -10 1 -15Z')
   paint(navy,'M-6 -9L-2 -7 1 -11 6 -8 7 -2 -11 -2Z',2)
-  g.rotate(dx*.022)
+  paint('#9789a4','M-11 -18L-8 -22 0 -19 -6 -19 -9 -16Z')
+  g.rotate(dx*.022+.17*recoil)
   paint(blue,'M5 -6Q7 -4 7 -1H-13Q-12 -10 5 -6Z',2.6)
   paint(navy,'M-10 -3L-5 -5 -2 -3 6 -4 6 -1H-11Z')
   paint(lit,'M-9 -6L-2 -8 3 -6 -3 -6 -5 -4Z')
   paint(edge,'M-10 -5L-15 0 -10 -1 -6 -4 -8 0 -4 -1 -2 -4 -3 -1 1 -1Z',.9)
   g.restore()
  }
- g.translate(0,-24);g.rotate(.37*recoil);g.translate(0,24+1.6*swing*swing)
+ g.translate(0,-24);g.rotate(.31*recoil);g.translate(0,24+1.6*swing*swing+3*recoil)
  paint(denim,'M-13 -35L12 -35 14 -22 9 -20 -1 -22 -12 -19Z',3)
  paint('#171631','M-13 -31L12 -32 13 -27 -13 -26Z')
  paint('#b0b4cd','M-9 -31H-3V-27H-9Z')
@@ -2811,6 +2540,12 @@ function bruteBody(g,stride,recoil,growth=1){
  paint('#8ebdef','M-13 2L-10 7 -12 6ZM1 3L0 7 -2 7Z')
  paint(edge,'M1 1L7 -2 3 2ZM3 3L8 1 4 4Z')
  paint(lit,'M-11 9L-2 9 -7 11Z')
+ paint('#3254ab','M-1 2L6 -1 3 4 0 5Z')
+ if(recoil>.33){
+  paint(ink,'M-12 -4L-6 -1 4 -5 0 1 -9 2Z')
+  paint('#ff9724','M-11 -2L-6 0 1 -2 -5 1Z')
+  paint('#ffedb8','M-10 5L-3 4 1 5 -5 6Z')
+ }
  if(damage>1)paint('#ff9b77','M4 -9L1 -5 3 -6 0 0 6 -7 4 -6Z')
  g.restore()
  // Near shoulder swings against the leading leg.
@@ -2828,6 +2563,11 @@ function bruteBody(g,stride,recoil,growth=1){
   paint('#620f42','M-8 -6L2 0 -2 -1 0 2 -6 -2 -4 -2ZM-7 0L-1 4 -4 4Z')
   paint('#ff5472','M-8 -6L-3 -2 -5 -2ZM-6 -1L-3 2 -5 1Z')
  }
+ // Fold the wrist back into the forearm as the shoulder absorbs a hit.
+ g.translate(-3,16);g.rotate(.1*swing+.44*recoil);g.translate(3,-16)
+ paint(navy,'M-10 14L-3 13 0 24 -13 25Z',1.3)
+ paint(blue,'M-9 15L-3 14 -2 22 -11 23Z')
+ paint(lit,'M-9 16L-4 15 -8 21Z')
  paint(blue,'M-12 21L-3 23 0 28 -4 33 -13 32 -16 26Z',2.8)
  paint(lit,'M-13 25L-10 23 -4 25 -6 27Z')
  paint(navy,'M-15 26L-11 28 -9 26 -7 28 -4 26 0 28 -4 33 -13 32Z')
@@ -2851,13 +2591,16 @@ function gorillaBody(g,stride,recoil){
  for(const side of [-1,1]){
   if(side===-1&&finishing()&&koTime>1.48&&koTime<2.21)continue
   g.save();g.translate(13+side*(14+9*swing),-Math.max(0,side*Math.cos(stride))*6)
-  fur(wine,'M-12 -55Q-29 -37 -9 -26L-5 -11 -19 -5 -19 -1 9 -1 12 -33 19 -47Z',4)
+  const knee=-9-10*recoil-3*side*swing
+  fur(wine,`M-12 -55Q${knee-20} -37 ${knee} -26L-5 -11 -19 -5 -19 -1 9 -1 12 -33 19 -47Z`,4)
+  fur(dark,`M${knee} -39l13 4 -9 2 8 2 -10 2Z`)
+  fur(light,`M${knee-3} -39l8 -5 -4 5 7 2Z`)
   fur(rose,'M-9 -31L6 -34 2 -27 6 -28 2 -12 -4 -18Z')
   fur(dark,'M-18 -10Q3 -18 11 -8L10 -1H-24Q-25 -7 -18 -10Z',2)
   for(let i=0;i<4;i++){g.save();g.translate(-21+i*6,0);fur('#c84475','M0 -1Q-1 -8 3 -6Q5 -6 5 -1Z');g.restore()}
   g.restore()
  }
- g.translate(0,-45);g.rotate(.27*recoil);g.translate(0,45+bob)
+ g.translate(0,-45);g.rotate(.27*recoil);g.translate(0,45+bob+6*recoil)
  function fist(far){
   g.save()
   g.translate(far?-33:25,-91);g.rotate((far?1:-1)*swing*.16-.19*recoil)
@@ -2871,6 +2614,10 @@ function gorillaBody(g,stride,recoil){
   fur(wine,'M-19 -6L-11 6 7 12 2 6 18 11 13 18 2 13 -9 17Z')
   fur(light,'M-12 25Q-3 33 6 26L2 31 8 28Q-2 39 -12 25ZM-13 58Q-11 45 1 40L-5 48 1 45Z')
   fur(wine,'M-11 -7Q-14 0 -6 3L-8 -2 -1 4Q-5 5 -11 2ZM8 -4Q17 2 19 8L13 5 14 8Z')
+  g.translate(-8,39);g.rotate(.27*recoil+(far?-.06:.06)*swing);g.translate(8,-39)
+  fur(wine,'M-23 48L-12 40 -13 47 4 39 0 62 -22 74 -29 65Z',2)
+  fur(rose,'M-21 50L-6 45 -13 56 -4 52 -16 64 -22 62Z')
+  fur(rim,'M-21 52L-15 48 -19 55 -16 54 -22 59Z')
   fur(dark,'M-25 61Q2 59 10 76Q11 88 4 88H-31Q-42 80 -25 61Z',4)
   for(let k=0;k<4;k++){
    g.save();g.translate(-31+9*k,78)
@@ -2910,6 +2657,13 @@ function gorillaBody(g,stride,recoil){
  fur('#fff3cc','M-26 10Q-26 16 -22 19L-20 10 -8 10 -6 20Q-2 17 -1 10ZM-19 18L-16 14 -12 18 -9 15 -6 18Z')
  fur('#7a2351','M-9 2Q-2 3 1 8L-5 5ZM-27 7Q-17 4 -14 7L-22 7Z')
  fur(light,'M-19 21L1 20 -7 23Z')
+ fur('#ffb4bb','M-27 0L-21 -3 -14 -2 -22 -1ZM-29 16L-22 21 -29 20Z')
+ if(recoil>.31){
+  fur(dark,'M-24 -10L-14 -6 8 -11 4 -3 -22 -3Z')
+  fur('#ff7f76','M-23 -8L-15 -5 -21 -5ZM-11 -5L6 -8 -4 -4Z')
+  fur(ink,'M-20 12L-8 11 -10 18 -20 18Z')
+  fur('#fa5371','M-20 17Q-16 13 -9 17L-11 19H-19Z')
+ }
  g.restore()
  if(!finishing())fist(false)
  for(let i=0;i<5-boss.hp;i++){
@@ -2947,15 +2701,16 @@ function lizardBody(g,stride,recoil,growth=1){
  }
  for(const side of [-1,1]){
   const dx=side*(10+swing*9),lift=Math.max(0,-side*Math.cos(stride))*6
-  g.save();g.translate(dx,-lift);g.rotate(-dx*.026)
+  g.save();g.translate(dx,-lift);g.rotate(-dx*.026-.19*recoil)
   paint(side<0?shade:rust,'M-7 -33L9 -32 7 -20 -2 -16 3 -9 0 -4 -6 -4 -10 -16 -13 -20Z',3)
   paint(fire,'M-11 -20L2 -27 -5 -17 -2 -10 -7 -15Z')
-  g.rotate(dx*.026)
+  paint(sun,'M-11 -21L-7 -24 -4 -22 -8 -21 -9 -18Z')
+  g.rotate(dx*.026+.19*recoil)
   paint(fire,'M-6 -9L2 -10 5 -2 -14 -2 -12 -5Z',3)
   paint(bone,'M-11 -6L-17 0 -10 -2 -6 -5 -9 0 -4 -2Z')
   g.restore()
  }
- g.translate(0,-29);g.rotate(.42*recoil);g.translate(0,29+bob)
+ g.translate(0,-29);g.rotate(.42*recoil);g.translate(0,29+bob+3*recoil)
  paint('#36203b','M-11 -38L10 -37 15 -27 9 -29 10 -24 0 -27 -6 -23 -12 -29Z',3)
  paint('#766075','M-9 -33L-6 -27 -8 -28ZM-4 -33L-1 -28 -3 -28ZM6 -33L7 -28 5 -29Z')
  paint('#f0ae51','M-7 -32H0V-29H-7Z')
@@ -2985,8 +2740,14 @@ function lizardBody(g,stride,recoil,growth=1){
  paint(sun,'M-8 -9Q-4 -13 7 -10L-3 -9ZM-13 10L-3 10 0 14 -6 17 -4 13Z')
  paint(bone,'M-5 -6L-2 -6 -3 -4Z')
  paint(shade,'M-13 3L-10 1 -8 3ZM-6 2L-4 0 -2 1Z')
+ paint(bone,'M5 -8L10 -8 6 -6ZM4 -2L8 -4 6 -1Z')
+ if(recoil>.27){
+  paint(shade,'M-10 -6L4 -8 0 0 -8 -1Z')
+  paint(sun,'M-9 -5L-5 -4 1 -6 -4 -3Z')
+  paint('#cc1e4c','M-14 6Q-9 11 -5 6L-8 11 -13 10Z')
+ }
  g.restore()
- g.translate(6,-51);g.rotate(.35*swing)
+ g.translate(6,-51);g.rotate(.35*swing+.45*recoil)
  paint(bossLight(g,-1,-5,21,sun,fire,rust),'M-8 -4Q3 -13 9 -3Q16 20 2 18L-10 12Q-22 16 -19 6Q-13 0 1 7Z',3)
  paint(rust,'M-5 -2L3 1 5 10 -9 6 -15 10 -9 11 2 16 8 12 7 5Z')
  paint(sun,'M-7 -4L1 -7 7 -3 1 -4 -4 0ZM-15 6L-8 4 0 8 -10 6Z')
@@ -3053,10 +2814,15 @@ function rockBody(g,stride,recoil,growth=1){
   g.save();g.translate(far?-29:26,-98)
   g.rotate(side*(.08+.17*swing)-.18*recoil)
   slab(0,18,14,19,.1,p);slab(-4,33,12,12,0,p)
+  g.save();g.translate(-4,33);g.rotate(.46*recoil+.12*side*swing);g.translate(4,-33)
   slab(-9,47,15,18,.27,p);slab(-1,43,7,12,.12,p)
   slab(-14,62,16,12,.1,p)
   for(let j=0;j<4;j++)slab(-26+7*j,65+(j===0?-3:0),4,7,.15,p)
   slab(-26,55,6,7,.4,p)
+  vein([-15,36,-10,44,-14,49,-10,54])
+  if(damage>=2)vein([-10,44,-5,42,0,45,3,42])
+  if(damage>=3)vein([-14,49,-21,52,-19,56,-23,60])
+  g.restore()
   crystal(side*10,-10,.9,side*.6)
   crystal(side*15,-6,.74,side*1.1)
   crystal(side*3,-13,1.05,side*.22)
@@ -3065,10 +2831,7 @@ function rockBody(g,stride,recoil,growth=1){
   poly('#ba76f4',[-10,0,-5,-4,2,-4,-6,1])
   poly('#efe6ff',[-2,-14,9,-15,15,-9,8,-12])
   vein([-9,-7,-3,-2,-7,4,-4,10])
-  vein([-15,36,-10,44,-14,49,-10,54])
   if(damage>=1)vein([-3,-2,4,2,10,1,15,6])
-  if(damage>=2)vein([-10,44,-5,42,0,45,3,42])
-  if(damage>=3)vein([-14,49,-21,52,-19,56,-23,60])
   // Frayed lab coat cuff, with a strip of the original staff badge.
   if(!far){
    poly('#827a9c',[-17,22,-12,19,-3,22,9,18,6,30,3,27,-1,33,-6,28,-13,32],1.6)
@@ -3083,12 +2846,12 @@ function rockBody(g,stride,recoil,growth=1){
   const p=side===1?stone:shade
   slab(side*13,-46+rise*.35,14,18,-side*.34,p)
   slab(foot,-21-rise,12,16,-.09,p)
-  slab(foot-5,-33-rise,11,9,.1,p)
+  slab(foot-5-recoil*8,-33-rise+recoil*4,11,9,.1-.24*recoil,p)
   slab(foot-5,-8-rise,17,8,0,p)
   for(let j=0;j<3;j++)slab(foot-17+7*j,-4-rise,4,4,-.1,p)
   vein([foot+3,-27-rise,foot-1,-21-rise,foot+4,-13-rise])
  }
- g.translate(0,-54);g.rotate(.18*recoil);g.translate(0,54+3*swing*swing)
+ g.translate(0,-54);g.rotate(.18*recoil);g.translate(0,54+3*swing*swing+6*recoil)
  if(!finishing())arm(-1)
  slab(0,-60,22,14)
  slab(0,-85,27,26,0,shade)
@@ -3118,6 +2881,11 @@ function rockBody(g,stride,recoil,growth=1){
  poly('#ffafff',[-16,-3,-11,-1,-12,2,-16,1])
  poly('#fff2ff',[-7,0,7,-4,1,2,-5,3])
  g.shadowBlur=0
+ if(recoil>.3){
+  poly(ink,[-17,-4,-9,-1,9,-6,6,4,-13,3])
+  poly('#fb74ff',[-17,-3,-10,0,6,-3,-9,2])
+ }
+ g.translate(0,3*recoil)
  slab(-5,12,13,7,-.08)
  poly('#3b2b4b',[-10,1,-6,3,-4,7,-12,7],1.3)
  poly('#b5a1c9',[-10,1,-8,3,-11,6])
@@ -3137,13 +2905,15 @@ function rockBody(g,stride,recoil,growth=1){
  arm(1)
  g.restore()
 }
-function paintBrute(stride,recoil,growth=1){
+function paintBrute(stride,recoil,growth=1,human=null){
  const g=bruteLayer
- g.setTransform(2,0,0,2,200,332)
+ g.setTransform(2*artScale,0,0,2*artScale,200*artScale,332*artScale)
  g.clearRect(-100,-166,200,176)
- boss.body(g,stride,recoil,growth)
+ if(human)human(g,stride,recoil,false)
+ else boss.body(g,stride,recoil,growth)
  fighterRim(g.canvas,-100,-166)
- c.drawImage(g.canvas,-100,-166,200,176)
+ c.save();c.imageSmoothingEnabled=true
+ c.drawImage(g.canvas,-100,-166,200,176);c.restore()
  lightFighter(g.canvas,-100,-166)
 }
 function drawBrute(a,stride,recoil,growth=1){
@@ -3376,14 +3146,14 @@ function enterHQ(dt){
   inside=true;arrival=0;x=260
  }
 }
-const grips=GRIP_DATA
-function injector(a,step,pose=-1,fill=1){
+const grips=[]
+function injector(a,step,pose=-1,fill=1,wind=0,id=enemy){
  const u=Math.max(0,pose)/5
  c.save()
- let frame=pose<0?cast[enemy].walk+step:injectionFrame(enemy)+pose
+ let frame=pose<0?cast[id].walk+step:injectionFrame(id)+pose
  let [gx,gy]=grips[frame]
  c.translate(a-gx,321+gy)
- c.rotate(.84*(1-u))
+ c.rotate(.84*(1-u)-.79*wind)
  c.scale(.82,.78)
  c.translate(-3,0)
  aura(-8,0,13,'#72ff50')
@@ -3418,7 +3188,7 @@ function limb(x1,y1,x2,y2,w,color){
 function jackHead(a,y,angle=0){
  c.save();c.translate(a,y);c.rotate(angle)
  shapeClipHead()
- c.drawImage(outfit(12,''),64,0,54,60,-13,-14,27,30)
+ cropCell(outfit(12,''),64,0,54,60,-13,-14,27,30)
  c.restore()
 }
 function shapeClipHead(){
@@ -3831,13 +3601,14 @@ function defeatScene(){
  let px=50-17*sway+5*Math.sin(sway*11)-5*clamp((t-.22)/.18)+9*f
  let py=321-20*Math.pow(f,5)-bounce*3+4*clamp((t-1.68)/.14)
  shadow(a)
- sprite(injectionFrame(enemy)+jab,a,321,true,1,hair)
+ const wind=t<.18?1-jab/5:0
+ sprite(injectionFrame(enemy)+jab,a,321,true,1,hair,null,wind)
  shadow(px+32*f)
  c.save();c.translate(px,py);c.rotate(angle-.18*Math.sin(sway*11)*(1-f))
  if(t>.18&&t<1.57){c.shadowColor=boss?.glow||'#95fe28';c.shadowBlur=12+Math.sin(t*23)*6}
  sprite(t<.22?12:362+j,0,0)
  c.restore()
- injector(a,0,jab,1-clamp((t-.19)/.31))
+ injector(a,0,jab,1-clamp((t-.19)/.31),wind)
  if(t>.18&&t<.63){
   let d=(t-.18)/.45
   c.save();c.globalAlpha=1-d
@@ -4080,7 +3851,7 @@ function meridianBoard(x,i,gap){
  c.font='bold 7px Arial';c.fillStyle=accent;c.fillText(copy,78,39,87)
  if(['WANTED','$1,000,000','HQ LOCKDOWN'].includes(headline)){
   c.save();c.beginPath();c.rect(3,3,29,40);c.clip()
-  c.drawImage(sheet,2*224+55,2*152,60,82,2,4,32,44);c.restore()
+  cropCell(outfit(12,'',0),55,0,60,82,2,4,32,44);c.restore()
   for(let j=7;j<43;j+=4)rect(3,j,29,1,'#100f2633')
  }else{
   c.save();c.translate(17,23);c.rotate(.31)
@@ -4509,9 +4280,9 @@ for(let a of parts){
 if(a.y>323){a.y=323;a.vy=0;a.vx=0}}
 parts=parts.filter(a=>a.life>0)
 }
-function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null){
+function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null,wind=0){
 c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
-const img=flip?enemyFrame(n,palette,idle):outfit(n,'')
+const img=flip?enemyFrame(n,palette,idle,wind):outfit(n,'')
 c.imageSmoothingEnabled=true;fighterRim(img,-40,-72)
 c.drawImage(img,-40,-72,112,76);lightFighter(img,-40,-72);c.restore()}
 function shadow(a){
@@ -4994,7 +4765,7 @@ disc(victim,283,Math.floor(12*fx/.24),white)}
 for(let a of parts){
 if(a.spray){drawBlood(a);continue}
 let s=Math.round(a.s)
-if(a.head){c.save();c.translate(a.x,a.y-7);c.rotate((2.8-a.life)*10);c.drawImage(enemyFrame(a.face,a.hair),36,0,86,62,-17,-15,34,31);rect(-5,9,11,3,'#af0b21');c.restore()}else if(a.chunk){rect(a.x-1,a.y-1,s+2,s+1,ink);rect(a.x,a.y,s,s-2,a.gore?'#76112a':'#586380');rect(a.x+1,a.y,s-2,2,a.gore?'#ff4351':cyan);rect(a.x+s-1,a.y+2,3,2,white)}
+if(a.head){c.save();c.translate(a.x,a.y-7);c.rotate((2.8-a.life)*10);cropCell(enemyFrame(a.face,a.hair),36,0,86,62,-17,-15,34,31);rect(-5,9,11,3,'#af0b21');c.restore()}else if(a.chunk){rect(a.x-1,a.y-1,s+2,s+1,ink);rect(a.x,a.y,s,s-2,a.gore?'#76112a':'#586380');rect(a.x+1,a.y,s-2,2,a.gore?'#ff4351':cyan);rect(a.x+s-1,a.y+2,3,2,white)}
 else if(a.gore&&a.y<323)line(a.x,a.y,a.x-a.vx*.045,a.y-a.vy*.045,a.color,s);else rect(a.x,a.y,a.y===323?s*2:s,a.y===323?2:s,a.color)}
 }
 
@@ -5161,7 +4932,7 @@ if(chairmanPractice){
  showOffer()
 }
 // COLLECTION_SOURCE
-Promise.all([loadSprites(),typeReady]).then(()=>{
+typeReady.then(()=>{
  prepareCollection();draw()
  bar.value=100;loading.hidden=true
  document.querySelector('main').inert=false

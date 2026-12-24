@@ -143,30 +143,10 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 <div class="links"><a href="index.html">MAIN MENU</a><a href="story.html">COMIC</a></div>
 <form method="dialog"><button id="closeFile">CLOSE FILE</button></form>
 </dialog><script>
-const canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),sheet=new Image()
+const canvas=document.querySelector('canvas'),c=canvas.getContext('2d')
 c.scale(2,2);c.imageSmoothingEnabled=false
 const loading=document.querySelector('#loading'),bar=document.querySelector('#loadBar')
-async function loadSprites(){
- const url='SPRITES'
- if(location.protocol==='file:'||url.startsWith('data:')){
-  bar.value=55
-  sheet.src=url
- }else{
-  const blob=await new Promise((resolve,reject)=>{
-   const req=new XMLHttpRequest()
-   req.open('GET',url)
-   req.responseType='blob'
-   req.onprogress=e=>{if(e.lengthComputable)bar.value=5+85*e.loaded/e.total}
-   req.onload=()=>req.status===200?resolve(req.response):reject(Error('Sprites HTTP '+req.status))
-   req.onerror=req.ontimeout=reject
-   req.timeout=60000
-   req.send()
-  })
-  sheet.src=URL.createObjectURL(blob)
- }
- try{await sheet.decode()}finally{if(sheet.src.startsWith('blob:'))URL.revokeObjectURL(sheet.src)}
- bar.value=95
-}
+bar.value=50
 const ink='#100f26',white='#fff6d9',gold='#ffcf32',red='#ff4846',cyan='#48f7ef'
 function rect(x,y,w,h,color){c.fillStyle=color;c.fillRect(Math.round(x),Math.round(y),Math.round(w),Math.round(h))}
 function disc(x,y,r,color){for(let j=-r;j<=r;j++){let a=Math.round(Math.sqrt(r*r-j*j));rect(x-a,y+j,2*a+1,1,color)}}

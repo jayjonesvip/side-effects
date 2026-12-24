@@ -51,7 +51,9 @@ function streetDialogue(){
 function streetBody(g,stride,recoil){
  drawSubject(g,stride,recoil,true)
 }
-function streetSuspect(step){drawSubject(c,step*Math.PI/6,0,false)}
+function streetSuspect(step){
+ paintBrute(step*Math.PI/6,0,1,drawSubject)
+}
 function drawSubject(g,stride,recoil,mutant){
  const ice=boss.cryo,edge='#100f24',skin=ice?'#ffc190':'#d98656',shadow=ice?'#bc6657':'#873938'
  const light=ice?'#d4ffff':'#fff085',mid=ice?'#54ddff':'#ff7a17',dark=ice?'#2574bc':'#b32112'
@@ -76,7 +78,7 @@ function drawSubject(g,stride,recoil,mutant){
   }
  }
  for(const side of [1,-1]){
-  const f=side*(7+8*swing+brace*4),lift=Math.max(0,side*Math.cos(stride))*5*Math.abs(swing),k=f*.55-4
+  const f=side*(7+8*swing+brace*4),lift=Math.max(0,side*Math.cos(stride))*5*Math.abs(swing),k=f*.55-4-6*recoil
   limb(side>0?'#202237':'#374469',10,side*4,-26-bob,k,-16-lift,f,-5-lift)
   line('#62759a',1.5,k-3,-17-lift,f-3,-7-lift)
   line('#12172f',1.6,k-3,-13-lift,k+3,-15-lift,k+4,-18-lift)
@@ -88,7 +90,7 @@ function drawSubject(g,stride,recoil,mutant){
   line('#c39a87',1.2,-11,-2,4,-2);line('#997779',.8,-5,-7,-2,-6)
   g.restore()
  }
- g.translate(12*recoil,-bob+breath*.7);g.rotate(recoil*.36)
+ g.translate(0,-25);g.rotate(recoil*.32);g.translate(3*recoil,25-bob+breath*.7+4*recoil)
  function fist(x,y){
   g.save();g.translate(x,y)
   if(mutant&&ice){
@@ -115,7 +117,7 @@ function drawSubject(g,stride,recoil,mutant){
   g.restore()
  }
  const arm=mutant?(ice?dark:'#8e2530'):ice?coat:skin
- const farX=-22+brace*12,farY=-39+swing*4+brace*8
+ const farX=-22+brace*12+recoil*7,farY=-39+swing*4+brace*8-6*recoil
  limb(arm,10,-8,-43,-17,-32,farX,farY)
  fist(farX,farY)
  path(mutant?glaze:coat,'M-14 -46 Q-10 -56 7 -52 Q20 -51 15 -37 L12 -22 L-10 -22 Z',2)
@@ -137,7 +139,7 @@ function drawSubject(g,stride,recoil,mutant){
   line('#ffc039',2.2,-11,-48,-5,-40,7,-49)
   for(let k=-2;k<=2;k++)oval('#fff0bc',-4+k*3,-40-Math.abs(k)*2,.7,.8,0)
  }
- g.save();g.translate(-5,-58+breath*.5)
+ g.save();g.translate(-5,-58+breath*.5);g.rotate(.21*recoil)
  if(mutant&&!ice){
   path('#952031','M-15 -3 L-10 -12 L1 -12 L16 -22 L11 -9 L21 -10 L12 0 L9 10 L-10 13 L-23 9 L-20 5 L-25 3 L-23 -3 Z',2)
   path('#fa6030','M-23 -2 L-14 -4 L-9 -10 L1 -8 L-1 -4 L-13 2 L-23 2 Z',0)
@@ -159,6 +161,13 @@ function drawSubject(g,stride,recoil,mutant){
    oval('#ffb02c',-9,5,gape*5,gape*3,0)
   }else line('#ff8f39',2,-18,10,-9,10,0,4)
   oval('#ffec70',-21,0,1.3,1,0)
+  path('#57162c','M-5 -2 L1 -4 L-2 1 L4 -1 L-4 6 Z',0)
+  path('#ffbb47','M-5 -2 L0 -4 L-3 -1 Z M-2 1 L3 -1 L-3 3 Z',0)
+  if(recoil>.25){
+   line(edge,3,-12,-6,-5,-5)
+   line(light,1,-12,-6,-8,-5,-3,-7)
+   path('#ff5740','M-18 7 L-7 5 L-12 9 Z',0)
+  }
  }else{
   path(mutant?'#83dbfa':skin,'M-12 -3 Q-13 -15 1 -14 Q14 -14 12 1 L8 9 L-3 12 L-13 9 L-12 4 L-16 2 Z',1.8)
   path(mutant?dark:shadow,'M-13 5 L-5 8 L5 3 L9 -4 L9 6 L-3 11 L-12 9 Z',0)
@@ -183,14 +192,21 @@ function drawSubject(g,stride,recoil,mutant){
    line('#e0ffff',1,3,-6,2,-1,6,1)
    line('#3f6eb3',1.5,-15,2,-10,3)
   }
+  path(mutant?'#3da5da':shadow,'M-4 0 L5 -3 L1 3 L-6 4 Z',0)
+  line(mutant?'#deffff':'#ffd495',1,-6,2,0,1,3,-1)
   line(edge,1.8,-13,6,-6,5,-3,6)
+  if(recoil>.25){
+   line(edge,3,-12,-1,-5,-1)
+   line(light,1,-13,-2,-9,-1,-4,-3)
+   path(white,'M-13 6 L-5 5 L-6 8 L-12 8 Z',1)
+  }
  }
  g.restore()
  const finishingNow=fatal
  const hit=finishingNow&&ice?easeExit((koTime-1.06)/.22)*(1-easeExit((koTime-1.46)/.42)):0
  const wind=finishingNow&&ice?easeExit((koTime-.53)/.48)*(1-hit):0
  const reach=finishingNow&&!ice?danGrip(koTime):0
- const fx=-7-4*swing+22*wind-26*hit-26*reach,fy=-34+3*swing+6*wind-5*hit-10*reach
+ const fx=-7-4*swing+22*wind-26*hit-26*reach+7*recoil,fy=-34+3*swing+6*wind-5*hit-10*reach-6*recoil
  // Rotate the shoulder into the strike. Bend the elbow below the wrist
  // using the projected lengths of the upper arm and forearm.
  const extension=hit+reach,sx=10-extension*7,sy=-44+wind*3
@@ -203,6 +219,8 @@ function drawSubject(g,stride,recoil,mutant){
    g.save();g.translate(ax,ay);g.rotate(Math.atan2(by-ay,bx-ax));g.scale(len/16,r/7)
    const shade=bossLight(g,7,3,12,ice?'#79eaff':'#f47530',ice?'#357bc0':'#b63520',ice?'#132d67':'#5e1732')
    path(shade,'M-4 -3 Q0 -9 9 -6 L17 -4 Q22 1 16 5 L6 7 Q-4 7 -4 -3 Z',1.35)
+   path(ice?'#15457d':'#7d1c27','M1 -4 L13 -4 L16 -1 L6 -2 Z',0)
+   path(ice?'#70d7ff':'#ff843a','M1 4 L7 1 L15 2 L7 5 Z',0)
    line(ice?'#b3ffff':'#ffc473',1,1,5,7,5,13,3)
    line(ice?'#205288':'#861f24',1,9,-4,13,-2,16,-2)
    g.restore()
