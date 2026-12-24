@@ -2179,12 +2179,6 @@ function advanceHunter(dt,v){
   foeStride=7.5-Math.min(tell,.37)*9
  }else x-=dt*v
 }
-function motionLines(a,col){
- for(let j=0;j<9;j++){
-  const u=(j*.618+time*4)%1,y=261+j*6
-  ribbon(col,1.3,a+13+u*20,y,a+25+u*43,y-2)
- }
-}
 function drawHunter(step,idle=null){
  const waiting=tactic==='fake'&&tell>0&&tell<=feintWarning
  if(waiting){
@@ -2342,8 +2336,7 @@ function enterExecutiveFloor(){
 }
 // Every sixteenth Rampage KO is a boss. Derive the wave from the run total.
 const wave=()=>1+Math.floor(score/16)
-// The Rampage goon returns every four waves, starting on wave three.
-const rampageGoonPace=()=>103+8*Math.floor((wave()-3)/4)
+const bossWalkSpeed=76 // stage pixels per second, including counters and rage
 function recordBest(){
  if(score<=best)return
  best=score
@@ -2400,17 +2393,13 @@ function bossPhase(phase){
   b.counter=!!b.blocked
   b.launch=damage>0&&!b.counter
   b.braceLeft=b.launch?(spentPower?0:cool)+guardBeat(b):0
-  const bonus=b.goon?.025:0
-  const seconds=b.counter?cool+.075:!damage?.88:
-   b.rage?.39:Math.max(.425,.55-.035*damage-bonus)
-  b.pace=(x-bossContact(b))/seconds
-  if(rampage&&b.goon&&!b.counter)b.pace=Math.max(b.pace,Math.min(140,rampageGoonPace()+damage*11))
   b.windup=.12
   b.blocked=false
  }
 }
 function hitBoss(blocked){
  boss.blocked=blocked
+ if(blocked)boss.blockX=x+followOffset // Stay planted while Jack steps back.
  victim=x;boss.move=power||'punch'
  bossPhase('strike')
  if(power){
@@ -2472,8 +2461,8 @@ function advanceBoss(dt){
    noiseBurst(2700,240,.18,.5);sound(165,32,.28,'sine')
    }
   }
-  const landing=b.blocked?Math.max(bossContact(b)+30,victim-18):b.chair?chairmanStart:Math.max(166,Math.min(victim+54,202))
-  x=victim+(landing-victim)*(1-(1-Math.max(0,(t-contact)/.44))**3)
+  const landing=b.blocked?b.blockX:b.chair?chairmanStart:Math.max(166,Math.min(victim+54,202))
+  x=b.blocked?landing-followOffset:victim+(landing-victim)*(1-(1-Math.max(0,(t-contact)/.44))**3)
   if(t>=.665){
    x=landing
    if(b.hp)bossPhase('walk')
@@ -2499,7 +2488,7 @@ function advanceBoss(dt){
   }
  }else if(!jabTarget){
   const contactX=bossContact(b)
-  const pace=b.pace,prior=b.stride
+  const pace=bossWalkSpeed,prior=b.stride
   x-=dt*pace
   b.stride+=dt*pace*(b.rock?.08:.115)
   if(inside)scroll+=dt*13
@@ -3162,14 +3151,15 @@ function drawBossFight(step){
   if(boss.rage){
    c.save()
    aura(x,283,46,'#ff203e')
-   if(phase==='walk'&&!guardUp()&&t>boss.windup)motionLines(x,'#ff5847')
    for(let j=0;j<16;j++){
     const u=(j*.61+time*2.1)%1,v=x+Math.sin(j*31)*26
     ribbon('#ffaf64',1.4,v,315-67*u,v+1,309-67*u)
    }
    c.shadowBlur=10+6*Math.sin(30*time);c.shadowColor='#ff112e'
   }
-  drawBrute(x,stride*(1-guardPose()),recoil*(jabTarget?.55:1))
+  // Plant the feet at the nearest half-step without replaying earlier strides.
+  const planted=Math.round(stride/Math.PI)*Math.PI
+  drawBrute(x,stride+(planted-stride)*guardPose(),recoil*(jabTarget?.55:1))
   if(boss.rage)c.restore()
  }
  if(approach)drawApproach()
@@ -4202,6 +4192,13 @@ if(state==='paused')state=beforePause
 else{beforePause=state;state='paused';held=false;charge=0}
 syncAmbience()}
 let btn=document.querySelector('#attack')
+const checkpointAction=document.querySelector('#checkpointAction')
+checkpointAction.onclick=()=>{
+ if(state!=='dead'||!checkpointRun()||starting)return
+ start()
+ release()
+ checkpointAction.hidden=true
+}
 const cue=document.querySelector('#cue')
 let vialTint=0
 function drawChargeMeters(){
@@ -4806,6 +4803,11 @@ fightShade.addColorStop(.53,'#10132c44')
 fightShade.addColorStop(.76,'#10132c44')
 fightShade.addColorStop(1,'#10132c00')
 function draw(){
+ const showCheckpoint=state==='dead'&&checkpointRun()
+ if(checkpointAction.hidden===showCheckpoint){
+  checkpointAction.hidden=!showCheckpoint
+  if(showCheckpoint)checkpointAction.setAttribute('aria-label',revivals?'Use 1 vial to continue':'Press for new run')
+ }
  sceneLights.length=0
  if(state==='ending')return
  if(state==='executive'||state==='decision'){executiveReveal();return}

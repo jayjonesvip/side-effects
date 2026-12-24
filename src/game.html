@@ -26,6 +26,11 @@ button{position:absolute;background:transparent;border:none;cursor:pointer;borde
 #attack.recharging::after{filter:brightness(.48) saturate(.68);box-shadow:inset 0 2px var(--shine),0 2px var(--base)}
 #attack.recharging::before{animation:none}
 #attack[hidden]{display:none}
+/* Match checkpointPanel's 21,176,198,27 rectangle on the 240 x 480 stage. */
+#checkpointAction{left:8.75%;top:36.666667%;width:82.5%;height:5.625%;bottom:auto;border-radius:0}
+#checkpointAction::before{content:"";position:absolute;inset:-6px 0}
+#checkpointAction:active{background:#fff4}
+#checkpointAction:focus-visible{outline:2px solid white}
 #cue{position:relative;z-index:1;color:white;font:clamp(12px,min(4.6vw,2.48dvh),24px) BlackOps,Arial;text-shadow:0 1px 3px #02062c;pointer-events:none}
 #attack.in-range #cue:not(:empty){font-size:min(3.3vw,1.78dvh);background:#100f26;padding:.32em .4em;border-radius:.25em}
 #cue:not(:empty){animation:prompt .65s ease-in-out infinite alternate}
@@ -98,7 +103,7 @@ dialog blockquote{margin:12px 0;padding:12px;background:#292440;border-left:3px 
 #powerStats strong{display:block;margin-bottom:4px}
 </style></head><body>
 <div id="loading" role="status"><label for="loadBar">LOADING SIDE EFFECTS</label><progress id="loadBar" max="100" value="5"></progress><a href="" hidden>RETRY</a></div>
-<main inert><canvas width="480" height="960"></canvas><button id="attack" aria-label="Press to start"><span id="cue"></span></button><button id="pause" aria-label="Pause or resume"></button><button id="file">JACK’S FILE</button><div id="choice" hidden><button id="accept">TAKE THE OFFER</button><button id="refuse">TAKE THE RED VIAL</button></div></main>
+<main inert><canvas width="480" height="960"></canvas><button id="checkpointAction" hidden></button><button id="attack" aria-label="Press to start"><span id="cue"></span></button><button id="pause" aria-label="Pause or resume"></button><button id="file">JACK’S FILE</button><div id="choice" hidden><button id="accept">TAKE THE OFFER</button><button id="refuse">TAKE THE RED VIAL</button></div></main>
 <dialog id="powerFile" aria-labelledby="powerHeading">
 <header><span>MERIDIAN / SERUM-9</span><button id="closePowers" aria-label="Close collection">×</button></header>
 <h2 id="powerHeading">POWER COLLECTION</h2>
