@@ -140,7 +140,9 @@ function streetLighting(){
    lights.push([a+w*.22,hue],[a+w*.78,hue])
    if(w<153)lights.push([a+147,'#ff993b'])
   }else{
-   const color=key==='cinema'?'#ff506b':key==='court'?'#ffba61':'#669eff'
+   const color=key==='cinema'||key==='plaza'?'#ff506b':key==='hotel'?'#ff83b9':
+    key==='powerhouse'?'#ff6561':key==='freight'?'#ffa447':key==='warehouse'?'#82eaff':
+    key==='court'||key==='house'||key==='porch'?'#ffba61':'#669eff'
    streetGlow(a+76,232,80,45,color,.14)
    lights.push([a+46,color],[a+115,color])
   }
@@ -149,7 +151,7 @@ function streetLighting(){
   const lamp=a+136
   if(lamp< -45||lamp>285||i===0&&exitTime!==null)return
   const key=address(i*2)
-  if(key==='court'||key==='bridge'||localShops[key]?.[4]>14)return
+  if(key==='court'||key==='bridge'||key==='pier'||key==='underpass'||localShops[key]?.[4]>14)return
   rect(lamp-2,232,4,9,ink);rect(lamp-6,237,12,4,ink)
   rect(lamp-4,240,8,2,'#ffefb0')
   streetGlow(lamp,244,23,22,'#ffac4a',.65)

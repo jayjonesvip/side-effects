@@ -411,7 +411,9 @@ function streetLighting(){
    lights.push([a+w*.22,hue],[a+w*.78,hue])
    if(w<153)lights.push([a+147,'#ff993b'])
   }else{
-   const color=key==='cinema'?'#ff506b':key==='court'?'#ffba61':'#669eff'
+   const color=key==='cinema'||key==='plaza'?'#ff506b':key==='hotel'?'#ff83b9':
+    key==='powerhouse'?'#ff6561':key==='freight'?'#ffa447':key==='warehouse'?'#82eaff':
+    key==='court'||key==='house'||key==='porch'?'#ffba61':'#669eff'
    streetGlow(a+76,232,80,45,color,.14)
    lights.push([a+46,color],[a+115,color])
   }
@@ -420,7 +422,7 @@ function streetLighting(){
   const lamp=a+136
   if(lamp< -45||lamp>285||i===0&&exitTime!==null)return
   const key=address(i*2)
-  if(key==='court'||key==='bridge'||localShops[key]?.[4]>14)return
+  if(key==='court'||key==='bridge'||key==='pier'||key==='underpass'||localShops[key]?.[4]>14)return
   rect(lamp-2,232,4,9,ink);rect(lamp-6,237,12,4,ink)
   rect(lamp-4,240,8,2,'#ffefb0')
   streetGlow(lamp,244,23,22,'#ffac4a',.65)
@@ -481,7 +483,7 @@ if(style%3!==2)escapeStairs(a+43,y+6);else for(let m=0;m<4;m++){rect(a+2,y+7+m*2
 if(style===3){rect(a+31,y-21,28,21,'#343055');rect(a+46,y-34,2,17,ink);disc(a+47,y-34,2,red)}
 if(style===1||style===4){rect(a+26,y-21,3,21,ink);rect(a+46,y-21,3,21,ink);rect(a+22,y-38,31,29,'#392746');rect(a+45,y-38,6,28,'#984e5c');for(let j=0;j<10;j++)rect(a+20+j*1.7,y-38-j,35-j*3.4,1,ink);for(let j=0;j<3;j++)rect(a+21,y-36+j*12,33,2,ink)}
 }})
-tiles(165,.65,x=>{rect(x+27,124,4,145,'#30203c');rect(x+17,131,24,3,ink)
+if(!street)tiles(165,.65,x=>{rect(x+27,124,4,145,'#30203c');rect(x+17,131,24,3,ink)
 for(let j=0;j<165;j++){let y=Math.sin(j*Math.PI/165);rect(x+29+j,132+y*29,1,2,ink);rect(x+29+j,135+y*40,1,2,ink)}})
 if(street){
  wash(85,207,...(street===1?['#342a6300','#4d22697a','#322056af']:['#08123411','#09163dd9','#091737ec']))
@@ -489,7 +491,8 @@ if(street){
 }
 if(boss||state==='run'||state==='defeat')routeSigns()
 rect(0,288,240,6,ink);tiles(153,.78,storefront)
-tiles(153,.78,(x,i)=>{if(![0,5,11,17,21].includes(blockIndex(i)))return
+tiles(153,.78,(x,i)=>{
+if(street||![0,5,11,17,21].includes(blockIndex(i)))return
 x+=151;rect(x,190,5,102,'#241b37')
 for(let j=0;j<12;j++){let a=x+Math.sin(j*5)*16,b=179+Math.cos(j*3)*11;disc(a,b,12,'#212342');disc(a,b-5,10,'#255265');disc(a-3,b-9,6,'#448079')}
 rect(x-17,277,38,17,ink);rect(x-19,276,42,5,'#925277');rect(x-15,282,34,10,'#513552')})
@@ -637,15 +640,21 @@ function hospital(a){
 const blocks=[0,1,'cinema',2,'flowers',3,'court','garage',4,'books',5,'barber','bridge',6,'gym',7,'coffee','music','bakery','bikes','pharmacy','pizza','gallery','deli']
 const shopSlots=blocks.map((_,i)=>i).filter(i=>![0,1,2,6,12].includes(i))
 let streetOffset=Math.floor(Math.random()*shopSlots.length)
+// Story landmarks have a single address. Keep alternate shops on their own
+// street even on long runs with staggers, revivals or repeated guard breaks.
+const storyBlocks=[
+ [0,1,'house','barber','court','porch',2,'bakery','pharmacy','flowers','deli','pizza'],
+ ['hotel','music','cinema',5,'plaza','coffee',7,3,'gallery','books',6,4],
+ ['tower','pier','warehouse','underpass','garage','bridge','gym','bikes','freight','powerhouse']
+]
 function address(i){
- if(!rampage&&i>=0){
-  const row=[
-   [null,'house',null,'porch',null,'house',null,null,'porch'],
-   ['hotel','cinema',null,'plaza',null,'hotel',null,'cinema','plaza'],
-   ['tower','pier','garage','underpass','tower','bridge','pier','underpass','tower']
-  ][street]
-  const special=row[i%row.length]
-  if(special)return special
+ if(!rampage){
+  const row=storyBlocks[street]
+  if(i>=0&&i<row.length)return row[i]
+  // Continue with neighborhood businesses, keeping the cinema unique.
+  const loop=street===1?4:street===2?1:2
+  if(i<0)return row.at(-1)
+  return row[loop+(i-row.length)%(row.length-loop)]
  }
  const index=blockIndex(i),slot=shopSlots.indexOf(index)
  return blocks[slot<0?index:shopSlots[(slot+streetOffset)%shopSlots.length]]
@@ -1368,7 +1377,7 @@ const crossJoints=[[-1,1,-1,-8,42],[-4,2,-3,-13,41],[-7,3,-5,-19,39],
  [17,3,10,34,27],[17,3,10,34,27],[16,4,9,33,28],[14,5,8,29,32],[12,5,7,22,36],
  [10,5,6,14,39],[8,4,5,6,41],[6,3,4,0,42],[4,2,3,-4,42],[2,2,2,-6,42],[1,1,1,-7,42],[0,0,0,-8,42]]
 // Continuous walk poses from the original AniCraft character paths. One cycle = 12 phase units.
-function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0){
+function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0,alarm=0,shake=0){
 const ink='100f24',navy='262842',blue='49547b',gold='ffbd16',light='fff7dd',red='f22f42',wine='931838',skin='ffbc84',tan='bc5a41',metal='b4cde0',cyan='50faff'
 
 let ox=0,oy=0,grip
@@ -1399,7 +1408,17 @@ const hit=hero&&frame===14
 const hurt=recoil||fall||stumble>=0,ko=headOnly||fall>.67||kneel>.85||stumble>=12
 // Keep world-space attachment coordinates independent of the fitted torso.
 const localY=v=>70+(v-70)/1.106
-if(strike){x+=strike[0];y+=strike[1];hip+=strike[2]}
+// The first five punch keys continue the loaded guard. Keep the original
+// stride widths (strike[2]) and impact keys independent of the torso turn.
+const loaded=cross&&frame<211?1:0
+const coil=flex||loaded
+if(strike&&!loaded){x+=strike[0];y+=strike[1];hip+=strike[2]}
+if(coil){
+ hip-=6*coil
+ x+=(-10+shake)*coil
+ y+=(5+1.5*rise*rise+.36*shake)*coil
+}
+if(alarm)x-=4.5*alarm
 if(hit){x+=10;hip+=5;y+=2}
 if(bow){x+=7*bow;y+=15*bow}
 if(retch){x+=8*retch;y+=5*retch;hip-=3*retch}
@@ -1412,7 +1431,6 @@ if(wind){hip-=2*wind;x-=5*wind;y+=(2+1.5*rise*rise)*wind}
 if(jab){hip+=jab*3;y+=jab*2}
 if(recoil){x-=8*recoil;hip-=3*recoil;y+=3*recoil}
 if(detail&&fall){x-=5*fall;y+=2*fall}
-if(hero&&flex){hip-=1.5*flex;x-=1.3*flex;y+=.7*flex}
 function color(hex){
  if(powerKey==='ICE'&&['bc735e','f2b48e','ffd1a9','bb7058','f3b18a','ffdbad','ffbc84'].includes(hex))
   hex=['bc735e','bb7058'].includes(hex)?'454958':'9699a1'
@@ -1472,7 +1490,10 @@ if(hero&&frame>=12&&!flex){
   if(stumble>11){foot+=11*(stumble-11)/6;knee+=3*(stumble-11)/6}
  }
 }
-if(flex)knee+=flex*(side>0?2:1)
+if(flex){
+ knee+=flex*(side>0?7:4)
+ ky+=flex*2.3
+}
 if(wind){up*=1-wind;foot+=(40+side*10-foot)*wind;knee+=(hip+side*6+5-knee)*wind;ky+=(57-ky)*wind}
 if(jab){knee+=jab*(side>0?6:2);foot+=side*4*jab;ky+=jab*2}
 if(recoil){knee+=recoil*(side>0?7:3);foot=foot*(1-recoil)+(40+side*11)*recoil;up*=1-recoil}
@@ -1586,13 +1607,21 @@ if(hero&&frame>=12&&!flex){
   if(stumble>11){ex=43+side*4;fx=46+side*6;fy=53}
  }
 }
-if(flex&&near){
- ex+=(33-ex)*flex;ey+=(y+34-ey)*flex
- fx+=(51-fx)*flex;fy+=(y+21-fy)*flex
-}else if(flex){
- // Keep the guard clear of the torso as the walking cycle swings back.
- ex=x+11-swing*1.25;ey=y+33
- fx=ex+6;fy=y+24+rise
+if(coil){
+ // Draw the near elbow back as the far fist comes up to guard the chin.
+ const blend=(a,b)=>a+(b-a)*coil
+ if(near){
+  ax-=1.5*coil;ay+=coil
+  ex=blend(ex,x-18);ey=blend(ey,y+30)
+  fx=blend(fx,x-13+shake);fy=blend(fy,y+22-shake)
+  if(loaded){
+   fx=40+crossKnuckles[frame-206][0];fy=localY(crossKnuckles[frame-206][1])
+  }
+ }else{
+  ax+=coil;ay-=2*coil
+  ex=blend(ex,x+11);ey=blend(ey,y+30)
+  fx=blend(fx,x+16);fy=blend(fy,y+19)
+ }
 }
 
 if(!hero){
@@ -1627,6 +1656,15 @@ if(!hero){
   ax=mix(ax,x+(carry?-7:6));ay-=wind*(carry?1:0)
   ex=mix(ex,ax+(carry?-10:5));ey=mix(ey,ay+(carry?5:9))
   fx=mix(fx,ax+(carry?-3:11));fy=mix(fy,ay+(carry?3:1))
+ }
+ if(alarm){
+  ay-=4.2*alarm
+  ax+=side*1.3*alarm
+  ey-=2*alarm
+  ex+=side*2*alarm
+  // Keep the needle below the mouth even when the hunter cocks the wrist.
+  fy+=(carry?2+wind*3:-5)*alarm
+  fx+=(carry?1:3)*alarm
  }
  if(carry)grip=[fx-40,bodyY(fy)-72]
  ox=oy=0
@@ -1698,6 +1736,10 @@ if(!hero){
 }
 
 joints[near?'front':'back']=[fx-40,bodyY(fy)-72]
+if(near){
+ joints.shoulder=[ax-40,bodyY(ay)-72]
+ joints.elbow=[ex-40,bodyY(ey)-72]
+}
 ox=oy=0
 for(let pad of [1.2,0]){
  let fabric=pad?'090a15':near?'252733':'161824'
@@ -1706,7 +1748,7 @@ for(let pad of [1.2,0]){
 }
 planes(ax,ay,ex,ey,4.5,'161824','515462')
 planes(ex,ey,fx,fy,3.8,'161824','515462')
-if(near&&cross){
+if(near&&(cross||flex)){
  ox=ax;oy=ay
  path('252733','M-5 1 Q-6 -6 0 -6 Q5 -6 6 0 L3 3 L-4 4 Z')
  path('414451','M-5 0 Q-4 -7 3 -4 L-1 -3 Z')
@@ -1714,7 +1756,7 @@ if(near&&cross){
  ox=oy=0
 }
 rod('10121e',ex-2,ey+1,ex+1,ey-1,1)
-if(flex) sleeve(near?'515462':'343748',ex+1,ey+2,fx,fy+2,1,.6)
+if(coil) sleeve(near?'515462':'343748',ex+1,ey+2,fx,fy+2,1,.6)
 sleeve(near?'515462':'343748',ax-2,ay-2,ex-2,ey-1,1.3,.5)
 if(near&&wear){
  ox=ax*.65+ex*.35;oy=ay*.65+ey*.35
@@ -1870,7 +1912,7 @@ path(gold,'M-5 16 L2 21 L9 16 L3 23 L1 23 Z M-2 36 L5 36 L5 39 L-2 39 Z')
 
 }
 headLayer=true
-ox=x+2+(resting?.55*Math.sin(angle-.8):0);oy=y
+ox=x+2+(resting?.55*Math.sin(angle-.8):0)-2*alarm;oy=y-alarm
 if(hero)joints.eye=[ox+4-40,bodyY(oy+18)-.8*(18-9.5)-72]
 if(bruiser){
 path('a85638','M-10 4 L9 4 L10 10 L12 12 L9 13 L8 17 L-4 18 L-10 10 Z',1.3)
@@ -2019,7 +2061,33 @@ if(detail){
  }
 
  path('8c473c','M-5 10 Q-8 8 -6 12 L-4 12 Z')
- if(glasses){
+ if(alarm&&!hurt&&!ko){
+  // Draw in head coordinates so both face scales and all hair styles react.
+  const r=alarm
+  const eye=(cx,cy,w,h)=>{
+   const a=w*(.76+.24*r),b=h*(.32+.68*r)
+   const oval=(fill,u,v,rx,ry,stroke=0)=>path(fill,
+    `M${u-rx} ${v}a${rx} ${ry} 0 1 0 ${rx*2} 0a${rx} ${ry} 0 1 0 ${-rx*2} 0Z`,stroke)
+   oval(glasses?'defbff':'fffbed',cx,cy,a,b,glasses?1.4:1)
+   oval(ink,cx+.9,cy+.2,1.35-.48*r,1.1+.3*r)
+  }
+  eye(9,8.8,3.1,3.65);eye(3,8.4,4.25,4.7)
+  rod(ink,-1,5-3*r,4,5-4.1*r,1.4)
+  rod(ink,7,5-3.6*r,11,6-2.9*r,1.3)
+  const lip=14.2+6*r
+  path(ink,`M1 15 Q4 12 9 14 Q12 ${lip+1} 7 ${lip+1} Q1 ${lip} 1 15Z`,.8)
+  if(r>.4){
+   path('ff6778',`M3 ${lip-1} Q5 ${lip-3} 8 ${lip} Q6 ${lip+1} 3 ${lip-1}Z`)
+   path(light,'M3 14 L8 14 L7 15 L4 15 Z')
+  }
+  if(r===1){
+   const dx=bruiser||cheer||scientist?-21:-16
+   ox+=dx;oy-=2
+   path('21beff','M0 -3 Q-6 4 -4 8 C-2 13 5 10 4 5 Q3 2 0 -3Z',1.3)
+   path('edffff','M0 -1 Q-5 6 -2 8 L-1 5Z M1 7 L3 6 L2 9Z')
+   ox-=dx;oy+=2
+  }
+ }else if(glasses){
   if(hurt||ko)path('f3ffff','M3 7 L7 9 L5 10 L9 12 L7 10 L9 9 Z')
   else path('f3ffff','M5 8 L8 7 L5 10 Z')
   if(ko)path(ink,'M2 15 Q6 13 9 15 L7 18 L4 17 Z')
@@ -2061,12 +2129,16 @@ if(fitted&&!headOnly){
  path('100f24','M-8 16 L-4 17 L3 19 L9 17 L6 20 L-3 19 Z')
  if(hero){
   path('565368','M-15 16 L-9 13 L-3 16 L-9 15 Z M5 27 L10 23 L7 30 Z M-5 36 L3 33 L7 34 Z')
-  rod('9692ac',1,21,1,36,.6)
+  rod('9692ac',1+5*coil,21,1+h*coil,36,.7)
+  if(coil){
+   rod('454958',-6,21,2+coil*4,25,1.7*coil)
+   rod('161824',-4,31,6,27,2*coil)
+  }
   path('c94c42','M'+(h-9)+' 34 h2.4 v3.5 h-2.4 Z')
   path('9699a1','M-16 17 Q-12 11 -6 13 Q-12 13 -16 19 Z')
   if(wear>=2)path('861c39','M-12 17 L-8 13 L-3 16 L-6 16 L-6 21 L-8 16 Z')
-  rod('ffe6b7',5,19,6+swing,28,1)
-  rod('e8d0ff',-2,19,-1+rise,27,.8)
+  rod('ffe6b7',5+2*coil,19,6+swing+2*coil,28,1)
+  rod('e8d0ff',-2+4*coil,19,-1+rise+3*coil,27,.8)
   if(wear===3){
    path('9c1b32','M-9 30 L-5 34 L-3 32 L3 38 L-7 37 Z M3 21 L7 20 L5 29 Z')
    path('c6b2b3','M-10 34 L-6 37 L-4 35 L-1 39 L-7 38 L-9 40 Z')
@@ -2095,15 +2167,17 @@ g.restore();return joints||grip
 let heroStride=0,foeStride=3
 const walkStep=phase=>Math.floor(phase*4)%48/4
 function outfit(n,p,wear=battleWear()){
- let key=wear+':'+p+n
+ const charging=n>=170&&n<206
+ const flex=charging?Math.floor(16*charge+1e-8)/16:0
+ const shake=flex===1?Math.round(2*Math.sin(time*64))*.28:0
+ const key=[wear,p,n,flex,shake].join(':')
  if(outfits.has(key))return outfits.get(key)
  const cell=cellCanvas(artScale),ctx=cell.getContext('2d')
- const flex=n>=170&&n<206
- const step=flex?(n-170)%12:n<12?n:0
+ const step=charging?(n-170)%12:n<12?n:0
  let tones={VENOM:[0x071b21,0x195444,0x92ce35,0xffee31],VOID:[0x090715,0x281950,0x8d44e6,0xdcbaff],SWARM:[0x0b0916,0x342633,0xe9a51b,0xffe672],MICRO:[0x29132e,0x721b48,0xff4376,0xffc558],METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
  // Recolor paths before rasterization, including antialiased edge pixels.
  const palette=tones?new Map([...hoodieTones].map(([k,v])=>[k,tones[v]])):null
- cell.joints=walkPose(ctx,-1,step,flex?(1+Math.floor((n-170)/12))/3:0,palette,0,wear,null,n,p)
+ cell.joints=walkPose(ctx,-1,step,flex,palette,0,wear,null,charging?step:n,p,0,0,0,shake)
  if(p==='SHADOW'){
   ctx.globalCompositeOperation='source-atop'
   ctx.fillStyle='#040311f4';ctx.fillRect(0,0,cell.width,cell.height)
@@ -2222,7 +2296,7 @@ function chargeAura(img,col){
 }
 const serumBlue='#28bcff'
 // Match the near knuckles of each frame in the 24-frame cross.
-const crossKnuckles=[[6,30],[-1,31],[-9,32],[-16,32],[-18,31],[-17,32],[-6,34],[11,32],[29,30],[46,28],[51,26],[53,24],[54,23],[54,23],[52,24],[47,26],[39,28],[31,30],[23,31],[18,31],[13,31],[9,31],[6,31],[4,30]]
+const crossKnuckles=[[-19,32],[-19,32],[-20,32],[-20,31],[-19,31],[-17,32],[-6,34],[11,32],[29,30],[46,28],[51,26],[53,24],[54,23],[54,23],[52,24],[47,26],[39,28],[31,30],[23,31],[18,31],[13,31],[9,31],[6,31],[4,30]]
 function serumFist(x,y,strength){
  c.save()
  c.translate(x,y)
@@ -2259,7 +2333,7 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  let hx=6+(n===14?10:n===13?-3:0)+bend*13,hy=-63+(n===13?4:n===14?2:n<12?-1.5*Math.sin(n*Math.PI/6)**2:0)+bend*19
  c.save();c.translate(x+tremble,321)
  if(p==='SHADOW')shadeSmoke(0,-2,1)
- if(p==='CLAW')tigerTail(n,bend)
+ if(p==='CLAW')tigerTail(n,bend,flex?charge:0)
  if(change){
  let strength=Math.min(1,pickup*5,(1.15-pickup)*7)
  c.save();c.globalAlpha=strength
@@ -2271,6 +2345,10 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  }
  c.save();c.imageSmoothingEnabled=true
  let img=outfit(frame,p,portrait?0:battleWear())
+ if(flex){
+  hx=img.joints.eye[0]-4
+  hy=img.joints.eye[1]-9
+ }
  fighterRim(img,-40,-72)
  if(hue&&!flex){c.shadowColor=hue;c.shadowBlur=change?22:5}
  if(flex)chargeAura(img,hue||serumBlue)
@@ -2288,10 +2366,11 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
   const firing=fin>0||boss?.phase==='strike'||guardHit
   const wrist=firing?30:img.joints.front[0]
   const y=firing?-40:img.joints.front[1]
-  const elbow=firing?12:wrist-11
-  limb(-6,-39,elbow,y+7,10,'#526683')
-  limb(elbow,y+7,wrist,y,11,'#96adca')
-  ribbon('#faffff',2,elbow-2,y+3,wrist,y-4)
+  const [sx,sy]=firing?[-6,-39]:img.joints.shoulder
+  const [elbow,ey]=firing?[12,y+7]:img.joints.elbow
+  limb(sx,sy,elbow,ey,10,'#526683')
+  limb(elbow,ey,wrist,y,11,'#96adca')
+  ribbon('#faffff',2,elbow-2,ey-4,wrist,y-4)
   for(let i=1;i<=3;i++)ribbon('#344766',1.5,wrist-i*3-2,y+i-3,wrist-i*3+2,y+i+5)
   disc(wrist,y,7,ink);disc(wrist,y,5,'#dff5ff')
   for(let j=-1;j<=1;j++)ribbon('#284867',1.6,wrist-1,y+j*3,wrist+5,y+j*3)
@@ -2326,7 +2405,7 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
   c.restore()
  }
  if(p==='BREATH'){
-  const mouth=n>=143?23:15,my=n>=143?-42:hy+15
+  const mouth=n>=143?23:hx+9,my=n>=143?-42:hy+15
   aura(mouth,my,held?14:7,colors.BREATH)
   if(n<143)for(let j=0;j<5;j++){
    const u=(time*1.8+j*.21)%1
@@ -2335,7 +2414,7 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
   }
   c.globalAlpha=1
  }
- if(p==='CLAW')clawForm(flex?frame:n,hx,hy)
+ if(p==='CLAW')clawForm(flex?frame:n,hx,hy,img.joints.front)
  if(p==='ACID'&&n<143){
  let a=hx+9,b=hy+14
  aura(a,b,held?13:7,slime)
@@ -2346,7 +2425,7 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  }
  if(p==='SPIKE'&&!change){
   const growth=flex?charge:fin?Math.max(0,1-(1.25-fin)*7):0
-  spikeBranch(...img.joints.front,growth)
+  spikeBranch(...img.joints.front,growth,flex?charge:0)
  }
  if(p==='FIRE'){
  aura(hx,hy-6,23,'#ff4a05')
@@ -2993,10 +3072,10 @@ function rakeX(t,target=victim){
  let recover=smooth(Math.max(0,Math.min(1,(t-.4)/.26)))
  return 50+(target-102)*lunge*(1-recover)-5*Math.sin(Math.PI*Math.min(1,t/.18))
 }
-function tigerTail(n,bend){
+function tigerTail(n,bend,coil=0){
  const pose=rakePoses[n-150],sway=Math.sin(time*4.6),lash=pose?Math.sin((n-150)*Math.PI/20):0
  c.save()
- c.translate(-7,-27+12*bend)
+ c.translate(-7-5*coil,-27+12*bend+5*coil)
  c.lineCap='round'
  c.beginPath();c.moveTo(1,0)
  c.bezierCurveTo(-16,13,-24,6,-25,-3-sway*4)
@@ -3034,12 +3113,12 @@ function tigerMask(x,y){
  for(let i=0;i<3;i++)ribbon(cream,.7,1,11+i,-9,8+i*3)
  c.restore()
 }
-function clawForm(n,hx,hy){
+function clawForm(n,hx,hy,hand){
  let pose=rakePoses[n-150]
  if(pose){hx+=pose[0];hy+=pose[1]}
  tigerMask(hx,hy)
- if(n<12){
-  const fist=3+6*Math.cos(n*Math.PI/6),y=hy+27
+ if(n<12||n>=170){
+  const [fist,y]=hand
   disc(fist,y,5.6,ink);disc(fist,y,4.4,'#ed7815')
   for(let j=-1;j<=1;j++){
    const v=y+j*2.6
@@ -3154,11 +3233,11 @@ function clawAttack(){
  c.restore()
 }
 
-function spikeBranch(x,y,growth){
+function spikeBranch(x,y,growth,coil=0){
  c.save();c.translate(x,y)
  const length=17+growth*13
  const kick=fin>0?Math.max(0,1-(1.25-fin)*6):0
- c.rotate(-.14-.15*kick)
+ c.rotate(-.14-.15*kick+.53*coil)
  // A bark cuff forks into a living shoot and the sharpened point.
  ribbon('#261625',0,-8,0,-4,-6,5,-5,10,-3,length,-4,length+6,-2,length,2,8,3,2,6,-6,5)
  ribbon('#854326',0,-7,0,-3,-5,5,-4,10,-2,length,-3,length,1,8,2,2,5,-5,4)
@@ -4044,7 +4123,7 @@ function punchFlight(t){
  shadow(u)
  c.translate(u,h);c.rotate(rot)
  const wind=d<0?easeExit((118-victim)/33):0
- sprite(n,0,36,true,1,previousHair,null,wind)
+ sprite(n,0,36,true,1,previousHair,null,wind,d<0?1:0)
  if(d<0){
   c.translate(0,36-321)
   injector(0,0,-1,1,wind,idx)
@@ -4162,15 +4241,15 @@ cast.forEach(({walk,kneel,fall,head},id)=>{
 const enemySurface=cellCanvas(artScale)
 const enemyCtx=enemySurface.getContext('2d')
 let lastEnemyPalette,lastEnemyPose
-function enemyFrame(n,palette,idle=null,wind=0){
+function enemyFrame(n,palette,idle=null,wind=0,alarm=0){
  const [id,pose]=enemyPoses.get(Math.floor(n))
  const step=pose<12?pose+n-Math.floor(n):0
  const t=Math.min(1,Math.max(0,(jabTime-jabContact)/(jabDuration-jabContact)))
  const recoil=jabTarget&&palette===hair&&pose<12?Math.round(12*Math.sin(Math.PI*Math.sqrt(t)))/12:0
- const key=n+':'+idle+':'+recoil+':'+wind
+ const key=n+':'+idle+':'+recoil+':'+wind+':'+alarm
  if(lastEnemyPalette!==palette||lastEnemyPose!==key){
   enemyCtx.clearRect(0,0,enemySurface.width,enemySurface.height)
-  grips[n]=walkPose(enemyCtx,id,step,0,palette,pose,0,idle,null,'',recoil,wind)
+  grips[n]=walkPose(enemyCtx,id,step,0,palette,pose,0,idle,null,'',recoil,wind,alarm)
   lastEnemyPalette=palette;lastEnemyPose=key
  }
  return enemySurface
@@ -4221,10 +4300,11 @@ function drawHunter(step,idle=null){
  }
  // Use the final stride to wind up without changing the contact deadline.
  const wind=idle!==null||training()||guardHit||finishing()?0:easeExit((118-x)/33)*(jabTarget?1-easeExit((jabTime-jabContact)/.09):1)
- sprite(cast[enemy].walk+step,x,321,true,1,hair,idle,wind)
+ const alarm=held&&!guardHit&&!jabTarget?Math.floor(charge*12+1e-8)/12:0
+ sprite(cast[enemy].walk+step,x,321,true,1,hair,idle,wind,alarm)
  const y=281-1.5*Math.sin(step*Math.PI/6)**2*(1-wind)+2*wind
  if(tactic==='armor'){
-  c.save();c.translate(x+3*wind,y)
+  c.save();c.translate(x+3*wind+3*alarm,y)
   const plate=new Path2D('M-17 -9 L-10 -13 L-5 -9 L3 -13 L9 -7 L7 11 L-9 13 L-16 7Z')
   c.strokeStyle=ink;c.lineWidth=3;c.stroke(plate);c.fillStyle='#425574';c.fill(plate)
   ribbon('#b6ddf7',1.6,-16,-7,-10,-10,-6,-6,4,-10,7,-7)
@@ -4236,7 +4316,7 @@ function drawHunter(step,idle=null){
   c.restore()
  }else if(tactic==='elite'){
   const b=y-14
-  c.save();c.translate(5*wind,0)
+  c.save();c.translate(5*wind+6*alarm,-5*alarm)
   aura(x-9,b,10,'#ff2626')
   ribbon(ink,5,x-13,b,x-6,b+1,x,b-2)
   ribbon('#f2132a',2.6,x-13,b,x-6,b+1,x,b-2)
@@ -4351,7 +4431,6 @@ function nextStreet(){
  crossing=2.1
  boss=null;exitTime=null;score=scroll=routeProgress=best=0
  try{best=Math.min(hqThreshold,+localStorage[streetKey()]||0)}catch{}
- streetOffset=(streetOffset+9)%shopSlots.length
  enemy=rollEnemy();hair=pickHair(enemy);x=245;foeStride=0
  parts=[];pools=[];streaks=[];kind=tactic='';held=false;charge=cool=tell=0
  sound(340,680,.52,'triangle')
@@ -4651,7 +4730,7 @@ function downtownTowers(){
  }
 }
 function cityFront(x,i,key){
- if(!['house','porch','hotel','plaza','tower','underpass','pier'].includes(key))return false
+ if(!['house','porch','hotel','plaza','tower','underpass','pier','warehouse','freight','powerhouse'].includes(key))return false
  c.save();c.translate(x,0)
  c.beginPath();c.rect(0,132,153,162);c.clip()
  const tint=i%2?'#ffce91':'#ff9874',night=street===2
@@ -4664,8 +4743,73 @@ function cityFront(x,i,key){
    if(lit)streetGlow(a+w/2,b+h/2,w,h,'#ff924c',.16)
   }
  }
- if(!street){
-  const wall=key==='house'?'#8d4b47':'#436371'
+ if(key==='porch'){
+  // A pair of narrow brick walk-ups facing the court.
+  for(let k=0;k<2;k++){
+   const a=4+k*74,y=168+8*k
+   rect(a,y,70,293-y,k?'#774450':'#9e5748')
+   for(let j=y;j<290;j+=5)rect(a,j,70,1,'#39143342')
+   rect(a-3,y-5,76,9,ink);rect(a-2,y-5,74,2,'#ffc58c')
+   for(let j=0;j<8;j++)rect(a+3+j*8,y+4,4,5,'#d18c6a')
+   c.save();c.translate(a,0);windows(y+16,2,2,18,19,31,29);c.restore()
+   rect(a+7,247,24,40,ink);rect(a+10,250,18,35,'#314562')
+   rect(a+13,253,12,12,tint);rect(a+22,271,3,2,gold)
+   rect(a+36,250,27,26,ink);rect(a+39,253,21,20,tint)
+   for(let j=0;j<5;j++)rect(a+39,254+j*3,21,1,'#904345')
+   rect(a-2,241,74,6,ink);rect(a-2,241,74,2,'#efaf8a')
+   for(let u of [4,32,65])rect(a+u,247,3,44,'#ebbc99')
+   for(let j=0;j<4;j++)rect(a+5-j,283+3*j,28+2*j,2,'#b58678')
+   streetGlow(a+19,255,20,24,'#ff9944',.38)
+  }
+ }else if(key==='plaza'){
+  // Jazz club with a fan-shaped neon crown and a scalloped canopy.
+  rect(5,181,143,112,'#291c41')
+  for(let j=0;j<6;j++){
+   rect(14+j*10,174-j*6,125-j*20,13+j*6,'#54284b')
+   rect(14+j*10,174-j*6,125-j*20,2,'#ff8498')
+  }
+  for(let j=-4;j<=4;j++)ribbon('#ffbe60',1.6,76,200,76+j*12,154+Math.abs(j)*7)
+  rect(9,197,135,33,ink);neonLetters('EUCLID JAZZ',76,220,20,'#ff789d',125)
+  for(let a of [11,104]){
+   rect(a,242,38,43,'#972448')
+   for(let j=0;j<6;j++)rect(a+j*6,242,3,43,'#5e2247')
+   disc(a+19,263,11,ink);disc(a+19,263,4,'#ffb357')
+  }
+  for(let a of [53,77]){
+   rect(a,241,23,49,'#683450');rect(a+3,245,17,31,'#ff9255')
+   rect(a+9,253,3,27,ink)
+  }
+  shape('#b22d58',10,226,143,226,152,239,1,239)
+  for(let j=0;j<15;j++){
+   disc(6+j*10,238,5,'#ab2449');disc(6+j*10,238,2,'#fff7ae')
+  }
+  streetGlow(76,223,87,37,'#ff2777',.46)
+ }else if(key==='warehouse'||key==='freight'||key==='powerhouse'){
+  const plant=key==='powerhouse',cargo=key==='freight'
+  const safety=cargo?'#ffa447':plant?'#ff6561':'#82eaff'
+  if(plant)for(let a of [16,46]){
+   rect(a,141,18,79,'#643948');rect(a+10,141,8,79,ink)
+   for(let j=0;j<3;j++)rect(a,148+j*16,18,6,'#978598')
+   rect(a-2,139,22,4,ink);rect(a+8,136,3,3,red)
+  }
+  const y=plant?210:cargo?197:175
+  rect(0,y,153,293-y,cargo?'#643844':'#283956')
+  rect(0,y-4,153,7,ink);rect(0,y-4,153,1,safety)
+  for(let j=0;j<25;j++)rect(j*6,y+4,2,285-y,'#090e294f')
+  if(!plant){windows(y+9,6,cargo?1:2,16,10,23,19)}
+  rect(6,218,141,19,ink)
+  hudLabel(plant?'POWER  /  03':cargo?'CUYAHOGA FREIGHT':'NORTH COAST ICE',76,232,12,safety,135)
+  for(let a of [7,80]){
+   rect(a,239,65,54,ink)
+   for(let j=0;j<11;j++)rect(a+3,242+j*4,59,3,j<3?'#506783':'#34405b')
+   rect(a+19,238,26,2,white);streetGlow(a+32,242,42,24,safety,.52)
+   for(let u of [0,57]){
+    rect(a+u,271,7,22,ink)
+    for(let j=0;j<3;j++)ribbon('#edac41',3,a+u+1,275+j*7,a+u+6,272+j*7)
+   }
+  }
+ }else if(!street){
+  const wall='#8d4b47'
   rect(0,265,153,28,'#262137')
   rect(7,190,116,103,wall);rect(105,162,10,37,'#6e343a')
   for(let j=0;j<23;j++)rect(7,198+j*4,116,1,'#171d3644')
@@ -4701,7 +4845,7 @@ function cityFront(x,i,key){
   for(let j=0;j<12;j++)rect(j*14,259,3,36,ink)
   rect(0,259,153,4,ink);rect(0,259,153,1,'#9fbcdd');rect(0,279,153,2,ink)
  }else{
-  const col=night?'#182641':key==='hotel'?'#71334c':'#4e3566'
+  const col=night?'#182641':'#71334c'
   const accent=night?'#66eeff':i%2?'#ffc250':'#ff73a8'
   rect(0,151,148,144,col)
   for(let a=0;a<148;a+=23)rect(a,154,4,132,'#17183575')
@@ -4712,9 +4856,9 @@ function cityFront(x,i,key){
   rect(51,244,42,48,ink)
   for(let a of [54,73]){rect(a,246,17,42,'#305072');rect(a+3,247,7,39,'#6184a0');rect(a+7,264,2,11,gold)}
   rect(3,222,142,21,col);rect(3,222,142,2,accent);rect(3,242,142,2,accent)
-  neonLetters(night?(i%4?'LAKEFRONT  /  09':'NORTH PIER'):key==='plaza'?'EUCLID PLAZA':i%2?'THE REGENT':'HOTEL  •  ARCADE',83,237,12,accent,112)
+  neonLetters(night?'LAKEFRONT  /  09':'HOTEL  •  ARCADE',83,237,12,accent,112)
   rect(4,151,24,94,ink);rect(5,152,2,92,accent)
-  const sign=night?'PARK':key==='plaza'?'JAZZ':'HOTEL'
+  const sign=night?'PARK':'HOTEL'
   for(let j=0;j<sign.length;j++)neonLetters(sign[j],17,169+j*16,14,accent,17)
   for(let j=0;j<17;j++)rect(5+j*8,245,3,2,white)
   streetGlow(73,245,76,24,accent,.37)
@@ -5772,7 +5916,7 @@ function drawBossFight(step){
  else if(powerMiss()){drawSpeedLines();drawPowerMiss()}
  else if(jabTime&&jabTime<.34)drawJab()
  else if(missTimer>0&&!held)sprite(206+Math.min(23,Math.floor((.5-missTimer)*48)),50,321)
- else heroForm(held?170+step+12*Math.min(2,Math.floor(charge*6)):phase==='walk'?step:0,50)
+ else heroForm(held?170+step:phase==='walk'?step:0,50)
  if((phase!=='intro'||t>2.48)&&phase!=='ash'){
   const a=Math.round(Math.min(188,x)),y=boss.goon?197:boss.chair?168:boss.rock?139:boss.inferno||boss.cryo?184:211,w=92/boss.maxHp
   rect(a-49,y,98,25,ink)
@@ -7218,9 +7362,9 @@ for(let a of parts){
 if(a.y>323){a.y=323;a.vy=0;a.vx=0}}
 parts=parts.filter(a=>a.life>0)
 }
-function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null,wind=0){
+function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null,wind=0,alarm=0){
 c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
-const img=flip?enemyFrame(n,palette,idle,wind):outfit(n,'')
+const img=flip?enemyFrame(n,palette,idle,wind,alarm):outfit(n,'')
 c.imageSmoothingEnabled=true;fighterRim(img,-40,-72)
 c.drawImage(img,-40,-72,112,76);lightFighter(img,-40,-72);c.restore()}
 function shadow(a){
@@ -7826,7 +7970,7 @@ else if(fin&&kind==='VENOM')venomStrike(phase,victim,true)
 else if(fin&&kind==='VOID')blackHole(phase,victim,true)
 else if(fin&&(kind==='BREATH'||kind==='MICRO'||kind==='SWARM'))heroForm(vomitPose(phase),px)
 else if(fin&&(kind==='SPIKE'||kind==='METAL'))heroForm(0,px)
-else heroForm(tiger?(phase<.60?150+Math.floor(phase/.03):12):fin&&kind==='ACID'?vomitPose(phase):laser?12:hit?14:fin||pickup?12:held?170+step+12*Math.min(2,Math.floor(charge*6)):state==='run'||leaving?step:12,px+(hit&&!laser&&!zip&&!fin?13:0))
+else heroForm(tiger?(phase<.60?150+Math.floor(phase/.03):12):fin&&kind==='ACID'?vomitPose(phase):laser?12:hit?14:fin||pickup?12:held?170+step:state==='run'||leaving?step:12,px+(hit&&!laser&&!zip&&!fin?13:0))
 if(leaving)c.restore()
 if(laser)eyeBeam(240,278,.24-fx)
 if(boxing)punchFlash(swingTime)

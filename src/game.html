@@ -208,7 +208,7 @@ if(style%3!==2)escapeStairs(a+43,y+6);else for(let m=0;m<4;m++){rect(a+2,y+7+m*2
 if(style===3){rect(a+31,y-21,28,21,'#343055');rect(a+46,y-34,2,17,ink);disc(a+47,y-34,2,red)}
 if(style===1||style===4){rect(a+26,y-21,3,21,ink);rect(a+46,y-21,3,21,ink);rect(a+22,y-38,31,29,'#392746');rect(a+45,y-38,6,28,'#984e5c');for(let j=0;j<10;j++)rect(a+20+j*1.7,y-38-j,35-j*3.4,1,ink);for(let j=0;j<3;j++)rect(a+21,y-36+j*12,33,2,ink)}
 }})
-tiles(165,.65,x=>{rect(x+27,124,4,145,'#30203c');rect(x+17,131,24,3,ink)
+if(!street)tiles(165,.65,x=>{rect(x+27,124,4,145,'#30203c');rect(x+17,131,24,3,ink)
 for(let j=0;j<165;j++){let y=Math.sin(j*Math.PI/165);rect(x+29+j,132+y*29,1,2,ink);rect(x+29+j,135+y*40,1,2,ink)}})
 if(street){
  wash(85,207,...(street===1?['#342a6300','#4d22697a','#322056af']:['#08123411','#09163dd9','#091737ec']))
@@ -216,7 +216,8 @@ if(street){
 }
 if(boss||state==='run'||state==='defeat')routeSigns()
 rect(0,288,240,6,ink);tiles(153,.78,storefront)
-tiles(153,.78,(x,i)=>{if(![0,5,11,17,21].includes(blockIndex(i)))return
+tiles(153,.78,(x,i)=>{
+if(street||![0,5,11,17,21].includes(blockIndex(i)))return
 x+=151;rect(x,190,5,102,'#241b37')
 for(let j=0;j<12;j++){let a=x+Math.sin(j*5)*16,b=179+Math.cos(j*3)*11;disc(a,b,12,'#212342');disc(a,b-5,10,'#255265');disc(a-3,b-9,6,'#448079')}
 rect(x-17,277,38,17,ink);rect(x-19,276,42,5,'#925277');rect(x-15,282,34,10,'#513552')})
@@ -364,15 +365,21 @@ function hospital(a){
 const blocks=[0,1,'cinema',2,'flowers',3,'court','garage',4,'books',5,'barber','bridge',6,'gym',7,'coffee','music','bakery','bikes','pharmacy','pizza','gallery','deli']
 const shopSlots=blocks.map((_,i)=>i).filter(i=>![0,1,2,6,12].includes(i))
 let streetOffset=Math.floor(Math.random()*shopSlots.length)
+// Story landmarks have a single address. Keep alternate shops on their own
+// street even on long runs with staggers, revivals or repeated guard breaks.
+const storyBlocks=[
+ [0,1,'house','barber','court','porch',2,'bakery','pharmacy','flowers','deli','pizza'],
+ ['hotel','music','cinema',5,'plaza','coffee',7,3,'gallery','books',6,4],
+ ['tower','pier','warehouse','underpass','garage','bridge','gym','bikes','freight','powerhouse']
+]
 function address(i){
- if(!rampage&&i>=0){
-  const row=[
-   [null,'house',null,'porch',null,'house',null,null,'porch'],
-   ['hotel','cinema',null,'plaza',null,'hotel',null,'cinema','plaza'],
-   ['tower','pier','garage','underpass','tower','bridge','pier','underpass','tower']
-  ][street]
-  const special=row[i%row.length]
-  if(special)return special
+ if(!rampage){
+  const row=storyBlocks[street]
+  if(i>=0&&i<row.length)return row[i]
+  // Continue with neighborhood businesses, keeping the cinema unique.
+  const loop=street===1?4:street===2?1:2
+  if(i<0)return row.at(-1)
+  return row[loop+(i-row.length)%(row.length-loop)]
  }
  const index=blockIndex(i),slot=shopSlots.indexOf(index)
  return blocks[slot<0?index:shopSlots[(slot+streetOffset)%shopSlots.length]]

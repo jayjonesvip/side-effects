@@ -6,7 +6,7 @@ const crossJoints=[[-1,1,-1,-8,42],[-4,2,-3,-13,41],[-7,3,-5,-19,39],
  [17,3,10,34,27],[17,3,10,34,27],[16,4,9,33,28],[14,5,8,29,32],[12,5,7,22,36],
  [10,5,6,14,39],[8,4,5,6,41],[6,3,4,0,42],[4,2,3,-4,42],[2,2,2,-6,42],[1,1,1,-7,42],[0,0,0,-8,42]]
 // Continuous walk poses from the original AniCraft character paths. One cycle = 12 phase units.
-function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0){
+function walkPose(g,id,step,flex=0,palette=null,pose=0,wear=0,idle=null,frame=null,powerKey="",recoil=0,wind=0,alarm=0,shake=0){
 const ink='100f24',navy='262842',blue='49547b',gold='ffbd16',light='fff7dd',red='f22f42',wine='931838',skin='ffbc84',tan='bc5a41',metal='b4cde0',cyan='50faff'
 
 let ox=0,oy=0,grip
@@ -37,7 +37,17 @@ const hit=hero&&frame===14
 const hurt=recoil||fall||stumble>=0,ko=headOnly||fall>.67||kneel>.85||stumble>=12
 // Keep world-space attachment coordinates independent of the fitted torso.
 const localY=v=>70+(v-70)/1.106
-if(strike){x+=strike[0];y+=strike[1];hip+=strike[2]}
+// The first five punch keys continue the loaded guard. Keep the original
+// stride widths (strike[2]) and impact keys independent of the torso turn.
+const loaded=cross&&frame<211?1:0
+const coil=flex||loaded
+if(strike&&!loaded){x+=strike[0];y+=strike[1];hip+=strike[2]}
+if(coil){
+ hip-=6*coil
+ x+=(-10+shake)*coil
+ y+=(5+1.5*rise*rise+.36*shake)*coil
+}
+if(alarm)x-=4.5*alarm
 if(hit){x+=10;hip+=5;y+=2}
 if(bow){x+=7*bow;y+=15*bow}
 if(retch){x+=8*retch;y+=5*retch;hip-=3*retch}
@@ -50,7 +60,6 @@ if(wind){hip-=2*wind;x-=5*wind;y+=(2+1.5*rise*rise)*wind}
 if(jab){hip+=jab*3;y+=jab*2}
 if(recoil){x-=8*recoil;hip-=3*recoil;y+=3*recoil}
 if(detail&&fall){x-=5*fall;y+=2*fall}
-if(hero&&flex){hip-=1.5*flex;x-=1.3*flex;y+=.7*flex}
 function color(hex){
  if(powerKey==='ICE'&&['bc735e','f2b48e','ffd1a9','bb7058','f3b18a','ffdbad','ffbc84'].includes(hex))
   hex=['bc735e','bb7058'].includes(hex)?'454958':'9699a1'
@@ -110,7 +119,10 @@ if(hero&&frame>=12&&!flex){
   if(stumble>11){foot+=11*(stumble-11)/6;knee+=3*(stumble-11)/6}
  }
 }
-if(flex)knee+=flex*(side>0?2:1)
+if(flex){
+ knee+=flex*(side>0?7:4)
+ ky+=flex*2.3
+}
 if(wind){up*=1-wind;foot+=(40+side*10-foot)*wind;knee+=(hip+side*6+5-knee)*wind;ky+=(57-ky)*wind}
 if(jab){knee+=jab*(side>0?6:2);foot+=side*4*jab;ky+=jab*2}
 if(recoil){knee+=recoil*(side>0?7:3);foot=foot*(1-recoil)+(40+side*11)*recoil;up*=1-recoil}
@@ -224,13 +236,21 @@ if(hero&&frame>=12&&!flex){
   if(stumble>11){ex=43+side*4;fx=46+side*6;fy=53}
  }
 }
-if(flex&&near){
- ex+=(33-ex)*flex;ey+=(y+34-ey)*flex
- fx+=(51-fx)*flex;fy+=(y+21-fy)*flex
-}else if(flex){
- // Keep the guard clear of the torso as the walking cycle swings back.
- ex=x+11-swing*1.25;ey=y+33
- fx=ex+6;fy=y+24+rise
+if(coil){
+ // Draw the near elbow back as the far fist comes up to guard the chin.
+ const blend=(a,b)=>a+(b-a)*coil
+ if(near){
+  ax-=1.5*coil;ay+=coil
+  ex=blend(ex,x-18);ey=blend(ey,y+30)
+  fx=blend(fx,x-13+shake);fy=blend(fy,y+22-shake)
+  if(loaded){
+   fx=40+crossKnuckles[frame-206][0];fy=localY(crossKnuckles[frame-206][1])
+  }
+ }else{
+  ax+=coil;ay-=2*coil
+  ex=blend(ex,x+11);ey=blend(ey,y+30)
+  fx=blend(fx,x+16);fy=blend(fy,y+19)
+ }
 }
 
 if(!hero){
@@ -265,6 +285,15 @@ if(!hero){
   ax=mix(ax,x+(carry?-7:6));ay-=wind*(carry?1:0)
   ex=mix(ex,ax+(carry?-10:5));ey=mix(ey,ay+(carry?5:9))
   fx=mix(fx,ax+(carry?-3:11));fy=mix(fy,ay+(carry?3:1))
+ }
+ if(alarm){
+  ay-=4.2*alarm
+  ax+=side*1.3*alarm
+  ey-=2*alarm
+  ex+=side*2*alarm
+  // Keep the needle below the mouth even when the hunter cocks the wrist.
+  fy+=(carry?2+wind*3:-5)*alarm
+  fx+=(carry?1:3)*alarm
  }
  if(carry)grip=[fx-40,bodyY(fy)-72]
  ox=oy=0
@@ -336,6 +365,10 @@ if(!hero){
 }
 
 joints[near?'front':'back']=[fx-40,bodyY(fy)-72]
+if(near){
+ joints.shoulder=[ax-40,bodyY(ay)-72]
+ joints.elbow=[ex-40,bodyY(ey)-72]
+}
 ox=oy=0
 for(let pad of [1.2,0]){
  let fabric=pad?'090a15':near?'252733':'161824'
@@ -344,7 +377,7 @@ for(let pad of [1.2,0]){
 }
 planes(ax,ay,ex,ey,4.5,'161824','515462')
 planes(ex,ey,fx,fy,3.8,'161824','515462')
-if(near&&cross){
+if(near&&(cross||flex)){
  ox=ax;oy=ay
  path('252733','M-5 1 Q-6 -6 0 -6 Q5 -6 6 0 L3 3 L-4 4 Z')
  path('414451','M-5 0 Q-4 -7 3 -4 L-1 -3 Z')
@@ -352,7 +385,7 @@ if(near&&cross){
  ox=oy=0
 }
 rod('10121e',ex-2,ey+1,ex+1,ey-1,1)
-if(flex) sleeve(near?'515462':'343748',ex+1,ey+2,fx,fy+2,1,.6)
+if(coil) sleeve(near?'515462':'343748',ex+1,ey+2,fx,fy+2,1,.6)
 sleeve(near?'515462':'343748',ax-2,ay-2,ex-2,ey-1,1.3,.5)
 if(near&&wear){
  ox=ax*.65+ex*.35;oy=ay*.65+ey*.35
@@ -508,7 +541,7 @@ path(gold,'M-5 16 L2 21 L9 16 L3 23 L1 23 Z M-2 36 L5 36 L5 39 L-2 39 Z')
 
 }
 headLayer=true
-ox=x+2+(resting?.55*Math.sin(angle-.8):0);oy=y
+ox=x+2+(resting?.55*Math.sin(angle-.8):0)-2*alarm;oy=y-alarm
 if(hero)joints.eye=[ox+4-40,bodyY(oy+18)-.8*(18-9.5)-72]
 if(bruiser){
 path('a85638','M-10 4 L9 4 L10 10 L12 12 L9 13 L8 17 L-4 18 L-10 10 Z',1.3)
@@ -657,7 +690,33 @@ if(detail){
  }
 
  path('8c473c','M-5 10 Q-8 8 -6 12 L-4 12 Z')
- if(glasses){
+ if(alarm&&!hurt&&!ko){
+  // Draw in head coordinates so both face scales and all hair styles react.
+  const r=alarm
+  const eye=(cx,cy,w,h)=>{
+   const a=w*(.76+.24*r),b=h*(.32+.68*r)
+   const oval=(fill,u,v,rx,ry,stroke=0)=>path(fill,
+    `M${u-rx} ${v}a${rx} ${ry} 0 1 0 ${rx*2} 0a${rx} ${ry} 0 1 0 ${-rx*2} 0Z`,stroke)
+   oval(glasses?'defbff':'fffbed',cx,cy,a,b,glasses?1.4:1)
+   oval(ink,cx+.9,cy+.2,1.35-.48*r,1.1+.3*r)
+  }
+  eye(9,8.8,3.1,3.65);eye(3,8.4,4.25,4.7)
+  rod(ink,-1,5-3*r,4,5-4.1*r,1.4)
+  rod(ink,7,5-3.6*r,11,6-2.9*r,1.3)
+  const lip=14.2+6*r
+  path(ink,`M1 15 Q4 12 9 14 Q12 ${lip+1} 7 ${lip+1} Q1 ${lip} 1 15Z`,.8)
+  if(r>.4){
+   path('ff6778',`M3 ${lip-1} Q5 ${lip-3} 8 ${lip} Q6 ${lip+1} 3 ${lip-1}Z`)
+   path(light,'M3 14 L8 14 L7 15 L4 15 Z')
+  }
+  if(r===1){
+   const dx=bruiser||cheer||scientist?-21:-16
+   ox+=dx;oy-=2
+   path('21beff','M0 -3 Q-6 4 -4 8 C-2 13 5 10 4 5 Q3 2 0 -3Z',1.3)
+   path('edffff','M0 -1 Q-5 6 -2 8 L-1 5Z M1 7 L3 6 L2 9Z')
+   ox-=dx;oy+=2
+  }
+ }else if(glasses){
   if(hurt||ko)path('f3ffff','M3 7 L7 9 L5 10 L9 12 L7 10 L9 9 Z')
   else path('f3ffff','M5 8 L8 7 L5 10 Z')
   if(ko)path(ink,'M2 15 Q6 13 9 15 L7 18 L4 17 Z')
@@ -699,12 +758,16 @@ if(fitted&&!headOnly){
  path('100f24','M-8 16 L-4 17 L3 19 L9 17 L6 20 L-3 19 Z')
  if(hero){
   path('565368','M-15 16 L-9 13 L-3 16 L-9 15 Z M5 27 L10 23 L7 30 Z M-5 36 L3 33 L7 34 Z')
-  rod('9692ac',1,21,1,36,.6)
+  rod('9692ac',1+5*coil,21,1+h*coil,36,.7)
+  if(coil){
+   rod('454958',-6,21,2+coil*4,25,1.7*coil)
+   rod('161824',-4,31,6,27,2*coil)
+  }
   path('c94c42','M'+(h-9)+' 34 h2.4 v3.5 h-2.4 Z')
   path('9699a1','M-16 17 Q-12 11 -6 13 Q-12 13 -16 19 Z')
   if(wear>=2)path('861c39','M-12 17 L-8 13 L-3 16 L-6 16 L-6 21 L-8 16 Z')
-  rod('ffe6b7',5,19,6+swing,28,1)
-  rod('e8d0ff',-2,19,-1+rise,27,.8)
+  rod('ffe6b7',5+2*coil,19,6+swing+2*coil,28,1)
+  rod('e8d0ff',-2+4*coil,19,-1+rise+3*coil,27,.8)
   if(wear===3){
    path('9c1b32','M-9 30 L-5 34 L-3 32 L3 38 L-7 37 Z M3 21 L7 20 L5 29 Z')
    path('c6b2b3','M-10 34 L-6 37 L-4 35 L-1 39 L-7 38 L-9 40 Z')

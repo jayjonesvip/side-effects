@@ -14,7 +14,6 @@ function nextStreet(){
  crossing=2.1
  boss=null;exitTime=null;score=scroll=routeProgress=best=0
  try{best=Math.min(hqThreshold,+localStorage[streetKey()]||0)}catch{}
- streetOffset=(streetOffset+9)%shopSlots.length
  enemy=rollEnemy();hair=pickHair(enemy);x=245;foeStride=0
  parts=[];pools=[];streaks=[];kind=tactic='';held=false;charge=cool=tell=0
  sound(340,680,.52,'triangle')
@@ -314,7 +313,7 @@ function downtownTowers(){
  }
 }
 function cityFront(x,i,key){
- if(!['house','porch','hotel','plaza','tower','underpass','pier'].includes(key))return false
+ if(!['house','porch','hotel','plaza','tower','underpass','pier','warehouse','freight','powerhouse'].includes(key))return false
  c.save();c.translate(x,0)
  c.beginPath();c.rect(0,132,153,162);c.clip()
  const tint=i%2?'#ffce91':'#ff9874',night=street===2
@@ -327,8 +326,73 @@ function cityFront(x,i,key){
    if(lit)streetGlow(a+w/2,b+h/2,w,h,'#ff924c',.16)
   }
  }
- if(!street){
-  const wall=key==='house'?'#8d4b47':'#436371'
+ if(key==='porch'){
+  // A pair of narrow brick walk-ups facing the court.
+  for(let k=0;k<2;k++){
+   const a=4+k*74,y=168+8*k
+   rect(a,y,70,293-y,k?'#774450':'#9e5748')
+   for(let j=y;j<290;j+=5)rect(a,j,70,1,'#39143342')
+   rect(a-3,y-5,76,9,ink);rect(a-2,y-5,74,2,'#ffc58c')
+   for(let j=0;j<8;j++)rect(a+3+j*8,y+4,4,5,'#d18c6a')
+   c.save();c.translate(a,0);windows(y+16,2,2,18,19,31,29);c.restore()
+   rect(a+7,247,24,40,ink);rect(a+10,250,18,35,'#314562')
+   rect(a+13,253,12,12,tint);rect(a+22,271,3,2,gold)
+   rect(a+36,250,27,26,ink);rect(a+39,253,21,20,tint)
+   for(let j=0;j<5;j++)rect(a+39,254+j*3,21,1,'#904345')
+   rect(a-2,241,74,6,ink);rect(a-2,241,74,2,'#efaf8a')
+   for(let u of [4,32,65])rect(a+u,247,3,44,'#ebbc99')
+   for(let j=0;j<4;j++)rect(a+5-j,283+3*j,28+2*j,2,'#b58678')
+   streetGlow(a+19,255,20,24,'#ff9944',.38)
+  }
+ }else if(key==='plaza'){
+  // Jazz club with a fan-shaped neon crown and a scalloped canopy.
+  rect(5,181,143,112,'#291c41')
+  for(let j=0;j<6;j++){
+   rect(14+j*10,174-j*6,125-j*20,13+j*6,'#54284b')
+   rect(14+j*10,174-j*6,125-j*20,2,'#ff8498')
+  }
+  for(let j=-4;j<=4;j++)ribbon('#ffbe60',1.6,76,200,76+j*12,154+Math.abs(j)*7)
+  rect(9,197,135,33,ink);neonLetters('EUCLID JAZZ',76,220,20,'#ff789d',125)
+  for(let a of [11,104]){
+   rect(a,242,38,43,'#972448')
+   for(let j=0;j<6;j++)rect(a+j*6,242,3,43,'#5e2247')
+   disc(a+19,263,11,ink);disc(a+19,263,4,'#ffb357')
+  }
+  for(let a of [53,77]){
+   rect(a,241,23,49,'#683450');rect(a+3,245,17,31,'#ff9255')
+   rect(a+9,253,3,27,ink)
+  }
+  shape('#b22d58',10,226,143,226,152,239,1,239)
+  for(let j=0;j<15;j++){
+   disc(6+j*10,238,5,'#ab2449');disc(6+j*10,238,2,'#fff7ae')
+  }
+  streetGlow(76,223,87,37,'#ff2777',.46)
+ }else if(key==='warehouse'||key==='freight'||key==='powerhouse'){
+  const plant=key==='powerhouse',cargo=key==='freight'
+  const safety=cargo?'#ffa447':plant?'#ff6561':'#82eaff'
+  if(plant)for(let a of [16,46]){
+   rect(a,141,18,79,'#643948');rect(a+10,141,8,79,ink)
+   for(let j=0;j<3;j++)rect(a,148+j*16,18,6,'#978598')
+   rect(a-2,139,22,4,ink);rect(a+8,136,3,3,red)
+  }
+  const y=plant?210:cargo?197:175
+  rect(0,y,153,293-y,cargo?'#643844':'#283956')
+  rect(0,y-4,153,7,ink);rect(0,y-4,153,1,safety)
+  for(let j=0;j<25;j++)rect(j*6,y+4,2,285-y,'#090e294f')
+  if(!plant){windows(y+9,6,cargo?1:2,16,10,23,19)}
+  rect(6,218,141,19,ink)
+  hudLabel(plant?'POWER  /  03':cargo?'CUYAHOGA FREIGHT':'NORTH COAST ICE',76,232,12,safety,135)
+  for(let a of [7,80]){
+   rect(a,239,65,54,ink)
+   for(let j=0;j<11;j++)rect(a+3,242+j*4,59,3,j<3?'#506783':'#34405b')
+   rect(a+19,238,26,2,white);streetGlow(a+32,242,42,24,safety,.52)
+   for(let u of [0,57]){
+    rect(a+u,271,7,22,ink)
+    for(let j=0;j<3;j++)ribbon('#edac41',3,a+u+1,275+j*7,a+u+6,272+j*7)
+   }
+  }
+ }else if(!street){
+  const wall='#8d4b47'
   rect(0,265,153,28,'#262137')
   rect(7,190,116,103,wall);rect(105,162,10,37,'#6e343a')
   for(let j=0;j<23;j++)rect(7,198+j*4,116,1,'#171d3644')
@@ -364,7 +428,7 @@ function cityFront(x,i,key){
   for(let j=0;j<12;j++)rect(j*14,259,3,36,ink)
   rect(0,259,153,4,ink);rect(0,259,153,1,'#9fbcdd');rect(0,279,153,2,ink)
  }else{
-  const col=night?'#182641':key==='hotel'?'#71334c':'#4e3566'
+  const col=night?'#182641':'#71334c'
   const accent=night?'#66eeff':i%2?'#ffc250':'#ff73a8'
   rect(0,151,148,144,col)
   for(let a=0;a<148;a+=23)rect(a,154,4,132,'#17183575')
@@ -375,9 +439,9 @@ function cityFront(x,i,key){
   rect(51,244,42,48,ink)
   for(let a of [54,73]){rect(a,246,17,42,'#305072');rect(a+3,247,7,39,'#6184a0');rect(a+7,264,2,11,gold)}
   rect(3,222,142,21,col);rect(3,222,142,2,accent);rect(3,242,142,2,accent)
-  neonLetters(night?(i%4?'LAKEFRONT  /  09':'NORTH PIER'):key==='plaza'?'EUCLID PLAZA':i%2?'THE REGENT':'HOTEL  •  ARCADE',83,237,12,accent,112)
+  neonLetters(night?'LAKEFRONT  /  09':'HOTEL  •  ARCADE',83,237,12,accent,112)
   rect(4,151,24,94,ink);rect(5,152,2,92,accent)
-  const sign=night?'PARK':key==='plaza'?'JAZZ':'HOTEL'
+  const sign=night?'PARK':'HOTEL'
   for(let j=0;j<sign.length;j++)neonLetters(sign[j],17,169+j*16,14,accent,17)
   for(let j=0;j<17;j++)rect(5+j*8,245,3,2,white)
   streetGlow(73,245,76,24,accent,.37)

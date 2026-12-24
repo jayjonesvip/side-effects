@@ -35,15 +35,17 @@ function battleWear(){
 let heroStride=0,foeStride=3
 const walkStep=phase=>Math.floor(phase*4)%48/4
 function outfit(n,p,wear=battleWear()){
- let key=wear+':'+p+n
+ const charging=n>=170&&n<206
+ const flex=charging?Math.floor(16*charge+1e-8)/16:0
+ const shake=flex===1?Math.round(2*Math.sin(time*64))*.28:0
+ const key=[wear,p,n,flex,shake].join(':')
  if(outfits.has(key))return outfits.get(key)
  const cell=cellCanvas(artScale),ctx=cell.getContext('2d')
- const flex=n>=170&&n<206
- const step=flex?(n-170)%12:n<12?n:0
+ const step=charging?(n-170)%12:n<12?n:0
  let tones={VENOM:[0x071b21,0x195444,0x92ce35,0xffee31],VOID:[0x090715,0x281950,0x8d44e6,0xdcbaff],SWARM:[0x0b0916,0x342633,0xe9a51b,0xffe672],MICRO:[0x29132e,0x721b48,0xff4376,0xffc558],METAL:[0x0e1627,0x30415b,0x91b4ce,0xe5fbff],BREATH:[0x072734,0x146273,0x6effdd,0xcaffff],CLAW:[0x191121,0x342031,0xff8522,0xffb542],ACID:[0x142518,0x38631d,0xa4ff17,0x55b621],SPIKE:[0x291820,0x784324,0x488348,0xf4a33a],ICE:[0x081f58,0x227cce,0x7feaff,0xe3ffff],FIRE:[0x230e22,0x9d162c,0xff4d11,0xffcb37],BOLT:[0x170932,0x523298,0x9766ff,0xffed55],LASER:[0x1e0e2a,0x921246,0xff254a,0x403559],SPEED:[0x071c37,0x13518c,0x21efd5,0xe4fffd]}[p]
  // Recolor paths before rasterization, including antialiased edge pixels.
  const palette=tones?new Map([...hoodieTones].map(([k,v])=>[k,tones[v]])):null
- cell.joints=walkPose(ctx,-1,step,flex?(1+Math.floor((n-170)/12))/3:0,palette,0,wear,null,n,p)
+ cell.joints=walkPose(ctx,-1,step,flex,palette,0,wear,null,charging?step:n,p,0,0,0,shake)
  if(p==='SHADOW'){
   ctx.globalCompositeOperation='source-atop'
   ctx.fillStyle='#040311f4';ctx.fillRect(0,0,cell.width,cell.height)
@@ -162,7 +164,7 @@ function chargeAura(img,col){
 }
 const serumBlue='#28bcff'
 // Match the near knuckles of each frame in the 24-frame cross.
-const crossKnuckles=[[6,30],[-1,31],[-9,32],[-16,32],[-18,31],[-17,32],[-6,34],[11,32],[29,30],[46,28],[51,26],[53,24],[54,23],[54,23],[52,24],[47,26],[39,28],[31,30],[23,31],[18,31],[13,31],[9,31],[6,31],[4,30]]
+const crossKnuckles=[[-19,32],[-19,32],[-20,32],[-20,31],[-19,31],[-17,32],[-6,34],[11,32],[29,30],[46,28],[51,26],[53,24],[54,23],[54,23],[52,24],[47,26],[39,28],[31,30],[23,31],[18,31],[13,31],[9,31],[6,31],[4,30]]
 function serumFist(x,y,strength){
  c.save()
  c.translate(x,y)
@@ -199,7 +201,7 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  let hx=6+(n===14?10:n===13?-3:0)+bend*13,hy=-63+(n===13?4:n===14?2:n<12?-1.5*Math.sin(n*Math.PI/6)**2:0)+bend*19
  c.save();c.translate(x+tremble,321)
  if(p==='SHADOW')shadeSmoke(0,-2,1)
- if(p==='CLAW')tigerTail(n,bend)
+ if(p==='CLAW')tigerTail(n,bend,flex?charge:0)
  if(change){
  let strength=Math.min(1,pickup*5,(1.15-pickup)*7)
  c.save();c.globalAlpha=strength
@@ -211,6 +213,10 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  }
  c.save();c.imageSmoothingEnabled=true
  let img=outfit(frame,p,portrait?0:battleWear())
+ if(flex){
+  hx=img.joints.eye[0]-4
+  hy=img.joints.eye[1]-9
+ }
  fighterRim(img,-40,-72)
  if(hue&&!flex){c.shadowColor=hue;c.shadowBlur=change?22:5}
  if(flex)chargeAura(img,hue||serumBlue)
@@ -228,10 +234,11 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
   const firing=fin>0||boss?.phase==='strike'||guardHit
   const wrist=firing?30:img.joints.front[0]
   const y=firing?-40:img.joints.front[1]
-  const elbow=firing?12:wrist-11
-  limb(-6,-39,elbow,y+7,10,'#526683')
-  limb(elbow,y+7,wrist,y,11,'#96adca')
-  ribbon('#faffff',2,elbow-2,y+3,wrist,y-4)
+  const [sx,sy]=firing?[-6,-39]:img.joints.shoulder
+  const [elbow,ey]=firing?[12,y+7]:img.joints.elbow
+  limb(sx,sy,elbow,ey,10,'#526683')
+  limb(elbow,ey,wrist,y,11,'#96adca')
+  ribbon('#faffff',2,elbow-2,ey-4,wrist,y-4)
   for(let i=1;i<=3;i++)ribbon('#344766',1.5,wrist-i*3-2,y+i-3,wrist-i*3+2,y+i+5)
   disc(wrist,y,7,ink);disc(wrist,y,5,'#dff5ff')
   for(let j=-1;j<=1;j++)ribbon('#284867',1.6,wrist-1,y+j*3,wrist+5,y+j*3)
@@ -266,7 +273,7 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
   c.restore()
  }
  if(p==='BREATH'){
-  const mouth=n>=143?23:15,my=n>=143?-42:hy+15
+  const mouth=n>=143?23:hx+9,my=n>=143?-42:hy+15
   aura(mouth,my,held?14:7,colors.BREATH)
   if(n<143)for(let j=0;j<5;j++){
    const u=(time*1.8+j*.21)%1
@@ -275,7 +282,7 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
   }
   c.globalAlpha=1
  }
- if(p==='CLAW')clawForm(flex?frame:n,hx,hy)
+ if(p==='CLAW')clawForm(flex?frame:n,hx,hy,img.joints.front)
  if(p==='ACID'&&n<143){
  let a=hx+9,b=hy+14
  aura(a,b,held?13:7,slime)
@@ -286,7 +293,7 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  }
  if(p==='SPIKE'&&!change){
   const growth=flex?charge:fin?Math.max(0,1-(1.25-fin)*7):0
-  spikeBranch(...img.joints.front,growth)
+  spikeBranch(...img.joints.front,growth,flex?charge:0)
  }
  if(p==='FIRE'){
  aura(hx,hy-6,23,'#ff4a05')
@@ -933,10 +940,10 @@ function rakeX(t,target=victim){
  let recover=smooth(Math.max(0,Math.min(1,(t-.4)/.26)))
  return 50+(target-102)*lunge*(1-recover)-5*Math.sin(Math.PI*Math.min(1,t/.18))
 }
-function tigerTail(n,bend){
+function tigerTail(n,bend,coil=0){
  const pose=rakePoses[n-150],sway=Math.sin(time*4.6),lash=pose?Math.sin((n-150)*Math.PI/20):0
  c.save()
- c.translate(-7,-27+12*bend)
+ c.translate(-7-5*coil,-27+12*bend+5*coil)
  c.lineCap='round'
  c.beginPath();c.moveTo(1,0)
  c.bezierCurveTo(-16,13,-24,6,-25,-3-sway*4)
@@ -974,12 +981,12 @@ function tigerMask(x,y){
  for(let i=0;i<3;i++)ribbon(cream,.7,1,11+i,-9,8+i*3)
  c.restore()
 }
-function clawForm(n,hx,hy){
+function clawForm(n,hx,hy,hand){
  let pose=rakePoses[n-150]
  if(pose){hx+=pose[0];hy+=pose[1]}
  tigerMask(hx,hy)
- if(n<12){
-  const fist=3+6*Math.cos(n*Math.PI/6),y=hy+27
+ if(n<12||n>=170){
+  const [fist,y]=hand
   disc(fist,y,5.6,ink);disc(fist,y,4.4,'#ed7815')
   for(let j=-1;j<=1;j++){
    const v=y+j*2.6
@@ -1094,11 +1101,11 @@ function clawAttack(){
  c.restore()
 }
 
-function spikeBranch(x,y,growth){
+function spikeBranch(x,y,growth,coil=0){
  c.save();c.translate(x,y)
  const length=17+growth*13
  const kick=fin>0?Math.max(0,1-(1.25-fin)*6):0
- c.rotate(-.14-.15*kick)
+ c.rotate(-.14-.15*kick+.53*coil)
  // A bark cuff forks into a living shoot and the sharpened point.
  ribbon('#261625',0,-8,0,-4,-6,5,-5,10,-3,length,-4,length+6,-2,length,2,8,3,2,6,-6,5)
  ribbon('#854326',0,-7,0,-3,-5,5,-4,10,-2,length,-3,length,1,8,2,2,5,-5,4)
@@ -1978,7 +1985,7 @@ function punchFlight(t){
  shadow(u)
  c.translate(u,h);c.rotate(rot)
  const wind=d<0?easeExit((118-victim)/33):0
- sprite(n,0,36,true,1,previousHair,null,wind)
+ sprite(n,0,36,true,1,previousHair,null,wind,d<0?1:0)
  if(d<0){
   c.translate(0,36-321)
   injector(0,0,-1,1,wind,idx)
@@ -2096,15 +2103,15 @@ cast.forEach(({walk,kneel,fall,head},id)=>{
 const enemySurface=cellCanvas(artScale)
 const enemyCtx=enemySurface.getContext('2d')
 let lastEnemyPalette,lastEnemyPose
-function enemyFrame(n,palette,idle=null,wind=0){
+function enemyFrame(n,palette,idle=null,wind=0,alarm=0){
  const [id,pose]=enemyPoses.get(Math.floor(n))
  const step=pose<12?pose+n-Math.floor(n):0
  const t=Math.min(1,Math.max(0,(jabTime-jabContact)/(jabDuration-jabContact)))
  const recoil=jabTarget&&palette===hair&&pose<12?Math.round(12*Math.sin(Math.PI*Math.sqrt(t)))/12:0
- const key=n+':'+idle+':'+recoil+':'+wind
+ const key=n+':'+idle+':'+recoil+':'+wind+':'+alarm
  if(lastEnemyPalette!==palette||lastEnemyPose!==key){
   enemyCtx.clearRect(0,0,enemySurface.width,enemySurface.height)
-  grips[n]=walkPose(enemyCtx,id,step,0,palette,pose,0,idle,null,'',recoil,wind)
+  grips[n]=walkPose(enemyCtx,id,step,0,palette,pose,0,idle,null,'',recoil,wind,alarm)
   lastEnemyPalette=palette;lastEnemyPose=key
  }
  return enemySurface
@@ -2155,10 +2162,11 @@ function drawHunter(step,idle=null){
  }
  // Use the final stride to wind up without changing the contact deadline.
  const wind=idle!==null||training()||guardHit||finishing()?0:easeExit((118-x)/33)*(jabTarget?1-easeExit((jabTime-jabContact)/.09):1)
- sprite(cast[enemy].walk+step,x,321,true,1,hair,idle,wind)
+ const alarm=held&&!guardHit&&!jabTarget?Math.floor(charge*12+1e-8)/12:0
+ sprite(cast[enemy].walk+step,x,321,true,1,hair,idle,wind,alarm)
  const y=281-1.5*Math.sin(step*Math.PI/6)**2*(1-wind)+2*wind
  if(tactic==='armor'){
-  c.save();c.translate(x+3*wind,y)
+  c.save();c.translate(x+3*wind+3*alarm,y)
   const plate=new Path2D('M-17 -9 L-10 -13 L-5 -9 L3 -13 L9 -7 L7 11 L-9 13 L-16 7Z')
   c.strokeStyle=ink;c.lineWidth=3;c.stroke(plate);c.fillStyle='#425574';c.fill(plate)
   ribbon('#b6ddf7',1.6,-16,-7,-10,-10,-6,-6,4,-10,7,-7)
@@ -2170,7 +2178,7 @@ function drawHunter(step,idle=null){
   c.restore()
  }else if(tactic==='elite'){
   const b=y-14
-  c.save();c.translate(5*wind,0)
+  c.save();c.translate(5*wind+6*alarm,-5*alarm)
   aura(x-9,b,10,'#ff2626')
   ribbon(ink,5,x-13,b,x-6,b+1,x,b-2)
   ribbon('#f2132a',2.6,x-13,b,x-6,b+1,x,b-2)
@@ -3110,7 +3118,7 @@ function drawBossFight(step){
  else if(powerMiss()){drawSpeedLines();drawPowerMiss()}
  else if(jabTime&&jabTime<.34)drawJab()
  else if(missTimer>0&&!held)sprite(206+Math.min(23,Math.floor((.5-missTimer)*48)),50,321)
- else heroForm(held?170+step+12*Math.min(2,Math.floor(charge*6)):phase==='walk'?step:0,50)
+ else heroForm(held?170+step:phase==='walk'?step:0,50)
  if((phase!=='intro'||t>2.48)&&phase!=='ash'){
   const a=Math.round(Math.min(188,x)),y=boss.goon?197:boss.chair?168:boss.rock?139:boss.inferno||boss.cryo?184:211,w=92/boss.maxHp
   rect(a-49,y,98,25,ink)
@@ -4280,9 +4288,9 @@ for(let a of parts){
 if(a.y>323){a.y=323;a.vy=0;a.vx=0}}
 parts=parts.filter(a=>a.life>0)
 }
-function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null,wind=0){
+function sprite(n,a,y,flip=false,scale=1,palette=previousHair,idle=null,wind=0,alarm=0){
 c.save();c.translate(a,y);c.scale(flip?-scale:scale,scale)
-const img=flip?enemyFrame(n,palette,idle,wind):outfit(n,'')
+const img=flip?enemyFrame(n,palette,idle,wind,alarm):outfit(n,'')
 c.imageSmoothingEnabled=true;fighterRim(img,-40,-72)
 c.drawImage(img,-40,-72,112,76);lightFighter(img,-40,-72);c.restore()}
 function shadow(a){
@@ -4738,7 +4746,7 @@ else if(fin&&kind==='VENOM')venomStrike(phase,victim,true)
 else if(fin&&kind==='VOID')blackHole(phase,victim,true)
 else if(fin&&(kind==='BREATH'||kind==='MICRO'||kind==='SWARM'))heroForm(vomitPose(phase),px)
 else if(fin&&(kind==='SPIKE'||kind==='METAL'))heroForm(0,px)
-else heroForm(tiger?(phase<.60?150+Math.floor(phase/.03):12):fin&&kind==='ACID'?vomitPose(phase):laser?12:hit?14:fin||pickup?12:held?170+step+12*Math.min(2,Math.floor(charge*6)):state==='run'||leaving?step:12,px+(hit&&!laser&&!zip&&!fin?13:0))
+else heroForm(tiger?(phase<.60?150+Math.floor(phase/.03):12):fin&&kind==='ACID'?vomitPose(phase):laser?12:hit?14:fin||pickup?12:held?170+step:state==='run'||leaving?step:12,px+(hit&&!laser&&!zip&&!fin?13:0))
 if(leaving)c.restore()
 if(laser)eyeBeam(240,278,.24-fx)
 if(boxing)punchFlash(swingTime)
