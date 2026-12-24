@@ -2121,6 +2121,47 @@ let hair=pickHair(enemy),previousHair=hair
 // Only one special behavior per Story opponent. Score counts completed KOs.
 let tactic='',tell=0,guardHit=null
 const punchReach=126,feintWarning=.59
+// Each rate is an absolute chance per new hunter, starting at the listed KO count.
+// One roll per eligible spawn keeps armor and fake-outs mutually exclusive.
+const streetTactics=[
+ [], // E. 105th
+ [{type:'armor',afterKOs:5,rate:.12}], // Euclid
+ [{type:'armor',afterKOs:5,rate:.20},{type:'fake',afterKOs:10,rate:.08}] // E. 9th
+]
+function pickStreetTactic(index,kos){
+ let roll
+ for(const rule of streetTactics[index]){
+  if(kos<rule.afterKOs)continue
+  roll??=Math.random()
+  if(roll<rule.rate)return rule.type
+  roll-=rule.rate
+ }
+ return ''
+}
+const hunterTips={
+ armor:'ARMOR  •  2 charged punches or 1 power',
+ fake:'FAKE-OUT  •  Release on the glow'
+}
+let hunterTip='',hunterTipUntil=0
+function introduceHunter(){
+ if(!hunterTips[tactic]||learnedPerks.has(tactic)||rampage||executiveFloor)return
+ hunterTip=tactic
+ hunterTipUntil=time+2
+ rememberPerk(tactic)
+}
+function drawHunterTip(){
+ const left=hunterTipUntil-time
+ if(!hunterTip||left<=0||state!=='run'||boss||crossing||arrival||rampage||executiveFloor)return
+ c.save()
+ c.globalAlpha=Math.min(1,left*5)
+ const accent=hunterTip==='armor'?gold:cyan
+ // The first return to fists can coincide with a new hunter.
+ const top=perkCard?98:340
+ rect(11,top,218,23,ink)
+ rect(11,top,3,23,accent)
+ hudLabel(hunterTips[hunterTip],120,top+15,10,white,204)
+ c.restore()
+}
 function planOpponent(){
  tactic='';tell=0
  if(rampage||executiveFloor||score>=stageGoal())return
@@ -2130,7 +2171,7 @@ function planOpponent(){
    tactic='elite'
    for(const [base,color] of [[0xf4f7ff,0x242339],[0xf4f9ff,0x202137],[0xb3ccdc,0x48506a],[0xa0c5dc,0x555f7d],[0xa5cfdf,0x393951],[0x277d89,0xbf1b39]])hair.set(base,color)
   }else if(roll<.30)tactic='fake'
- }else if(street===2&&score>=5&&Math.random()<.20)tactic='armor'
+ }else tactic=pickStreetTactic(street,score)
 }
 function advanceHunter(dt,v){
  if(tactic!=='fake'||(!tell&&x>147)){x-=dt*v;return}
@@ -3934,6 +3975,7 @@ function retryBoss(){
  else meetBoss(look)
 }
 function retryStage(){
+ hunterTip=''
  tactic='';tell=0;guardHit=null
  heroStride=0;foeStride=3
  if(!inside||rampage)streetOffset=(streetOffset+7)%shopSlots.length
@@ -4275,6 +4317,8 @@ heroStride=(heroStride+dt*Math.min(15,v*.61*6/14))%12
 foeStride=(foeStride+dt*Math.min(16,7+v*.39*6/28))%12
 if(Math.floor(heroStride/6)!==prevFoot)noiseBurst(380,140,.09,.1)
 scroll+=dt*v*.61+(kind==='SPEED'&&fx>0?dt*490:0)
+// Wait until the opponent approaches, after any KO, vial or recovery animation.
+if(tactic)introduceHunter()
 advanceHunter(dt,v)
 if(training())x=Math.max(105,x)
 else if(x<=81)beginDefeat()}
@@ -4919,6 +4963,7 @@ if(state==='ready'){
  rect(66,366,108,17,ink)
  hudLabel('PRESS TO SKIP',120,378,10,gold,99)
 }
+if(!coaching&&!missLeft)drawHunterTip()
 if(coaching)drawCoach(readyToHit)
 else if(perkCard&&state==='run'&&!missLeft)drawPerkCard()
 else if(!readyToHit&&missLeft>0&&(state==='run'||state==='defeat')){

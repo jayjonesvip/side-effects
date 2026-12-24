@@ -691,18 +691,7 @@ if(detail){
 
  path('8c473c','M-5 10 Q-8 8 -6 12 L-4 12 Z')
  if(alarm&&!hurt&&!ko){
-  // Draw in head coordinates so both face scales and all hair styles react.
   const r=alarm
-  const eye=(cx,cy,w,h)=>{
-   const a=w*(.76+.24*r),b=h*(.32+.68*r)
-   const oval=(fill,u,v,rx,ry,stroke=0)=>path(fill,
-    `M${u-rx} ${v}a${rx} ${ry} 0 1 0 ${rx*2} 0a${rx} ${ry} 0 1 0 ${-rx*2} 0Z`,stroke)
-   oval(glasses?'defbff':'fffbed',cx,cy,a,b,glasses?1.4:1)
-   oval(ink,cx+.9,cy+.2,1.35-.48*r,1.1+.3*r)
-  }
-  eye(9,8.8,3.1,3.65);eye(3,8.4,4.25,4.7)
-  rod(ink,-1,5-3*r,4,5-4.1*r,1.4)
-  rod(ink,7,5-3.6*r,11,6-2.9*r,1.3)
   const lip=14.2+6*r
   path(ink,`M1 15 Q4 12 9 14 Q12 ${lip+1} 7 ${lip+1} Q1 ${lip} 1 15Z`,.8)
   if(r>.4){
@@ -716,11 +705,12 @@ if(detail){
    path('edffff','M0 -1 Q-5 6 -2 8 L-1 5Z M1 7 L3 6 L2 9Z')
    ox-=dx;oy+=2
   }
- }else if(glasses){
+ }
+ if(glasses){
   if(hurt||ko)path('f3ffff','M3 7 L7 9 L5 10 L9 12 L7 10 L9 9 Z')
   else path('f3ffff','M5 8 L8 7 L5 10 Z')
   if(ko)path(ink,'M2 15 Q6 13 9 15 L7 18 L4 17 Z')
-  else if(hurt||clench){
+  else if(hurt||clench&&!alarm){
    path(ink,'M1 14 L10 13 L8 17 L3 17 Z')
    path(light,'M3 15 L9 14 L8 15.5 L4 16 Z')
   }
@@ -735,14 +725,17 @@ if(detail){
   path(light,'M0 8 L8 8 L7 11 Q3 13 0 8 Z',.85)
   path(hero?'245381':'502239','M4 8 H8 L7 11 L5 12 L4 10 Z')
   path('ffffff','M5 9 H6.5 V10.4 H5 Z')
-  path(ink,clench?'M-2 4 L4 6 L9 9 L5 9 L0 7 Z':'M-1 6 Q4 5 9 8 L7 9 L1 8 Z')
+  if(alarm){
+   // Keep the profile eye intact and lift just the inner brow.
+   path(ink,`M-1 6 Q4 ${5-alarm} 9 ${8-4*alarm} L7 ${9-3*alarm} L1 8 Z`)
+  }else path(ink,clench?'M-2 4 L4 6 L9 9 L5 9 L0 7 Z':'M-1 6 Q4 5 9 8 L7 9 L1 8 Z')
   if(retch){
    path(ink,'M3 13 L10 13 L10 19 L5 18 Z')
    path('e24c49','M4 16 L9 17 L9 18 L6 18 Z')
-  }else if(clench){
+  }else if(clench&&!alarm){
    path(ink,'M1 15 Q6 12 10 13 L9 16 L3 17 Z')
    path(light,'M3 15 L9 14 L8 15.5 L4 16 Z')
-  }else path(athlete||woman||cheer?'b7194a':'37232b','M1 15 L6 13 L10 14 L6 14.5 L3 16 Z')
+  }else if(!alarm)path(athlete||woman||cheer?'b7194a':'37232b','M1 15 L6 13 L10 14 L6 14.5 L3 16 Z')
  }
  if(wear&&powerKey!=='ICE'&&powerKey!=='VENOM'&&powerKey!=='SHADOW'){
   path('95243a','M-3 9 L2 12 L-2 11 L1 14 Z')
