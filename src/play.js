@@ -136,8 +136,8 @@ function chargeAura(img,col){
   m.fillStyle=col;m.fillRect(0,0,mask.width,mask.height)
   glowMasks.set(img,mask)
  }
- const pulse=charge===1?.5+.5*Math.sin(time*7):0
- const strength=.12+.72*charge+.16*pulse
+ const pulse=.5+.5*Math.sin(time*7)
+ const strength=.74+.26*pulse
  c.save()
  c.globalAlpha=strength
  c.shadowColor=col;c.shadowBlur=16+8*pulse
@@ -145,7 +145,7 @@ function chargeAura(img,col){
  c.shadowBlur=6
  c.drawImage(mask,-40,-72,112,76)
  c.shadowBlur=0
- let r=.5+charge*.9+pulse*.45
+ const r=1.2+pulse*.55
  for(let i=0;i<8;i++){
   let a=i*Math.PI/4
   c.drawImage(mask,-40+r*Math.cos(a),-72+r*Math.sin(a),112,76)
@@ -219,7 +219,8 @@ function heroForm(n,x,activePower=power,spit=0,kneel=0,portrait=false){
  }
  fighterRim(img,-40,-72)
  if(hue&&!flex){c.shadowColor=hue;c.shadowBlur=change?22:5}
- if(flex)chargeAura(img,hue||serumBlue)
+ // The aura signals a charged attack even before the target is in range.
+ if(!portrait&&attackAvailable())chargeAura(img,hue||serumBlue)
  if(change){c.drawImage(img,-40,-72,112,76);c.shadowBlur=8}
  c.drawImage(img,-40,-72,112,76)
  if(!portrait&&p!=='SHADOW')lightFighter(img,-40,-72)
@@ -1850,12 +1851,12 @@ function oddsPanel(){
   label(boss?boss.name+'  /  '+boss.hp+' hits left':(15-score%16)+' more before the boss',120,212,11,cyan)
  }else if(boss){
   hudLabel(boss.name.toUpperCase(),120,121,17,boss.glow,192)
-  label(boss.hp+' / '+boss.maxHp+' HP. Taps buy time.',120,150,10)
+  label(boss.hp+' / '+boss.maxHp+' HP. Tap on the glow.',120,150,10)
   label('Retry this fight at full boss health.',120,175,10)
  }else if(executiveFloor){
   hudLabel('EXECUTIVE FLOOR',120,119,17,gold,190)
   label('Beat all '+goonCount+' security guards.',120,147,10)
-  label('Green: 1 charged hit. Orange: 2.',120,167,10)
+  label('Green: 1 hit. Orange: 2.',120,167,10)
   label('Green resets the floor. Orange retries the fight.',120,193,9)
  }else if(inside){
   hudLabel(currentLab().name,120,119,18,cyan,190)
@@ -1871,8 +1872,8 @@ function oddsPanel(){
  if(unstable){
   hudLabel('UNSTABLE',120,264,24,shiftColor,196)
   label('15 powers. Zero control.',120,285,12)
-  label('Every 2–4 charged hits, Jack changes.',120,316,10)
-  label('Misses don’t count. Keep holding.',120,333,10)
+  label('Every 2–4 hits, Jack changes.',120,316,10)
+  label('Tap when the button glows.',120,333,10)
   hudLabel(names[power]||'RANDOM START',120,373,15,colors[power]||cyan,198)
   label(continueLabel(),120,415,11,cyan)
   label('TAP ▶ TO RESUME',120,454,10,cyan)
@@ -2140,9 +2141,9 @@ function pickStreetTactic(index,kos){
  return ''
 }
 const hunterTips={
- armor:'ARMOR  •  2 charged punches or 1 power',
- fake:'FAKE-OUT  •  Release on the glow',
- guardBreak:'GUARD BROKEN  •  Hold to charge now'
+ armor:'ARMOR  •  2 punches or 1 power',
+ fake:'FAKE-OUT  •  Tap on the glow',
+ guardBreak:'GUARD BROKEN  •  Tap again on the glow'
 }
 let hunterTip='',hunterTipUntil=0
 function showHunterTip(id){
@@ -2292,7 +2293,7 @@ function drawPowerDown(){
 }
 function breakGuard(){
  victim=x;guardHit={age:0,move:power||'punch',elite:tactic==='elite'}
- cool=.26;fx=0;kind=''
+ fx=0;kind=''
  if(power){powerSound(power);spendCharge()}
  else sound(85,240,.18,'triangle')
 }
@@ -2302,8 +2303,7 @@ function advanceGuard(dt){
   tactic='';freeze=.055
   noiseBurst(7000,800,.22,.45);sound(guardHit.elite?1600:820,135,.2,'triangle')
  }
- // A new hold is accepted before the stagger ends, once cooldown clears.
- if(d>=0&&cool<=0&&!held)showHunterTip('guardBreak')
+ if(t>=.65)showHunterTip('guardBreak')
  if(d>0)x=victim+Math.min(59,255-victim)*easeExit(d/.39)
  if(t>=.65)guardHit=null
 }
@@ -2437,8 +2437,10 @@ function hitBoss(){
   powerSound(power)
   spendCharge()
  }else sound(85,240,.18,'triangle')
- fx=0;cool=.4
+ fx=0
 }
+// Extra time for a tap after the fist cue, without moving the contact point.
+const bossReactionBonus=.09
 function advanceBoss(dt){
  const b=boss
  if(b.dialogue>0&&!b.enter){b.dialogue=Math.max(0,b.dialogue-dt);return}
@@ -2507,7 +2509,12 @@ function advanceBoss(dt){
    beginMeridian()
   }
  }else if(!jabTarget){
-  const pace=35+(b.pace-35)*Math.min(1,Math.max(0,(t-b.windup)/.12))
+  const contactX=b.chair?chairmanContact:b.rock||b.inferno?98:88
+  let pace=35+(b.pace-35)*Math.min(1,Math.max(0,(t-b.windup)/.12))
+  if(!rampage&&x<=punchReach){
+   const distance=punchReach-contactX
+   pace=distance/(distance/pace+bossReactionBonus)
+  }
   const prior=b.stride
   x-=dt*pace;b.stride+=dt*pace*(b.rock?.08:.115)
   if(inside)scroll+=dt*13
@@ -2515,7 +2522,7 @@ function advanceBoss(dt){
    noiseBurst(260,80,.12,b.rock?.33:.16);sound(77,36,b.rock?.24:.14,'sine')
   }
   if(b.inferno&&x<130&&x+dt*pace>=130)noiseBurst(260,1450,.45,.18)
-  if(x<=(b.chair?chairmanContact:b.rock?98:b.inferno?98:88))beginDefeat()
+  if(x<=contactX)beginDefeat()
  }
  if(b.chair)for(const p of b.debris){p.x+=dt*p.vx;p.y+=dt*p.vy;p.vy+=dt*500;p.r-=dt*4}
 }
@@ -3663,15 +3670,13 @@ function completeLesson(){
  try{localStorage.rushAttackLearned='1'}catch{}
 }
 function drawCoach(ready){
- let title='PRESS AND HOLD',detail='Hold the button to charge',accent=cyan
+ let title='TAP TO ATTACK',detail='Wait for the white glow',accent=cyan
  if(lessonSuccess>0){
-  title='NICE HIT!';detail='Hold, glow, release';accent=gold
+  title='NICE HIT!';detail='The button recharges on its own';accent=gold
  }else if(ready){
-  title='RELEASE NOW!';detail='The glow means you’re in range';accent='#80ffad'
- }else if(held){
-  title='KEEP HOLDING';detail='Let go when the button glows'
+  title='TAP NOW!';detail='The glow means you’re in range';accent='#80ffad'
  }else if(missLeft>0){
-  title=missText;detail='Press and hold to try again';accent='#ff8673'
+  title=missText;detail='Wait for the glow, then tap';accent='#ff8673'
  }
  rect(23,333,194,43,ink)
  rect(23,333,194,2,accent)
@@ -3745,9 +3750,8 @@ function teachPerk(id){
  if(learnedPerks.has(id)||unstable||rampage||chairmanPractice||mode==='offer'||state!=='run')return
  perkCard=id
  if(id==='power'){
-  // A finger already on the button counts as accepting the new power.
   missLeft=0
-  if(held)rememberPerk(id)
+  perkTime=2.8
  }else{
   perkTime=1.6
   rememberPerk(id)
@@ -3759,7 +3763,7 @@ function drawPerkCard(){
  rect(16,333,208,43,ink)
  rect(16,333,208,2,accent)
  hudLabel(unlock?'YOUR BUTTON IS NOW RED':'SERUM FIST RESTORED',120,352,13,accent,196)
- label(unlock?'Hold. Release when it glows.':'Back to your blue button.',120,368,10)
+ label(unlock?'Tap on the glow to use your power.':'Back to your blue button.',120,368,10)
 }
 let waveStart=-10
 function collectionLabel(){
@@ -3997,12 +4001,10 @@ if(!loading.hidden||starting||crossing>0)return
 // Consume the skip press. Its matching release must never throw a jab.
 if(state==='defeat'){finishDefeat();return}
 if(['office','executive','decision','ending'].includes(state))return
-// Accept a held follow-up during recoil, but keep the normal cooldown.
-const followUp=boss?.chair&&boss.phase==='strike'
-if(state==='paused'||arrival||powerFile.open||caseFile.open||held||(cool>0&&!followUp))return
-if(boss&&state!=='dead'&&(boss.phase==='ash'||boss.phase==='intro'&&boss.age<2.55))return
+if(state==='paused'||arrival||powerFile.open||caseFile.open)return
+if(state==='run'&&!attackAvailable())return
 enableAudio()
-// Only a fresh press during play can wind up a punch.
+// Start, skip and continue presses never attack.
 if(state==='run'){
  if(perkCard==='power'){
   rememberPerk('power')
@@ -4010,7 +4012,7 @@ if(state==='run'){
  }
  if(hunterTip==='guardBreak')hunterTip=''
  if(training())missLeft=0
- held=true;charge=0;sound(140,420,.34,'triangle')
+ tapAttack()
  return
 }
 if(state!=='ready'&&state!=='dead')return
@@ -4056,36 +4058,29 @@ if(state==='dead'){
 state='run';syncAmbience()
 }
 function attackAvailable(){
- if(unstable&&!inside&&!score&&!boss&&exitTime!==null&&exitTime<exitDuration)return false
+ if(cool>0||crossing||(!inside&&!boss&&exitTime!==null&&exitTime<exitDuration))return false
  return state==='run'&&!starting&&!arrival&&!fin&&!pickup&&!guardHit&&!spentPower&&(!unstable||uses>0)&&
   (!boss||boss.phase==='walk')
 }
-function releaseReady(){
- return held&&charge>=1&&attackAvailable()&&x<=range()
+const rechargeTimes={fist:.65,short:.60,mid:.75,long:.90}
+let rechargeDuration=rechargeTimes.fist
+function tapReady(){
+ return attackAvailable()&&x<=range()
 }
-function release(){
-if(starting){starting=false;return}
-if(!held)return
-if(perkCard==='power'){perkCard='';toastStart=-10}
-if(!attackAvailable()){held=false;charge=0;return}
-held=false
-let full=charge>=1;charge=0
-if(!full){
- if(x>punchReach||training())showMiss('NOT CHARGED')
- // During the lesson a tap never staggers the target or delays a retry.
- if(training())return
- quickPunch();return
-}
-cool=.22;fx=.24;kind='miss';missedPower=''
+function release(){starting=false}
+function tapAttack(){
+ const reach=range()
+ rechargeDuration=!power?rechargeTimes.fist:reach===240?rechargeTimes.long:reach===196?rechargeTimes.mid:rechargeTimes.short
+ cool=rechargeDuration
+ fx=.24;kind='miss';missedPower=''
 if(!power||x>range())sound(280,45,.15,'sawtooth')
 music?.duck()
 if(x>range()){
  showMiss('TOO EARLY')
  if(!power){missTimer=.5;fx=0;noiseBurst(620,3500,.24,.18)}
- else if(power==='SPEED'||power==='ACID'||power==='BREATH'||power==='MICRO'||power==='CLAW'){
-  missedPower=power
-  powerSound(power)
-  if(!unstable)spendCharge()
+ else{
+  if(reach<240){missedPower=power;powerSound(power)}
+  spendCharge()
  }
  return
 }
@@ -4131,6 +4126,7 @@ let btn=document.querySelector('#attack')
 const cue=document.querySelector('#cue')
 let vialTint=0
 function drawChargeMeters(){
+ const charge=1-Math.max(0,cool)/rechargeDuration
  const mix=(blue,red)=>Math.round(blue+(red-blue)*vialTint)
  const hue=(a=1)=>'rgba('+mix(44,255)+','+mix(187,45)+','+mix(255,66)+','+a+')'
  const pulse=charge>=1?.5+.5*Math.sin(time*7):0
@@ -4150,7 +4146,7 @@ function drawChargeMeters(){
  c.restore()
 }
 btn.onpointerdown=e=>{e.preventDefault();btn.setPointerCapture(e.pointerId);start()}
-btn.onpointerup=release;btn.onpointercancel=()=>{starting=held=false;charge=0}
+btn.onpointerup=release;btn.onpointercancel=release
 document.querySelector('#pause').onclick=pause
 onkeydown=e=>{if(!loading.hidden||e.repeat||powerFile.open||caseFile.open||issue.open||state==='executive')return;if(e.code==='Space'){e.preventDefault();start()}if(e.code==='KeyP'||e.code==='Escape')pause()}
 onkeyup=e=>{if(e.code==='Space')release()}
@@ -4217,16 +4213,12 @@ function update(dt){
  vialTint=Math.max(0,Math.min(1,vialTint+(visiblePower()?dt:-dt)/.18))
 // Preserve the full reaction window even if the start or retry press is long.
 if(state==='paused'||starting)return
-if(perkCard==='power'){
- if(state!=='run')perkCard=''
- else if(!held)return
- else toastStart=time-.6
-}else if(perkCard&&(state!=='run'||(perkTime-=dt)<=0))perkCard=''
+if(perkCard&&(state!=='run'||(perkTime-=dt)<=0))perkCard=''
 lessonSuccess=Math.max(0,lessonSuccess-dt)
 missLeft=Math.max(0,missLeft-dt)
 if(state==='defeat'){advanceDefeat(dt);return}
 if(freeze>0){freeze-=dt;return}
-time+=dt;cool-=dt;fx-=dt;missTimer=Math.max(0,missTimer-dt)
+time+=dt;cool=cool>dt+1e-8?cool-dt:0;fx-=dt;missTimer=Math.max(0,missTimer-dt)
 if(state==='ending')return
 if(state==='executive'){officeTime+=dt;return}
 if(state==='decision'){
@@ -4272,12 +4264,6 @@ const recovering=advancePowerDown(dt)
 if(unstable)unstableRewards()
 if(!recovering&&goonDown&&fin<=0&&fx<=0){nextGoon();return}
 let moving=fin<=0&&state==='run'&&pickup<=0&&!jabTarget,v=moving?(executiveFloor?goonPace():35*speed()):0
-if(held&&cool<=0&&charge<1){
- // Pace the tutorial meter with the approach so RELEASE always connects.
- const limit=training()?Math.min(1,Math.max(0,(194-x)/(194-punchReach))):1
- charge=Math.min(limit,charge+dt/.38)
- if(charge===1)sound(650,980,.12)
-}
 if(recovering){advanceParticles(dt,0);return}
 if(pickup>0){
 let last=pickup;pickup=Math.max(0,pickup-dt)
@@ -4925,19 +4911,22 @@ if(state==='paused'){for(let i=0;i<6;i++)rect(214+i,17+i,1,12-i*2,white)}
 else if(state!=='dead')for(let i of [213,220])rect(i,17,4,11,white)
 document.querySelector('#pause').hidden=state==='dead'
 btn.hidden=state==='paused'
-btn.classList.toggle('pressed',held)
+const locked=state==='run'&&!attackAvailable()
+btn.classList.toggle('pressed',locked&&cool>rechargeDuration-.11)
+btn.classList.toggle('recharging',locked)
+btn.setAttribute('aria-disabled',String(locked))
 btn.classList.toggle('vial',!!visiblePower())
-btn.classList.toggle('discover',state==='run'&&perkCard==='power'&&!held)
+btn.classList.toggle('discover',state==='run'&&perkCard==='power'&&!locked)
 btn.classList.toggle('last',!unstable&&!!power&&uses===1)
-const readyToHit=releaseReady()
+const readyToHit=tapReady()
 btn.classList.toggle('in-range',readyToHit)
 const lesson=training()&&state==='run'&&!starting
 const coaching=lesson||(state==='run'&&lessonSuccess>0)
-const hint=lesson?(readyToHit?'RELEASE':'HOLD'):''
+const hint=lesson&&readyToHit?'TAP':''
 if(cue.textContent!==hint)cue.textContent=hint
 const skipping=state==='defeat'
 const retryAction=checkpointRun()?(revivals?'Use one S9 Revival to continue from checkpoint':'New run from hospital'):'Retry'
-const action=readyToHit?'Release to attack':hint||(skipping?'Skip animation':state==='dead'?retryAction:state==='ready'?'Press to start':'Attack (hold to charge)')
+const action=locked?'Recovering':readyToHit?'Tap to attack':(skipping?'Skip animation':state==='dead'?retryAction:state==='ready'?'Press to start':'Tap to attack')
 if(btn.getAttribute('aria-label')!==action)btn.setAttribute('aria-label',action)
 if(state==='paused'){oddsPanel();return}
 if(!rampage&&!chairmanPractice&&state==='run'){

@@ -23,6 +23,8 @@ button{position:absolute;background:transparent;border:none;cursor:pointer;borde
 #attack.discover::before{box-shadow:0 0 0 3px #ff637b,0 0 16px 5px #ff183f;animation:power-pulse .55s ease-in-out infinite alternate}
 @keyframes power-pulse{to{transform:scale(1.13);box-shadow:0 0 0 2px #ffb1ba,0 0 30px 9px #ff183faa}}
 @media(prefers-reduced-motion:reduce){#attack.last:not(.pressed)::before,#attack.in-range::before,#attack.discover::before{animation:none}}
+#attack.recharging::after{filter:brightness(.48) saturate(.68);box-shadow:inset 0 2px var(--shine),0 2px var(--base)}
+#attack.recharging::before{animation:none}
 #attack[hidden]{display:none}
 #cue{position:relative;z-index:1;color:white;font:clamp(12px,min(4.6vw,2.48dvh),24px) BlackOps,Arial;text-shadow:0 1px 3px #02062c;pointer-events:none}
 #attack.in-range #cue{font-size:min(3.3vw,1.78dvh);background:#100f26;padding:.32em .4em;border-radius:.25em}
