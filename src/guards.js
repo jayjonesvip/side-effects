@@ -53,9 +53,12 @@ function beginHunter(spec){
  tactic=spec?.kind||''
  if(!spec?.beat)return
  // Sprite IDs are independent of roster order.
- const adjustment=inside||tactic==='preview'?0:({1:.10,6:-.10,9:.10}[enemy]??0)
+ const adjustment=inside||tactic==='preview'||tactic==='disarmed'?0:({1:.10,6:-.10,9:.10}[enemy]??0)
  hunterGuard={...spec,beat:spec.beat+adjustment,phase:'approach',remaining:0,
   distance:tactic==='reply'?20:inside?32:street?28:24}
+}
+function needsFirstHit(){
+ return tactic==='shield'||tactic==='elite'
 }
 function hunterClosed(){
  return !!hunterGuard&&hunterGuard.phase!=='open'
@@ -154,6 +157,22 @@ function drawShield(a,y,type,raised){
  c.scale(.83+.17*raised,.44+.56*raised)
  shieldArt(type)
  c.restore()
+}
+
+// Split the hunter's actual prop into tumbling pieces at impact.
+function shieldFragments(a,type,age){
+ const u=age/.42
+ if(u<0||u>=1)return
+ for(const side of [-1,1])for(const row of [-1,1]){
+  c.save()
+  c.globalAlpha=1-easeExit((u-.55)/.45)
+  c.translate(a-12+side*29*u,301-(row<0?74:38)*u+95*u*u)
+  c.rotate(-1.3+side*(row+4)*u)
+  c.scale(.83,.44+.35*u)
+  c.beginPath();c.rect(0,0,side*19,row*19);c.clip()
+  shieldArt(type)
+  c.restore()
+ }
 }
 
 // Short embedded samples also work in the offline build.

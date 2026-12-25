@@ -68,10 +68,12 @@ function simulate({stage,runs,fixed}){
   power=move;uses=move?(fixed?100:4):0
   // Start with the chosen weapon, then play through actual drops and expiry.
   let next=rate?Math.random()/rate:0,frames=0,attempts=0,last=null
+  let broken=0,shieldKOs=0
   for(let frame=0;frame<fps*200;frame++){
    if(state==='defeat')return false
    if(executiveFloor?state==='executive':!!boss){
     if(score!==stageGoal())throw Error('bad KO count '+score)
+    if((stage===1||stage===2)&&(broken!==hunterPlan.filter(h=>h?.kind==='shield').length||shieldKOs!==broken))throw Error('Shield skipped an opening')
     return true
    }
    if(last!==hunterGuard){last=hunterGuard;attempts=0}
@@ -94,9 +96,21 @@ function simulate({stage,runs,fixed}){
     }
    }
    const before=score,wasPickup=pickup,wasDown=downAge
+   const priorTactic=tactic,closed=hunterBlocksTap()
    if(press){start();release()}
    update(1/fps)
    if(recoil&&state==='run'&&!!blockStumble!==(age+1/fps<.35-1e-8))throw Error('Wrong stumble duration')
+   if(priorTactic==='shield'){
+    if(score!==before)throw Error('Shield hit awarded a KO')
+    if(tactic==='disarmed'){
+     if(closed||!guardHit||guardHit.blocked||!hunterClosed())throw Error('Invalid shield break')
+     broken++
+    }
+   }
+   if(priorTactic==='disarmed'&&score!==before){
+    if(closed||score!==before+1)throw Error('Invalid shield KO')
+    shieldKOs++
+   }
    if(score-before===2)coverage.doubles++
    if(score-before===1&&survivor)coverage.pairs++
    if(!wasPickup&&pickup)coverage.pickups++

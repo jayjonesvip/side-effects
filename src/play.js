@@ -1869,7 +1869,7 @@ function oddsPanel(){
  }else{
   table([...foes].sort((a,b)=>a[1]-b[1]),81,'ENEMY','CHANCE',false)
   label('Tap on white. A block makes Jack stumble.',120,188,9,gold)
-  label(street===1?'Shields rise again. Hit when lowered.':street===2?'Partners can guard. Powers clear pairs.':'Gold marks a guard. Wait for the chime.',120,201,9)
+  label(street===1?'First opening breaks the shield. Next gets the KO.':street===2?'Two hits on white for shields. Powers clear pairs.':'Gold marks a guard. Wait for the chime.',120,201,9)
   hudLabel(streets[street].label+'   /   15 KOs   /   '+streets[street].name.toUpperCase(),120,215,10,white,202)
  }
  if(unstable){
@@ -2131,7 +2131,8 @@ const punchReach=126
 const hunterTips={
  guardStart:'GOLD ARROWS  •  Wait for white + chime',
  preview:'The boss uses this opening beat',
- shieldUp:'SHIELD  •  Hit before it rises again',
+ shieldTwice:'SHIELD  •  Two hits on white',
+ disarmed:'SHIELD BROKEN  •  Wait for white again',
  pair:'PAIR  •  Two punches or one power',
  reply:'PARTNER  •  Watch for a second guard',
  feint:'FAKE  •  Silent rise? Keep waiting',
@@ -2302,8 +2303,11 @@ function advanceGuard(dt){
    return
   }
   freeze=.055
-  // The first clean hit knocks a black coat back to his second mark.
-  beginHunter({kind:'second',beat:.65})
+  if(tactic==='shield'){
+   hit.shield=hunterGuard.shield
+   // Reuse the shield's repeat beat and window, without restoring the prop.
+   beginHunter({kind:'disarmed',beat:secondGuard,window:hunterGuard.window})
+  }else beginHunter({kind:'second',beat:.65})
  }
  x=hit.blockX-followOffset
  if(!hit.blocked&&d>0)x+=(206-hit.blockX)*easeExit(d/.39)
@@ -2315,6 +2319,7 @@ function drawGuardHit(){
  drawHunter(walkStep(foeStride))
  c.restore()
  drawStaggerAttack(t,guardHit.move)
+ if(guardHit.shield!==undefined)shieldFragments(guardHit.blockX-followOffset,guardHit.shield,t-contact)
 }
 const hqThreshold=15,labGoal=10,arrivalLength=3.8
 // ROUTE_SOURCE
@@ -4140,7 +4145,7 @@ function advanceApproach(dt){
  const a=approach
  a.age+=dt
  const u=Math.min(1,a.age/a.duration),travel=a.distance*u*(1.4-.4*u)
- const planted=boss||a.blocked||tactic==='elite'
+ const planted=boss||a.blocked||needsFirstHit()
  const offset=planted?travel:Math.min(57,a.distance*.52)*travel/a.distance
  const prev=x
  x=a.from-travel
@@ -4185,7 +4190,7 @@ missLeft=0
 if(training())completeLesson()
 if(boss){cool+=contact;hitBoss(blocked);return}
 // The automatic run and windup don't consume recovery time.
-if(blocked||tactic==='elite'){cool+=contact;guardImpact(blocked);return}
+if(blocked||needsFirstHit()){cool+=contact;guardImpact(blocked);return}
 cool+=impactDelay(power)
 victim=x;previous=enemy;previousHair=hair;kind=power||'punch'
 survivor=!!partner&&!power
@@ -4439,7 +4444,7 @@ if(state==='run'&&(rampage?score%16===15:score===stageGoal())&&fin<=0&&pickup<=0
 }
 if(moving&&!(training()&&x<=105)){
  if(tactic&&x<=(partner?204:240)){
-  const tip=executiveFloor?'security':tactic==='shield'?'shieldUp':tactic==='brace'?'guardStart':tactic
+  const tip=executiveFloor?'security':tactic==='shield'?'shieldTwice':tactic==='brace'?'guardStart':tactic
   if(!missLeft&&hunterGuard?.penalty)showHunterTip('blocked')
   else showHunterTip(tip)
  }
