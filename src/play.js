@@ -2399,7 +2399,7 @@ function meetBoss(savedLook){
  }
  if(target){
   Object.assign(boss,target)
-  boss.dialogue=2.65
+  boss.dialogue=streetTalkTime
  }
  if(!unstable){held=false;charge=0}
  x=260;cool=missTimer=0;parts=[];streaks=[];pools=[];toastStart=-10
@@ -4987,6 +4987,8 @@ if(inside||boss?.goon)reflectFighters()
 if(pickup>1.15)vial()
 else if(pickup>0&&pickup<=.59)surge()
 c.restore()
+const introducingHunter=state==='run'&&boss?.phase==='intro'&&boss.dialogue>0&&!pickup
+if(introducingHunter)streetCaption()
 if(state==='run'&&boss?.enter&&!pickup){
  btn.classList.remove('in-range')
  btn.hidden=fileButton.hidden=true
@@ -4995,7 +4997,7 @@ if(state==='run'&&boss?.enter&&!pickup){
  for(const i of [213,220])rect(i,17,4,11,white)
  return
 }
-if(unstable&&state==='run'&&power)unstableHud()
+if(unstable&&state==='run'&&power&&!introducingHunter)unstableHud()
 else if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
  rect(16,47,208,35,ink);rect(16,47,3,35,red)
  hudLabel('WAVE '+wave()+'   /   '+(inside?'MORBIGEN':'CLEVELAND'),120,62,13,gold,196)
@@ -5016,7 +5018,7 @@ else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
  label(inside?'Defeat '+labGoal+' Lab Techs.':street?'Clear the street. Face '+streets[street].name+'.':'Candice is fighting for her life.',120,71,10)
  hudLabel(inside?currentLab().name:'GET TO MORBIGEN HQ',120,87,12,gold,196)
 }
-else if(state==='run'&&pickup<=0){
+else if(state==='run'&&pickup<=0&&!introducingHunter){
  const p=fin?kind:visiblePower()||'punch'
  rect(37,58,166,21,ink)
  hudLabel(names[p]+(fin||!uses||p==='punch'?'':'  ×'+uses),120,72,12,colors[p]||serumBlue,156)
