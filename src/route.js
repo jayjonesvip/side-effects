@@ -38,16 +38,22 @@ function streetTag(){
  rect(61,39,86,16,ink)
  hudLabel('0'+(street+1)+'  /  '+streets[street].label,104,50,9,white,79)
 }
-const streetTalkTime=2.65,replyBeat=1.4
-function streetCaption(){
+const bossTalkTime=2.65,replyBeat=1.4
+const bossExchanges={
+ swarm:{line:['They volunteered.'],reply:['My family','didn’t.']},
+ rock:{subject:'DR. GRAHAM HOLT',line:['I can rebuild','any bone.'],reply:['Start with','your jaw.']},
+ goon:{subject:'EXECUTIVE SECURITY',line:['Private floor,','Mercer.'],reply:['I’m here','for Voss.']},
+ chair:{subject:'CONRAD VOSS',line:['I gave you','a choice.'],reply:['You never','gave her one.']}
+}
+function bossCaption(){
  const slide=easeExit((entranceWalk-boss.enter)/.22)*easeExit(boss.dialogue/.14)
  if(!slide)return
  c.save()
- c.translate(10-156*(1-slide),47)
+ c.translate(10-156*(1-slide),44)
  c.rotate(-.022)
  const name=boss.name.toUpperCase()
  c.font='italic 900 15px Arial, sans-serif'
- const width=Math.min(145,Math.max(110,Math.ceil(c.measureText(name).width)+18))
+ const width=Math.min(145,Math.max(boss.goon?130:110,Math.ceil(c.measureText(name).width)+18))
  rect(2,3,width+2,43,ink)
  rect(-1,-1,width+2,43,ink)
  const yellow=c.createLinearGradient(0,0,0,41)
@@ -58,11 +64,11 @@ function streetCaption(){
  c.textAlign='left';c.textBaseline='alphabetic';c.fillStyle=ink
  c.fillText(name,7,34,width-15)
  c.font='italic 900 9px Arial, sans-serif'
- c.fillText(boss.subject.replace(/ +/,' • '),8,14,width-20)
+ c.fillText(boss.subject.replace(/^(\d+) +/,'$1 • '),8,14,width-20)
  c.restore()
 }
-function streetDialogue(){
- const elapsed=streetTalkTime-boss.dialogue
+function bossDialogue(){
+ const elapsed=bossTalkTime-boss.dialogue
  speechBalloon(boss.line,elapsed,false)
  if(elapsed>=replyBeat)speechBalloon(boss.reply,elapsed-replyBeat,true)
 }

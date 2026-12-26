@@ -2332,7 +2332,7 @@ const labFloors=[
 ]
 const currentLab=()=>labFloors[labFloor]
 const goonCount=15
-let executiveFloor=false,goonDown=false
+let executiveFloor=false,goonDown=false,metScales=false
 const goonPace=()=>76+27*score/(goonCount-1)
 function nextGoon(){
  goonDown=false
@@ -2353,6 +2353,7 @@ let inside=false,arrival=0,lastStaff=-1
 let boss=null
 function enterExecutiveFloor(){
  greenCount=0
+ metScales=false
  executiveFloor=true;state='run';score=scroll=best=0
  try{best=Math.min(goonCount,Number(localStorage.goonBest)||0)}catch{}
  document.querySelector('#pause').hidden=false
@@ -2377,7 +2378,13 @@ function nextWave(){
 }
 const entranceWalk=1.8,entranceDuration=entranceWalk+.6
 function enterBoss(){
- boss.cinematic=rampage||!boss.goon
+ if(!rampage&&(!boss.goon||!metScales)){
+  const exchange=Object.keys(bossExchanges).find(key=>boss[key])
+  if(exchange)Object.assign(boss,bossExchanges[exchange])
+  if(boss.line)boss.dialogue=bossTalkTime
+  if(boss.goon)metScales=true
+ }
+ boss.cinematic=rampage||!boss.goon||!!boss.dialogue
  if(!boss.cinematic){sound(127,46,.8,'sine');return}
  boss.enter=entranceDuration
  x=270
@@ -2397,10 +2404,7 @@ function meetBoss(savedLook){
   Object.assign(boss,{swarm,body:swarmBody,name:currentLab().boss,subject:'DR. ELIAS RUSK',formula:'S9 SWARM',glow:'#fff481',fluid:'#ffc600'})
   boss.look.rusk=true
  }
- if(target){
-  Object.assign(boss,target)
-  boss.dialogue=streetTalkTime
- }
+ if(target)Object.assign(boss,target)
  if(!unstable){held=false;charge=0}
  x=260;cool=missTimer=0;parts=[];streaks=[];pools=[];toastStart=-10
  if(rampage&&wave()%4===0)startChairman()
@@ -3170,7 +3174,7 @@ function drawBossFight(step){
  shadow(blockStumble?stumbleX():missedDash()?dashPosition(fx):50)
  if(phase!=='ash')shadow(x)
  if(phase==='walk'&&!guardUp()&&(boss.cryo||boss.inferno))elementWarning(t)
- if(phase==='intro'){bossIntro(t);if(boss.dialogue>0&&!boss.enter)streetDialogue()}
+ if(phase==='intro'){bossIntro(t);if(boss.dialogue>0&&!boss.enter)bossDialogue()}
  else if(phase==='ash')ashCloud(t)
  else{
   const knock=phase==='strike'&&!boss.blocked?(t-contact)/.44:jabTarget?(jabTime-jabContact)/.39:0
@@ -4987,9 +4991,9 @@ if(inside||boss?.goon)reflectFighters()
 if(pickup>1.15)vial()
 else if(pickup>0&&pickup<=.59)surge()
 c.restore()
-const introducingHunter=state==='run'&&boss?.phase==='intro'&&boss.dialogue>0&&!pickup
-if(introducingHunter)streetCaption()
+const introducingBoss=state==='run'&&boss?.phase==='intro'&&boss.dialogue>0&&!pickup
 if(state==='run'&&boss?.enter&&!pickup){
+ if(introducingBoss)bossCaption()
  btn.classList.remove('in-range')
  btn.hidden=fileButton.hidden=true
  document.querySelector('#pause').hidden=false
@@ -4997,7 +5001,8 @@ if(state==='run'&&boss?.enter&&!pickup){
  for(const i of [213,220])rect(i,17,4,11,white)
  return
 }
-if(unstable&&state==='run'&&power&&!introducingHunter)unstableHud()
+if(introducingBoss)bossCaption()
+else if(unstable&&state==='run'&&power)unstableHud()
 else if(rampage&&state==='run'&&(!score||time-waveStart<1.3)&&!boss){
  rect(16,47,208,35,ink);rect(16,47,3,35,red)
  hudLabel('WAVE '+wave()+'   /   '+(inside?'MORBIGEN':'CLEVELAND'),120,62,13,gold,196)
@@ -5018,7 +5023,7 @@ else if(state==='run'&&!executiveFloor&&!score&&!power&&!fin&&!pickup){
  label(inside?'Defeat '+labGoal+' Lab Techs.':street?'Clear the street. Face '+streets[street].name+'.':'Candice is fighting for her life.',120,71,10)
  hudLabel(inside?currentLab().name:'GET TO MORBIGEN HQ',120,87,12,gold,196)
 }
-else if(state==='run'&&pickup<=0&&!introducingHunter){
+else if(state==='run'&&pickup<=0){
  const p=fin?kind:visiblePower()||'punch'
  rect(37,58,166,21,ink)
  hudLabel(names[p]+(fin||!uses||p==='punch'?'':'  ×'+uses),120,72,12,colors[p]||serumBlue,156)
